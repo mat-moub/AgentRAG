@@ -69,7 +69,7 @@ export function RepositoryDialog({ action, state, onAction, onClose }: {
   if (!repository) return <Dialog title="Repository unavailable" onClose={onClose}><p className="text-sm leading-6 text-muted">This repository was disconnected or your access changed.</p><Button className="mt-5" onClick={onClose}>Close</Button></Dialog>
 
   if (action.kind === 'disconnect') return <Dialog title={`Disconnect ${repository.repository}?`} onClose={close} dismissible={!busy}>
-    <p className="mb-5 text-sm leading-6 text-muted">The {repository.documents} files synchronised from this repository and its stored access token will be removed from AgentRAG. The folder stays, and nothing changes on {api.repositoryHostName(repository.provider)}. This cannot be undone.</p>
+    <p className="mb-5 text-sm leading-6 text-muted">The {repository.documents} files synchronised from this repository and its stored access token will be removed from Terrier Hub. The folder stays, and nothing changes on {api.repositoryHostName(repository.provider)}. This cannot be undone.</p>
     {errorView}<div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>Cancel</Button><Button variant="danger" busy={busy} onClick={() => void run(() => api.disconnectRepository(repository.id))}>Disconnect</Button></div>
   </Dialog>
 

@@ -1,7 +1,7 @@
 <p class="eyebrow">Connect an application</p>
 <h1>Allow access to your documents?</h1>
-<p><strong>@ViewData["ClientName"]</strong> wants to connect to AgentRAG as <strong>@ViewData["Email"]</strong>.</p>
-<p>It will be able to list your documents, search their contents and ask questions about them. Requests may send relevant passages to the model configured in AgentRAG.</p>
+<p><strong>@ViewData["ClientName"]</strong> wants to connect to Terrier Hub as <strong>@ViewData["Email"]</strong>.</p>
+<p>It will be able to list your documents, search their contents and ask questions about them. Requests may send relevant passages to the model configured in Terrier Hub.</p>
 <small>The client name is supplied by the application requesting access. Only continue if you initiated this connection.</small>
 <form method="post" action="@(Context.Request.Path + Context.Request.QueryString)" asp-antiforgery="true">
     @foreach (var parameter in Context.Request.Query.Where(p => new[] {

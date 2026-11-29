@@ -1,10 +1,10 @@
 ---
-description: Ask a question answered from your AgentRAG documents, with source citations. Use when the user wants an answer grounded in their own indexed documents.
+description: Ask a question answered from your Terrier Hub documents, with source citations. Use when the user wants an answer grounded in their own indexed documents.
 argument-hint: <question> [folderId]
 allowed-tools: mcp__plugin_agentrag_agentrag__ask_rag
 ---
 
-Answer the user's question from their AgentRAG knowledge base.
+Answer the user's question from their Terrier Hub knowledge base.
 
 1. Call `ask_rag` with the question in `$ARGUMENTS`. Calls are independent, so fold any needed
    follow-up context into the question text (max 8,000 characters).

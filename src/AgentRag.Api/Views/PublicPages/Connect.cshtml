@@ -1,10 +1,10 @@
 @inject AgentRag.Api.Auth.OAuthSettings Settings
-@{ ViewData["Title"] = "AgentRAG — Connect your AI assistant"; }
+@{ ViewData["Title"] = "Terrier Hub — Connect your AI assistant"; }
 <h1>Connect your AI assistant</h1>
-<p>Connect Claude, Codex or another AI assistant to AgentRAG. It can then search your documents, read your wikis and answer with its sources, only in the folders your account can read. It only reads: it never changes anything.</p>
+<p>Connect Claude, Codex or another AI assistant to Terrier Hub. It can then search your documents, read your wikis and answer with its sources, only in the folders your account can read. It only reads: it never changes anything.</p>
 <p>Your assistant connects through MCP (Model Context Protocol), a standard way for AI assistants to use other tools. Server address:</p>
 <p class="code-block"><code>@Settings.Resource</code></p>
-<p>You need an AgentRAG account. Sign-in uses OAuth: your password is entered on AgentRAG, never in the assistant.</p>
+<p>You need an Terrier Hub account. Sign-in uses OAuth: your password is entered on Terrier Hub, never in the assistant.</p>
 
 <h2>Claude (desktop and web)</h2>
 <ol class="steps">
@@ -17,25 +17,25 @@
         <figure><img src="~/images/connect/claude-add-custom-connector.png" width="257" height="122" loading="lazy" alt="Add menu with the Add custom connector option." /></figure>
     </li>
     <li>
-        <p>Name the connector <strong>AgentRag</strong>, paste the server address <code>@Settings.Resource</code> and select <strong>Continue</strong>.</p>
-        <figure><img src="~/images/connect/claude-connector-url.png" width="630" height="402" loading="lazy" alt="Custom connector form with the name AgentRag and the MCP server address." /></figure>
+        <p>Name the connector <strong>Terrier Hub</strong>, paste the server address <code>@Settings.Resource</code> and select <strong>Continue</strong>.</p>
+        <figure><img src="~/images/connect/claude-connector-url.png" width="630" height="402" loading="lazy" alt="Custom connector form with the name Terrier Hub and the MCP server address." /></figure>
     </li>
     <li>
         <p>Keep the detected options: <strong>Sign in now</strong> for authentication and <strong>Register automatically</strong> for the OAuth client, then confirm.</p>
         <figure><img src="~/images/connect/claude-connector-authentication.png" width="618" height="742" loading="lazy" alt="Add connector dialog with Sign in now and Register automatically selected." /></figure>
     </li>
     <li>
-        <p>A browser window opens on AgentRAG. Sign in with Google or your AgentRAG email and password, then allow Claude to read your knowledge base.</p>
-        <figure><img src="~/images/connect/agentrag-sign-in.png" asp-append-version="true" width="492" height="615" loading="lazy" alt="Sign in to AgentRAG page with Continue with Google, AgentRAG email and password fields and a Sign in button." /></figure>
+        <p>A browser window opens on Terrier Hub. Sign in with Google or your Terrier Hub email and password, then allow Claude to read your knowledge base.</p>
+        <figure><img src="~/images/connect/agentrag-sign-in.png" asp-append-version="true" width="492" height="615" loading="lazy" alt="Sign in to Terrier Hub page with Continue with Google, Terrier Hub email and password fields and a Sign in button." /></figure>
     </li>
     <li>
-        <p>Back in Claude, make sure <strong>AgentRag</strong> is switched on in the connectors menu of the conversation. Ask a question about your documents: Claude calls the AgentRAG tools and cites its sources.</p>
-        <figure><img src="~/images/connect/claude-connector-enabled.png" width="262" height="153" loading="lazy" alt="Connectors menu with the AgentRag connector switched on." /></figure>
+        <p>Back in Claude, make sure <strong>Terrier Hub</strong> is switched on in the connectors menu of the conversation. Ask a question about your documents: Claude calls the Terrier Hub tools and cites its sources.</p>
+        <figure><img src="~/images/connect/claude-connector-enabled.png" width="262" height="153" loading="lazy" alt="Connectors menu with the Terrier Hub connector switched on." /></figure>
     </li>
 </ol>
 
 <h2>Claude Code</h2>
-<p>Add the server from a terminal, then run <code>/mcp</code> in Claude Code and choose <strong>AgentRag</strong> to sign in:</p>
+<p>Add the server from a terminal, then run <code>/mcp</code> in Claude Code and choose <strong>Terrier Hub</strong> to sign in:</p>
 <p class="code-block"><code>claude mcp add --transport http agentrag @Settings.Resource</code></p>
 
 <h2>Other MCP clients</h2>

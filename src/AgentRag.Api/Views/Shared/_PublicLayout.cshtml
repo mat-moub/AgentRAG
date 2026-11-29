@@ -14,19 +14,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"]</title>
-    <link rel="icon" href="~/brand/icon-round.png" />
+    <link rel="icon" href="~/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="apple-touch-icon" href="~/brand/icon-round.png" />
     <link rel="stylesheet" href="~/css/public-pages.css" asp-append-version="true" />
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-        <a class="brand" href="@Settings.SiteUrl" aria-label="AgentRAG home"><img src="~/brand/icon-round.png" alt="" width="36" height="36" /><span>AgentRAG</span></a>
+        <a class="brand" href="@Settings.SiteUrl" aria-label="Terrier Hub home"><span class="brand-mark" aria-hidden="true"></span><span>Terrier Hub</span></a>
         <span class="tagline">The right answer, with its source.</span>
         <a class="sign-in" href="@Settings.SiteUrl">Sign in <span aria-hidden="true">→</span></a>
     </header>
     <main id="main" class="public-main">
         <aside>
-            <p class="eyebrow">About AgentRAG</p>
+            <p class="eyebrow">About Terrier Hub</p>
             <nav class="page-nav" aria-label="Site information">
                 @foreach (var item in pages)
                 {

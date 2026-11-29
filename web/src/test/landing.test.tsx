@@ -22,7 +22,7 @@ describe('Landing page', () => {
       'From the big picture down to the exact line.', 'From a file to an answer you can trust, in four steps.', 'One library, every way of asking.',
     ])
     expect(document.querySelectorAll('.reveal:not(.reveal-in)')).toHaveLength(0)
-    expect(screen.getByRole('img', { name: /AgentRAG explore view/ })).toHaveAttribute('src', '/images/application-preview.png')
+    expect(screen.getByRole('img', { name: /Terrier Hub explore view/ })).toHaveAttribute('src', '/images/application-preview.png')
     // Get started leads to the public guide that explains how to connect an AI assistant through MCP.
     const getStarted = screen.getByRole('link', { name: /^Get started\s*\(opens in a new tab\)$/ })
     expect(getStarted).toHaveAttribute('href', publicPageUrl('/connect'))
@@ -40,7 +40,7 @@ describe('Landing page', () => {
     const summaries = rows.map(row => row.querySelector('.sr-only')!.textContent)
 
     expect(summaries).toEqual([
-      'AgentRAG: 9 of 9 facts found, 13000 tokens read, about 1444 tokens per fact found, 0 irrelevant passages.',
+      'Terrier Hub: 9 of 9 facts found, 13000 tokens read, about 1444 tokens per fact found, 0 irrelevant passages.',
       'Word-for-word search: 9 of 9 facts found, 20000 tokens read, about 2222 tokens per fact found, 365 irrelevant passages.',
       'Wiki alone: 3 of 9 facts found (incomplete answer), 7000 tokens read, about 2333 tokens per fact found, 0 irrelevant passages.',
       'Search by meaning: 1 of 9 facts found (incomplete answer), 5500 tokens read, about 5500 tokens per fact found, 0 irrelevant passages.',

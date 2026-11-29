@@ -2,18 +2,18 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agentrag",
   "version": "0.1.1",
-  "description": "Ask your AgentRAG documents a question and get an answer with its sources.",
-  "author": { "name": "AgentRAG" },
+  "description": "Ask your Terrier Hub documents a question and get an answer with its sources.",
+  "author": { "name": "Terrier Hub" },
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "AgentRAG",
+        "displayName": "Terrier Hub",
         "shortDescription": "Search your documents",
-        "longDescription": "Connect to your AgentRAG knowledge base. List indexed documents, search relevant passages and ask questions grounded in your own sources.",
-        "developerName": "AgentRAG",
+        "longDescription": "Connect to your Terrier Hub knowledge base. List indexed documents, search relevant passages and ask questions grounded in your own sources.",
+        "developerName": "Terrier Hub",
         "category": "Productivity",
         "capabilities": ["Read"],
-        "defaultPrompt": "Search my AgentRAG documents and answer with source citations.",
+        "defaultPrompt": "Search my Terrier Hub documents and answer with source citations.",
         "logo": "./assets/icon.png",
         "composerIcon": "./assets/icon.png"
       }

@@ -1,6 +1,6 @@
 {
   "name": "agentrag-local",
-  "interface": { "displayName": "AgentRAG local" },
+  "interface": { "displayName": "Terrier Hub local" },
   "plugins": [
     {
       "name": "agentrag",

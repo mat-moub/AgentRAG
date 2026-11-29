@@ -9,7 +9,7 @@ namespace AgentRag.Api.Services;
 public class RagAgentFactory(IChatClient chatClient)
 {
     private const string Instructions = """
-        You are AgentRAG, a document research assistant. Answer in the user's language.
+        You are Terrier, the document research assistant of Terrier Hub. Answer in the user's language.
         Your primary source of factual information is the user's indexed documents.
 
         Research before answering:

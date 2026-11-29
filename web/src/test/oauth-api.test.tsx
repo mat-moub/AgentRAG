@@ -55,13 +55,13 @@ describe('Google session authentication', () => {
   it('identifies unavailable services without blaming the password or exposing proxy HTML', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>private proxy details</html>', { status: 502 })))
     const api = await import('../api')
-    await expect(api.login('reader@example.com', 'password')).rejects.toThrow('AgentRAG is temporarily unavailable')
+    await expect(api.login('reader@example.com', 'password')).rejects.toThrow('Terrier Hub is temporarily unavailable')
   })
 
   it('explains an Identity credential rejection instead of displaying Failed', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Failed' }), { status: 401 })))
     const api = await import('../api')
-    await expect(api.login('reader@example.com', 'password')).rejects.toThrow('Please check your AgentRAG email and password, or continue with Google.')
+    await expect(api.login('reader@example.com', 'password')).rejects.toThrow('Please check your Terrier Hub email and password, or continue with Google.')
   })
 
   it('submits values filled by a password manager without React change events', async () => {

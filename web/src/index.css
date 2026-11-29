@@ -108,6 +108,8 @@
   .field {
     @apply w-full rounded-control border border-line bg-surface px-3.5 py-3 text-base text-ink placeholder:text-muted/70 transition-colors hover:border-muted/60 focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent disabled:opacity-60;
   }
+  /* The Terrier Hub mark, exported from brand/terrier-line.svg: a mask, so it takes the colour of the text. */
+  .brand-mark { background-color: currentColor; mask: url('/brand/terrier-mark.svg') center / contain no-repeat; }
   .eyebrow { @apply text-[11px] font-medium tracking-[0.16em] text-muted uppercase; }
   .answer { @apply text-[15px] leading-7 break-words sm:text-base sm:leading-8; overflow-wrap: anywhere; }
   .answer > * + * { margin-top: 1rem; }

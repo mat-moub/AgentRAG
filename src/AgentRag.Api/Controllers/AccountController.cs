@@ -80,7 +80,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         var user = await CheckPasswordAsync(email, password);
         if (user is null)
         {
-            ViewData["Error"] = "Check your AgentRAG credentials. Two-factor accounts cannot use this form.";
+            ViewData["Error"] = "Check your Terrier Hub credentials. Two-factor accounts cannot use this form.";
             return View();
         }
         var properties = signIn.ConfigureExternalAuthenticationProperties("Google", Url.Action(nameof(GoogleCallback))!, user.Id);
@@ -155,7 +155,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
             return BadRequest();
         }
 
-        if (user is null) return await NewFailureAsync(returnUrl, "Check your AgentRAG credentials. Two-factor accounts cannot use this form.");
+        if (user is null) return await NewFailureAsync(returnUrl, "Check your Terrier Hub credentials. Two-factor accounts cannot use this form.");
         var linked = await users.AddLoginAsync(user, info);
         if (!linked.Succeeded) return LinkFailure();
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);

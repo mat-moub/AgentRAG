@@ -34,7 +34,7 @@ a:hover { color: var(--accent); }
 .skip-link:focus { top: 8px; left: 8px; padding: 12px; background: var(--canvas); z-index: 1; }
 .site-header { margin: 0 24px; padding: 20px 0; display: flex; align-items: center; gap: 24px; border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 23px; font-weight: 600; letter-spacing: -.055em; }
-.brand img { border-radius: 50%; }
+.brand-mark { width: 36px; height: 36px; background-color: currentColor; mask: url('/brand/terrier-mark.svg') center / contain no-repeat; }
 .tagline { margin-left: auto; color: var(--muted); font-size: 12px; letter-spacing: .025em; }
 .sign-in { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; font-weight: 600; }
 .public-main { width: 100%; max-width: 1152px; margin: 0 auto; padding: 48px 24px 64px; flex: 1; }

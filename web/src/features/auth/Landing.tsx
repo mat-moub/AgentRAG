@@ -70,7 +70,7 @@ const facts = [
 ]
 
 const benchmark = [
-  { name: 'AgentRAG', how: 'Wiki first, then the right lines', tokens: 13_000, noise: 0, found: [1, 1, 1, 1, 1, 1, 1, 1, 1], ours: true },
+  { name: 'Terrier Hub', how: 'Wiki first, then the right lines', tokens: 13_000, noise: 0, found: [1, 1, 1, 1, 1, 1, 1, 1, 1], ours: true },
   { name: 'Word-for-word search', how: 'Looks for the words in every file', tokens: 20_000, noise: 365, found: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
   { name: 'Wiki alone', how: 'Summary pages only', tokens: 7_000, noise: 0, found: [0, 0, 0, 1, 0, 1, 0, 1, 0] },
   { name: 'Search by meaning', how: 'Similar passages only', tokens: 5_500, noise: 0, found: [0, 0, 0, 0, 0, 0, 0, 1, 0] },
@@ -220,10 +220,10 @@ function SampleWikiGraph() {
 /** The marketing sections shown under the sign-in form: benchmark, wiki, search, indexing, audiences. */
 export function Landing() {
   return <div className="landing">
-    <section className="mx-auto w-full max-w-6xl px-6 pb-16 sm:px-10 lg:px-16" aria-label="AgentRAG at work">
+    <section className="mx-auto w-full max-w-6xl px-6 pb-16 sm:px-10 lg:px-16" aria-label="Terrier Hub at work">
       <Reveal>
         <figure className="hero-shot overflow-hidden rounded-panel border border-line bg-surface shadow-[0_24px_60px_-32px_rgb(37_39_36/0.35)]">
-          <img src="/images/application-preview.png" width={2555} height={1270} alt="AgentRAG explore view: search results for “construction” with word-for-word and by-meaning matches beside a map of passages coloured by document" className="w-full" />
+          <img src="/images/application-preview.png" width={2555} height={1270} alt="Terrier Hub explore view: search results for “construction” with word-for-word and by-meaning matches beside a map of passages coloured by document" className="w-full" />
         </figure>
       </Reveal>
       <dl className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -242,7 +242,7 @@ export function Landing() {
           <p className="eyebrow mb-3">The benchmark</p>
           <h2 id="benchmark-title" className="font-display text-3xl tracking-tight sm:text-4xl">Every fact of the answer, for the least reading.</h2>
           <p className="mt-4 text-sm leading-6 text-muted">One question on a real repository of 309 files: “How does Moubri Toolkit compute its LMNP rental simulations?” A complete answer holds 9 facts, from the depreciation split to the 18.6% social contributions.</p>
-          <p className="mt-4 text-sm leading-6 text-muted">Reading more is not answering better. Word-for-word search found all 9 facts, buried in 365 irrelevant passages; the wiki alone or search by meaning alone read less, but missed most of them. AgentRAG found all 9, each with its file and line, for about <strong className="font-semibold text-ink">1.4k tokens per fact</strong>: 35% less than word-for-word search.</p>
+          <p className="mt-4 text-sm leading-6 text-muted">Reading more is not answering better. Word-for-word search found all 9 facts, buried in 365 irrelevant passages; the wiki alone or search by meaning alone read less, but missed most of them. Terrier Hub found all 9, each with its file and line, for about <strong className="font-semibold text-ink">1.4k tokens per fact</strong>: 35% less than word-for-word search.</p>
           <p className="mt-4 text-xs leading-5 text-muted">Facts checked against the source code. Tokens measure how much text the AI reads; the counts are estimates.</p>
         </Reveal>
         <Reveal delay={120}><BenchmarkComparison /></Reveal>
@@ -270,7 +270,7 @@ export function Landing() {
         <Reveal>
           <p className="eyebrow mb-3">Every search in its place</p>
           <h2 id="search-title" className="font-display text-3xl tracking-tight sm:text-4xl">From the big picture down to the exact line.</h2>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">AgentRAG picks the right way to search for each question, and stops as soon as what it has read answers it.</p>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">Terrier Hub picks the right way to search for each question, and stops as soon as what it has read answers it.</p>
         </Reveal>
         <ol className="search-ladder mt-10 grid gap-4 lg:grid-cols-5">
           {ladder.map((step, index) => <li key={step.title}>

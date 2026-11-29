@@ -53,13 +53,13 @@ async function checkResponse(res: Response, invalidateAccess = true) {
       window.dispatchEvent(new Event('agentrag:unauthorized'))
     }
     let message = res.status === 401 ? 'Please check your email and password, then sign in again.'
-      : [502, 503, 504].includes(res.status) ? 'AgentRAG is temporarily unavailable. Please try again shortly.'
+      : [502, 503, 504].includes(res.status) ? 'Terrier Hub is temporarily unavailable. Please try again shortly.'
         : 'Something went wrong. Please try again.'
     try {
       const problem = await res.json()
       const errors = Object.values(problem.errors ?? {}).flat().filter((value): value is string => typeof value === 'string')
       message = res.status === 401 && ['Failed', 'NotAllowed'].includes(problem.detail)
-        ? 'Please check your AgentRAG email and password, or continue with Google.'
+        ? 'Please check your Terrier Hub email and password, or continue with Google.'
         : res.status === 401 && problem.detail === 'LockedOut'
           ? 'Too many sign-in attempts. Please wait before trying again.'
           : errors.length ? errors.join(' ') : problem.detail || message

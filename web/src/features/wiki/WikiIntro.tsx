@@ -154,7 +154,7 @@ export function WikiIntro({ folder, wiki, busy, error, onCreate, onBuild }: {
           <ul className="space-y-2 text-sm leading-6">
             <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />Start from an overview instead of searching file by file.</li>
             <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />Go from a feature to its code, and from a file to the features it serves.</li>
-            <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />AI assistants connected to AgentRAG (Claude, Codex) read the wiki first, then check the sources.</li>
+            <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />AI assistants connected to Terrier Hub (Claude, Codex) read the wiki first, then check the sources.</li>
           </ul>
         </div>
         <div className="space-y-4 rounded-panel border border-line bg-surface p-5">
