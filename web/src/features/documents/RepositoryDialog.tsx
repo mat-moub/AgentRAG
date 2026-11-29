@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Dialog, Field, Notice } from '../../components/ui'
 import * as api from '../../api'
+import { useI18n } from '../../i18n'
 import type { LibraryAction } from './Library'
 import type { LibraryState } from './useLibrary'
 
@@ -8,6 +9,7 @@ import type { LibraryState } from './useLibrary'
 export function RepositoryDialog({ action, state, onAction, onClose }: {
   action: LibraryAction; state: LibraryState; onAction: (action: LibraryAction) => void; onClose: () => void
 }) {
+  const { t } = useI18n()
   const repository = state.repositories?.find(r => r.folderId === action.folder?.id)
   const [name, setName] = useState('')
   const [branch, setBranch] = useState('')
@@ -23,9 +25,9 @@ export function RepositoryDialog({ action, state, onAction, onClose }: {
   const close = () => { running.current?.abort(); onClose() }
   const errorView = error && <Notice>{error}</Notice>
   const host = api.repositoryHostOf(name)
-  const tokenHint = (host === 'azuredevops' ? 'An Azure DevOps personal access token with the Code (Read) scope.'
-    : host === 'github' ? 'A fine-grained GitHub token limited to this repository, with read-only access to Contents.'
-      : 'A read-only personal access token: Contents (read) on GitHub, Code (Read) on Azure DevOps.') + ' It is stored encrypted and never shown again.'
+  const tokenHint = (host === 'azuredevops' ? t.repositoryDialog.tokenAzure
+    : host === 'github' ? t.repositoryDialog.tokenGitHub
+      : t.repositoryDialog.tokenAny) + t.repositoryDialog.tokenStored
 
   async function connect() {
     setBusy(true); setError('')
@@ -55,38 +57,38 @@ export function RepositoryDialog({ action, state, onAction, onClose }: {
     catch (e) { setError(api.errorMessage(e)); setBusy(false) }
   }
 
-  if (action.kind === 'connect') return <Dialog title="Connect a Git repository" description="Its text files become searchable documents in a new folder. Source code is searched by exact text; documentation files are also indexed for semantic search." onClose={close} dismissible={!busy}>
+  if (action.kind === 'connect') return <Dialog title={t.repositoryDialog.connectTitle} description={t.repositoryDialog.connectDescription} onClose={close} dismissible={!busy}>
     <form className="space-y-5" onSubmit={e => { e.preventDefault(); void connect() }}>
-      <p className="break-words text-xs text-muted">Location: {state.folders.find(f => f.id === action.parentId)?.path ?? 'My library · Private'}</p>
-      <Field label="Repository address" hint="GitHub: github.com/owner/name · Azure DevOps: dev.azure.com/organization/project/_git/name" autoFocus required maxLength={500} value={name} onChange={e => setName(e.target.value)} disabled={busy} />
-      <Field label="Branch" hint="Leave empty for the default branch" maxLength={255} value={branch} onChange={e => setBranch(e.target.value)} disabled={busy} />
-      <Field label="Access token" hint={tokenHint} type="password" autoComplete="off" required maxLength={500} value={token} onChange={e => setToken(e.target.value)} disabled={busy} />
+      <p className="break-words text-xs text-muted">{t.library.location(state.folders.find(f => f.id === action.parentId)?.path ?? t.library.myLibraryPrivate)}</p>
+      <Field label={t.repositoryDialog.address} hint={t.repositoryDialog.addressHint} autoFocus required maxLength={500} value={name} onChange={e => setName(e.target.value)} disabled={busy} />
+      <Field label={t.repositoryDialog.branch} hint={t.repositoryDialog.branchHint} maxLength={255} value={branch} onChange={e => setBranch(e.target.value)} disabled={busy} />
+      <Field label={t.repositoryDialog.token} hint={tokenHint} type="password" autoComplete="off" required maxLength={500} value={token} onChange={e => setToken(e.target.value)} disabled={busy} />
       {errorView}
-      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>Cancel</Button><Button type="submit" busy={busy} disabled={!name.trim() || !token.trim()}>Connect</Button></div>
+      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button type="submit" busy={busy} disabled={!name.trim() || !token.trim()}>{t.repositoryDialog.connect}</Button></div>
     </form>
   </Dialog>
 
-  if (!repository) return <Dialog title="Repository unavailable" onClose={onClose}><p className="text-sm leading-6 text-muted">This repository was disconnected or your access changed.</p><Button className="mt-5" onClick={onClose}>Close</Button></Dialog>
+  if (!repository) return <Dialog title={t.repositoryDialog.unavailableTitle} onClose={onClose}><p className="text-sm leading-6 text-muted">{t.repositoryDialog.unavailableText}</p><Button className="mt-5" onClick={onClose}>{t.common.close}</Button></Dialog>
 
-  if (action.kind === 'disconnect') return <Dialog title={`Disconnect ${repository.repository}?`} onClose={close} dismissible={!busy}>
-    <p className="mb-5 text-sm leading-6 text-muted">The {repository.documents} files synchronised from this repository and its stored access token will be removed from AgentRAG. The folder stays, and nothing changes on {api.repositoryHostName(repository.provider)}. This cannot be undone.</p>
-    {errorView}<div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>Cancel</Button><Button variant="danger" busy={busy} onClick={() => void run(() => api.disconnectRepository(repository.id))}>Disconnect</Button></div>
+  if (action.kind === 'disconnect') return <Dialog title={t.repositoryDialog.disconnectTitle(repository.repository)} onClose={close} dismissible={!busy}>
+    <p className="mb-5 text-sm leading-6 text-muted">{t.repositoryDialog.disconnectText(repository.documents, api.repositoryHostName(repository.provider))}</p>
+    {errorView}<div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button variant="danger" busy={busy} onClick={() => void run(() => api.disconnectRepository(repository.id))}>{t.repositoryDialog.disconnect}</Button></div>
   </Dialog>
 
-  if (action.kind === 'token') return <Dialog title={`Replace the token for ${repository.repository}`} onClose={close} dismissible={!busy}>
+  if (action.kind === 'token') return <Dialog title={t.repositoryDialog.tokenTitle(repository.repository)} onClose={close} dismissible={!busy}>
     <form className="space-y-5" onSubmit={e => { e.preventDefault(); void run(() => api.replaceRepositoryToken(repository.id, token.trim())) }}>
-      <Field label="New access token" hint="Read-only access to Contents is enough. The token is checked against the repository before it replaces the current one." type="password" autoComplete="off" autoFocus required maxLength={500} value={token} onChange={e => setToken(e.target.value)} disabled={busy} />
+      <Field label={t.repositoryDialog.newToken} hint={t.repositoryDialog.newTokenHint} type="password" autoComplete="off" autoFocus required maxLength={500} value={token} onChange={e => setToken(e.target.value)} disabled={busy} />
       {errorView}
-      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>Cancel</Button><Button type="submit" busy={busy} disabled={!token.trim()}>Replace token</Button></div>
+      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button type="submit" busy={busy} disabled={!token.trim()}>{t.repositoryDialog.replace}</Button></div>
     </form>
   </Dialog>
 
-  return <Dialog title={`Synchronise ${repository.repository}`} description={`Branch ${repository.branch} · ${api.repositoryStatus(repository)}`} onClose={close}>
-    <p className="text-sm leading-6 text-muted">Only files changed since the last synchronisation are fetched. The first one downloads the whole repository and can take a few minutes.</p>
-    {progress && <p role="status" className="mt-4 break-words text-sm leading-6">{progress.stage === 'listing' ? 'Listing repository files…' : `Fetching file ${Math.min(progress.completed + 1, progress.total)} of ${progress.total}`}{progress.path && <><br /><span className="text-xs text-muted">{progress.path}</span></>}</p>}
-    {summary && <p role="status" className="mt-4 text-sm leading-6">Up to date at commit {summary.commit.slice(0, 7)}: {summary.added} added, {summary.updated} updated, {summary.removed} removed, {summary.unchanged} unchanged{summary.skipped > 0 && `, ${summary.skipped} skipped (binary)`}.</p>}
-    {!busy && !summary && repository.lastError && !error && <div className="mt-4"><Notice>Last attempt: {repository.lastError}</Notice></div>}
+  return <Dialog title={t.repositoryDialog.syncTitle(repository.repository)} description={t.repositoryDialog.syncDescription(repository.branch, api.repositoryStatus(repository))} onClose={close}>
+    <p className="text-sm leading-6 text-muted">{t.repositoryDialog.syncText}</p>
+    {progress && <p role="status" className="mt-4 break-words text-sm leading-6">{progress.stage === 'listing' ? t.repositoryDialog.listing : t.repositoryDialog.fetching(Math.min(progress.completed + 1, progress.total), progress.total)}{progress.path && <><br /><span className="text-xs text-muted">{progress.path}</span></>}</p>}
+    {summary && <p role="status" className="mt-4 text-sm leading-6">{t.repositoryDialog.summary(summary.commit.slice(0, 7), summary.added, summary.updated, summary.removed, summary.unchanged, summary.skipped)}</p>}
+    {!busy && !summary && repository.lastError && !error && <div className="mt-4"><Notice>{t.repositoryDialog.lastAttempt(repository.lastError)}</Notice></div>}
     {error && <div className="mt-4">{errorView}</div>}
-    <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close}>{busy ? 'Stop' : 'Close'}</Button>{!summary && <Button busy={busy} onClick={() => void synchronise(repository.id)}>Synchronise now</Button>}</div>
+    <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close}>{busy ? t.repositoryDialog.stop : t.common.close}</Button>{!summary && <Button busy={busy} onClick={() => void synchronise(repository.id)}>{t.repositoryDialog.syncNow}</Button>}</div>
   </Dialog>
 }

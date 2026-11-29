@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- API messages. The English message is the key: keep each key identical to the string thrown in the code. -->
+  <data name="Your sources or access changed. Start a new conversation." xml:space="preserve"><value>Your sources or access changed. Start a new conversation.</value></data>
+  <data name="Read access does not allow deleting documents." xml:space="preserve"><value>Read access does not allow deleting documents.</value></data>
+  <data name="Read access does not allow editing documents." xml:space="preserve"><value>Read access does not allow editing documents.</value></data>
+  <data name="Read access does not allow moving documents." xml:space="preserve"><value>Read access does not allow moving documents.</value></data>
+  <data name="This document is unavailable." xml:space="preserve"><value>This document is unavailable.</value></data>
+  <data name="This document is unavailable in the selected sources." xml:space="preserve"><value>This document is unavailable in the selected sources.</value></data>
+  <data name="Moving between different owners is not supported." xml:space="preserve"><value>Moving between different owners is not supported.</value></data>
+  <data name="Only the owner can move content outside a shared folder." xml:space="preserve"><value>Only the owner can move content outside a shared folder.</value></data>
+  <data name="Only the owner can change the sharing perimeter." xml:space="preserve"><value>Only the owner can change the sharing perimeter.</value></data>
+  <data name="Confirm the change to who can access this content." xml:space="preserve"><value>Confirm the change to who can access this content.</value></data>
+  <data name="A folder cannot be moved into itself or its descendants." xml:space="preserve"><value>A folder cannot be moved into itself or its descendants.</value></data>
+  <data name="Stop sharing the nested folders before moving them into a shared folder." xml:space="preserve"><value>Stop sharing the nested folders before moving them into a shared folder.</value></data>
+  <data name="Only the owner can delete a shared folder." xml:space="preserve"><value>Only the owner can delete a shared folder.</value></data>
+  <data name="The folder hierarchy contains a cycle." xml:space="preserve"><value>The folder hierarchy contains a cycle.</value></data>
+  <data name="Stop sharing the nested folders before sharing their parent." xml:space="preserve"><value>Stop sharing the nested folders before sharing their parent.</value></data>
+  <data name="Enter a registered user's email address." xml:space="preserve"><value>Enter a registered user's email address.</value></data>
+  <data name="No registered account matches this email address." xml:space="preserve"><value>No registered account matches this email address.</value></data>
+  <data name="The owner already has full access." xml:space="preserve"><value>The owner already has full access.</value></data>
+  <data name="This person already has access. Change their role below." xml:space="preserve"><value>This person already has access. Change their role below.</value></data>
+  <data name="Member not found." xml:space="preserve"><value>Member not found.</value></data>
+  <data name="Leave the shared root folder instead." xml:space="preserve"><value>Leave the shared root folder instead.</value></data>
+  <data name="Access is inherited. Manage sharing on the shared parent folder." xml:space="preserve"><value>Access is inherited. Manage sharing on the shared parent folder.</value></data>
+  <data name="Enter a name of 1 to 256 characters." xml:space="preserve"><value>Enter a name of 1 to 256 characters.</value></data>
+  <data name="Choose read or write access." xml:space="preserve"><value>Choose read or write access.</value></data>
+  <data name="This item is unavailable or you no longer have access." xml:space="preserve"><value>This item is unavailable or you no longer have access.</value></data>
+  <data name="Your access does not allow this action." xml:space="preserve"><value>Your access does not allow this action.</value></data>
+  <data name="Title and content are required." xml:space="preserve"><value>Title and content are required.</value></data>
+  <data name="Unable to load this document. Please try again." xml:space="preserve"><value>Unable to load this document. Please try again.</value></data>
+  <data name="The embedding service is still rate-limited after automatic retries. Your document was not added. Wait a few minutes and try again, or ask your administrator to increase the model quota." xml:space="preserve"><value>The embedding service is still rate-limited after automatic retries. Your document was not added. Wait a few minutes and try again, or ask your administrator to increase the model quota.</value></data>
+  <data name="Unable to add your document. Please try again. If the problem continues, contact your administrator." xml:space="preserve"><value>Unable to add your document. Please try again. If the problem continues, contact your administrator.</value></data>
+  <data name="Search text must be 2,000 characters or fewer." xml:space="preserve"><value>Search text must be 2,000 characters or fewer.</value></data>
+  <data name="Give a file path." xml:space="preserve"><value>Give a file path.</value></data>
+  <data name="No readable document has this path." xml:space="preserve"><value>No readable document has this path.</value></data>
+  <data name="The selected file is empty." xml:space="preserve"><value>The selected file is empty.</value></data>
+  <data name="Files must be 10 MB or smaller." xml:space="preserve"><value>Files must be 10 MB or smaller.</value></data>
+  <data name="Unsupported file type. Choose a PDF, TXT, Markdown or CSV file." xml:space="preserve"><value>Unsupported file type. Choose a PDF, TXT, Markdown or CSV file.</value></data>
+  <data name="Unable to read this text file. Save it as UTF-8 and try again." xml:space="preserve"><value>Unable to read this text file. Save it as UTF-8 and try again.</value></data>
+  <data name="This PDF contains no extractable text. Scanned PDFs need OCR before they can be added." xml:space="preserve"><value>This PDF contains no extractable text. Scanned PDFs need OCR before they can be added.</value></data>
+  <data name="The selected file contains no text." xml:space="preserve"><value>The selected file contains no text.</value></data>
+  <data name="Unable to read this PDF. It may be damaged or password-protected." xml:space="preserve"><value>Unable to read this PDF. It may be damaged or password-protected.</value></data>
+  <data name="The document contains too much text. Split it into smaller files (maximum 2 million characters)." xml:space="preserve"><value>The document contains too much text. Split it into smaller files (maximum 2 million characters).</value></data>
+  <data name="Message is required." xml:space="preserve"><value>Message is required.</value></data>
+  <data name="History must contain non-empty user or assistant messages." xml:space="preserve"><value>History must contain non-empty user or assistant messages.</value></data>
+  <data name="The AI service is rate-limited. Please wait a minute and try again." xml:space="preserve"><value>The AI service is rate-limited. Please wait a minute and try again.</value></data>
+  <data name="The answer could not be completed. Please try again." xml:space="preserve"><value>The answer could not be completed. Please try again.</value></data>
+  <data name="Enter the address of a GitHub repository (github.com/owner/name) or an Azure DevOps repository (dev.azure.com/organization/project/_git/name)." xml:space="preserve"><value>Enter the address of a GitHub repository (github.com/owner/name) or an Azure DevOps repository (dev.azure.com/organization/project/_git/name).</value></data>
+  <data name="Enter a branch name of at most 255 characters." xml:space="preserve"><value>Enter a branch name of at most 255 characters.</value></data>
+  <data name="Enter an access token." xml:space="preserve"><value>Enter an access token.</value></data>
+  <data name="This repository is already being synchronised." xml:space="preserve"><value>This repository is already being synchronised.</value></data>
+  <data name="The synchronisation failed. Files already saved are kept; try again to continue." xml:space="preserve"><value>The synchronisation failed. Files already saved are kept; try again to continue.</value></data>
+  <data name="This repository has no default branch yet. Push a first commit, or name a branch." xml:space="preserve"><value>This repository has no default branch yet. Push a first commit, or name a branch.</value></data>
+  <data name="Repository or branch not found, or the access token cannot read it." xml:space="preserve"><value>Repository or branch not found, or the access token cannot read it.</value></data>
+  <data name="Azure DevOps could not be reached. Try again in a moment." xml:space="preserve"><value>Azure DevOps could not be reached. Try again in a moment.</value></data>
+  <data name="The access token is not allowed to read this repository." xml:space="preserve"><value>The access token is not allowed to read this repository.</value></data>
+  <data name="Azure DevOps is limiting requests for this organization. Try again later." xml:space="preserve"><value>Azure DevOps is limiting requests for this organization. Try again later.</value></data>
+  <data name="Azure DevOps returned an unexpected error. Try again in a moment." xml:space="preserve"><value>Azure DevOps returned an unexpected error. Try again in a moment.</value></data>
+  <data name="GitHub could not be reached. Try again in a moment." xml:space="preserve"><value>GitHub could not be reached. Try again in a moment.</value></data>
+  <data name="GitHub's request limit for this token is reached. Try again later." xml:space="preserve"><value>GitHub's request limit for this token is reached. Try again later.</value></data>
+  <data name="GitHub rejected the access token. Check that it is valid and not expired." xml:space="preserve"><value>GitHub rejected the access token. Check that it is valid and not expired.</value></data>
+  <data name="GitHub returned an unexpected error. Try again in a moment." xml:space="preserve"><value>GitHub returned an unexpected error. Try again in a moment.</value></data>
+  <data name="This repository's host is not supported." xml:space="preserve"><value>This repository's host is not supported.</value></data>
+  <data name="The stored access token can no longer be read. Enter the token again." xml:space="preserve"><value>The stored access token can no longer be read. Enter the token again.</value></data>
+  <data name="This repository has too many files for its host to list in one request." xml:space="preserve"><value>This repository has too many files for its host to list in one request.</value></data>
+  <data name="This wiki is unavailable or you no longer have access." xml:space="preserve"><value>This wiki is unavailable or you no longer have access.</value></data>
+  <data name="This folder already has a wiki." xml:space="preserve"><value>This folder already has a wiki.</value></data>
+  <data name="Choose the mode incremental, full or lint." xml:space="preserve"><value>Choose the mode incremental, full or lint.</value></data>
+  <data name="This wiki is already being refreshed." xml:space="preserve"><value>This wiki is already being refreshed.</value></data>
+  <data name="This run is unavailable." xml:space="preserve"><value>This run is unavailable.</value></data>
+  <data name="This page is unavailable." xml:space="preserve"><value>This page is unavailable.</value></data>
+  <data name="Give a page slug, a document ID or a file path." xml:space="preserve"><value>Give a page slug, a document ID or a file path.</value></data>
+  <data name="This file is no longer in the synchronised repository." xml:space="preserve"><value>This file is no longer in the synchronised repository.</value></data>
+  <data name="Enter a language of at most 20 characters." xml:space="preserve"><value>Enter a language of at most 20 characters.</value></data>
+  <data name="Enter guidelines of at most 8,000 characters." xml:space="preserve"><value>Enter guidelines of at most 8,000 characters.</value></data>
+  <data name="Enter a search text of at most 2,000 characters." xml:space="preserve"><value>Enter a search text of at most 2,000 characters.</value></data>
+  <data name="Google sign-in was cancelled or failed. Please try again." xml:space="preserve"><value>Google sign-in was cancelled or failed. Please try again.</value></data>
+  <data name="Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form." xml:space="preserve"><value>Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form.</value></data>
+  <data name="Google sign-in is not configured." xml:space="preserve"><value>Google sign-in is not configured.</value></data>
+  <data name="Check your AgentRAG credentials. Two-factor accounts cannot use this form." xml:space="preserve"><value>Check your AgentRAG credentials. Two-factor accounts cannot use this form.</value></data>
+  <data name="Please confirm your password again before linking Google." xml:space="preserve"><value>Please confirm your password again before linking Google.</value></data>
+  <data name="This Google account could not be associated. It may already belong to another account." xml:space="preserve"><value>This Google account could not be associated. It may already belong to another account.</value></data>
+  <data name="An account already uses this email. Sign in below to associate it." xml:space="preserve"><value>An account already uses this email. Sign in below to associate it.</value></data>
+  <data name="The account could not be created. Please sign in to your existing account." xml:space="preserve"><value>The account could not be created. Please sign in to your existing account.</value></data>
+  <data name="This account cannot sign in using this flow." xml:space="preserve"><value>This account cannot sign in using this flow.</value></data>
+  <data name="Passwords must be at least {0} characters." xml:space="preserve"><value>Passwords must be at least {0} characters.</value></data>
+  <data name="Passwords must have at least one non alphanumeric character." xml:space="preserve"><value>Passwords must have at least one non alphanumeric character.</value></data>
+  <data name="Passwords must have at least one digit ('0'-'9')." xml:space="preserve"><value>Passwords must have at least one digit ('0'-'9').</value></data>
+  <data name="Passwords must have at least one lowercase ('a'-'z')." xml:space="preserve"><value>Passwords must have at least one lowercase ('a'-'z').</value></data>
+  <data name="Passwords must have at least one uppercase ('A'-'Z')." xml:space="preserve"><value>Passwords must have at least one uppercase ('A'-'Z').</value></data>
+  <data name="Passwords must use at least {0} different characters." xml:space="preserve"><value>Passwords must use at least {0} different characters.</value></data>
+  <data name="Email '{0}' is already taken." xml:space="preserve"><value>Email '{0}' is already taken.</value></data>
+  <data name="Username '{0}' is already taken." xml:space="preserve"><value>Username '{0}' is already taken.</value></data>
+  <data name="Email '{0}' is invalid." xml:space="preserve"><value>Email '{0}' is invalid.</value></data>
+  <data name="Username '{0}' is invalid, can only contain letters or digits." xml:space="preserve"><value>Username '{0}' is invalid, can only contain letters or digits.</value></data>
+  <data name="Invalid token." xml:space="preserve"><value>Invalid token.</value></data>
+  <data name="Incorrect password." xml:space="preserve"><value>Incorrect password.</value></data>
+</root>

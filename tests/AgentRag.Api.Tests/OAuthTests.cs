@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using AgentRag.Api.Auth;
 using AgentRag.Api.Controllers;
 using AgentRag.Api.Data;
+using AgentRag.Api.Localization;
 using AgentRag.Api.Mcp;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authentication.Google;
@@ -319,6 +320,7 @@ public class OAuthTests
             var name = Guid.NewGuid().ToString();
             builder.Services.AddScoped<AppDbContext>(_ => new TestDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).Options));
             builder.Services.AddAuthorization();
+            builder.Services.AddAgentRagLocalization();
             builder.Services.AddIdentityApiEndpoints<ApplicationUser>().AddEntityFrameworkStores<AppDbContext>();
             builder.Services.AddAgentRagOAuth(builder.Configuration, builder.Environment, o => o.AddEphemeralEncryptionKey().AddEphemeralSigningKey());
             builder.Services.AddOpenIddict().AddValidation(o => o.Configure(options => options.TokenValidationParameters.ClockSkew = TimeSpan.Zero));
@@ -347,6 +349,7 @@ public class OAuthTests
             builder.Services.AddSingleton<RagAgentFactory>();
             builder.Services.AddRagMcp();
             var app = builder.Build();
+            app.UseAgentRagLocalization();
             app.UseRouting();
             app.UseAgentRagCookieProtection();
             app.UseAuthentication();

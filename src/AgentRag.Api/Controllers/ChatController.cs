@@ -2,6 +2,7 @@ using System.ClientModel;
 using System.Diagnostics;
 using System.Security.Claims;
 using AgentRag.Api.Data;
+using AgentRag.Api.Localization;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -70,9 +71,9 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
             catch (Exception ex)
             {
                 logger.LogError(ex, "RAG response stream failed after {ElapsedMs} ms", watch.ElapsedMilliseconds);
-                await send(new("error", Error: ex is ClientResultException { Status: 429 }
+                await send(new("error", Error: ServerMessages.Localize(ex is ClientResultException { Status: 429 }
                     ? "The AI service is rate-limited. Please wait a minute and try again."
-                    : "The answer could not be completed. Please try again.", AccessChanged: ex is LibraryException));
+                    : "The answer could not be completed. Please try again."), AccessChanged: ex is LibraryException));
             }
         }, new("heartbeat"), ct);
     }
@@ -84,15 +85,15 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
         var snapshot = await access.LoadAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct);
         if (request.FolderId is { } id) snapshot.Require(id);
         if (request.History is { Count: > 0 } && request.LibraryRevision != await access.RevisionAsync(snapshot, ct))
-            throw new LibraryException(409, "Your sources or access changed. Start a new conversation.");
+            throw new LibraryException(409, "Your sources or access changed. Start a new conversation.", LibraryException.SourcesChanged);
     }
 
     private static string? Validate(ChatRequest req)
     {
-        if (string.IsNullOrWhiteSpace(req.Message)) return "Message is required.";
+        if (string.IsNullOrWhiteSpace(req.Message)) return ServerMessages.Localize("Message is required.");
         if (req.History?.Any(message => message is null || message.Role is not ("user" or "assistant")
             || string.IsNullOrWhiteSpace(message.Content)) == true)
-            return "History must contain non-empty user or assistant messages.";
+            return ServerMessages.Localize("History must contain non-empty user or assistant messages.");
         return null;
     }
 

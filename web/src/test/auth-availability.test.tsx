@@ -16,7 +16,7 @@ describe('Sign-in availability', () => {
   it('shows Google on the home page when the sign-in service enables it', async () => {
     vi.mocked(api.loadSession).mockResolvedValue({ authenticated: false, googleEnabled: true, googleLinked: false, csrfToken: 'csrf' })
     render(<App />)
-    expect(await screen.findByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', api.googleSignInUrl)
+    expect(await screen.findByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', api.googleSignInUrl())
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
   })
 

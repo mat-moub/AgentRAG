@@ -1,6 +1,6 @@
 # AgentRAG web
 
-A mobile-first React and TypeScript interface for the AgentRAG API, built with Vite and Tailwind CSS 4. All interface copy is English. Fonts, logo and icons are bundled locally.
+A mobile-first React and TypeScript interface for the AgentRAG API, built with Vite and Tailwind CSS 4. The interface is in English, French and Spanish (`src/i18n`). Fonts, logo and icons are bundled locally.
 
 ## Local development
 

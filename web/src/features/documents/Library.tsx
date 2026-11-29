@@ -3,6 +3,7 @@ import { ArrowBendUpRightIcon, ArrowClockwiseIcon, BookOpenTextIcon, CaretRightI
 import { Button, Dialog, Field, IconButton, Notice, Select } from '../../components/ui'
 import { FolderSelect } from '../../components/FolderSelect'
 import * as api from '../../api'
+import { useI18n } from '../../i18n'
 import type { LibraryState } from './useLibrary'
 import { RepositoryDialog } from './RepositoryDialog'
 
@@ -17,6 +18,8 @@ export function LibraryTree({ state, selectedId, onSelect, onAction, onAdd, onOp
   state: LibraryState; selectedId: number | null; onSelect: (id: number | null) => void
   onAction: (action: LibraryAction) => void; onAdd: (id: number | null) => void; onOpen: (document: api.Doc) => void
 }) {
+  const { t } = useI18n()
+  const roleLabel = (role: api.Folder['role']) => role === 'read' ? t.common.readAccess : role === 'write' ? t.common.writeAccess : t.common.owner
   const [expanded, setExpanded] = useState<Set<number>>(() => new Set(selectedId ? [selectedId] : []))
   const [closing, setClosing] = useState<Set<number>>(() => new Set())
   const ancestors = new Set<number>()
@@ -25,8 +28,8 @@ export function LibraryTree({ state, selectedId, onSelect, onAction, onAdd, onOp
   function documentRow(document: api.Doc, depth: number) {
     return <li key={`document-${document.id}`}>
       <div className="flex min-w-0 items-center" style={{ paddingLeft: `${Math.min(depth, 3) * 12}px` }}>
-        <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-1 text-left text-sm hover:bg-subtle" title={`${document.title} · ${document.indexed === false ? 'Not indexed' : `${document.chunks} passages`}`} onClick={() => onOpen(document)}><FileTextIcon size={18} className="shrink-0 text-muted" aria-hidden /><span className="min-w-0 truncate">{document.title}</span></button>
-        <IconButton label={`Actions for ${document.title}`} onClick={() => onAction({ kind: 'document', document })}><DotsThreeIcon size={21} /></IconButton>
+        <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-1 text-left text-sm hover:bg-subtle" title={`${document.title} · ${document.indexed === false ? t.library.notIndexed : t.common.passages(document.chunks)}`} onClick={() => onOpen(document)}><FileTextIcon size={18} className="shrink-0 text-muted" aria-hidden /><span className="min-w-0 truncate">{document.title}</span></button>
+        <IconButton label={t.library.actionsFor(document.title)} onClick={() => onAction({ kind: 'document', document })}><DotsThreeIcon size={21} /></IconButton>
       </div>
     </li>
   }
@@ -36,7 +39,7 @@ export function LibraryTree({ state, selectedId, onSelect, onAction, onAdd, onOp
     const documents = state.documents.filter(d => d.folderId === folder.id)
     return <li key={`folder-${folder.id}`}>
       <div className={`library-folder-row flex min-w-0 items-center rounded-control ${selectedId === folder.id ? 'bg-primary/8 text-ink' : ''}`} style={{ paddingLeft: `${Math.min(depth, 3) * 12}px` }}>
-        <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-control text-left text-sm" aria-label={folder.name} aria-expanded={open} title={`${folder.path} · ${folder.role === 'read' ? 'Read access' : folder.role === 'write' ? 'Write access' : 'Owner'}${folder.shareRootId ? ' · Shared' : ''}`} onClick={() => {
+        <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-control text-left text-sm" aria-label={folder.name} aria-expanded={open} title={`${folder.path} · ${roleLabel(folder.role)}${folder.shareRootId ? ` · ${t.common.shared}` : ''}`} onClick={() => {
           const next = new Set(expanded)
           if (open) {
             setClosing(current => new Set(current).add(folder.id))
@@ -48,10 +51,10 @@ export function LibraryTree({ state, selectedId, onSelect, onAction, onAdd, onOp
             onSelect(folder.id)
           }
           setExpanded(next)
-        }}><CaretRightIcon size={13} aria-hidden className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} /><FolderIcon size={19} aria-hidden className={`shrink-0 ${selectedId === folder.id ? 'text-accent' : 'text-muted'}`} /><span className="min-w-0 truncate">{folder.name}</span>{state.repositories?.some(r => r.folderId === folder.id) && <GitBranchIcon size={14} className="shrink-0 text-muted" aria-label="Git repository" />}{folder.shareRootId === folder.id && <UsersIcon size={14} className="shrink-0 text-muted" aria-label="Shared folder" />}</button>
-        <IconButton label={`Actions for ${folder.name}`} className="hover:bg-transparent hover:text-accent" onClick={() => onAction({ kind: 'folder', folder })}><DotsThreeIcon size={21} /></IconButton>
+        }}><CaretRightIcon size={13} aria-hidden className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} /><FolderIcon size={19} aria-hidden className={`shrink-0 ${selectedId === folder.id ? 'text-accent' : 'text-muted'}`} /><span className="min-w-0 truncate">{folder.name}</span>{state.repositories?.some(r => r.folderId === folder.id) && <GitBranchIcon size={14} className="shrink-0 text-muted" aria-label={t.library.gitRepository} />}{folder.shareRootId === folder.id && <UsersIcon size={14} className="shrink-0 text-muted" aria-label={t.library.sharedFolder} />}</button>
+        <IconButton label={t.library.actionsFor(folder.name)} className="hover:bg-transparent hover:text-accent" onClick={() => onAction({ kind: 'folder', folder })}><DotsThreeIcon size={21} /></IconButton>
       </div>
-      {(open || closing.has(folder.id)) && <ul className={`library-folder-contents${open ? '' : ' library-folder-contents-closing'}`} aria-label={`${folder.name} contents`} aria-hidden={!open || undefined} inert={!open} onAnimationEnd={event => {
+      {(open || closing.has(folder.id)) && <ul className={`library-folder-contents${open ? '' : ' library-folder-contents-closing'}`} aria-label={t.library.contents(folder.name)} aria-hidden={!open || undefined} inert={!open} onAnimationEnd={event => {
         if (open || event.target !== event.currentTarget || event.animationName !== 'folder-hide') return
         setClosing(current => {
           const updated = new Set(current)
@@ -63,23 +66,23 @@ export function LibraryTree({ state, selectedId, onSelect, onAction, onAdd, onOp
           }
           return updated
         })
-      }}>{children.map(child => folderRow(child, depth + 1))}{documents.map(d => documentRow(d, depth + 1))}{children.length + documents.length === 0 && <li className="py-2 text-xs text-muted" style={{ paddingLeft: `${Math.min(depth + 1, 3) * 12 + 20}px` }}>Empty folder</li>}</ul>}
+      }}>{children.map(child => folderRow(child, depth + 1))}{documents.map(d => documentRow(d, depth + 1))}{children.length + documents.length === 0 && <li className="py-2 text-xs text-muted" style={{ paddingLeft: `${Math.min(depth + 1, 3) * 12 + 20}px` }}>{t.library.emptyFolder}</li>}</ul>}
     </li>
   }
   const mine = state.folders.filter(f => f.parentId === null && f.role === 'owner')
   const shared = state.folders.filter(f => f.parentId === null && f.role !== 'owner')
   const selected = state.folders.find(f => f.id === selectedId)
-  return <nav aria-label="Document library" className="pb-5">
-    <div className="flex items-center justify-between gap-1 pb-3"><h2 className="text-sm font-semibold">Your library</h2><div className="flex"><IconButton label="Refresh library" disabled={state.loading} onClick={() => void state.refresh()}><ArrowClockwiseIcon size={17} /></IconButton><IconButton label="Connect a Git repository" disabled={state.loading || !!state.error} onClick={() => onAction({ kind: 'connect', parentId: selected?.canWrite ? selected.id : null })}><GitBranchIcon size={19} /></IconButton><IconButton label="Create folder" disabled={state.loading || !!state.error} onClick={() => onAction({ kind: 'create', parentId: selected?.canWrite ? selected.id : null })}><FolderPlusIcon size={19} /></IconButton></div></div>
+  return <nav aria-label={t.library.navLabel} className="pb-5">
+    <div className="flex items-center justify-between gap-1 pb-3"><h2 className="text-sm font-semibold">{t.library.title}</h2><div className="flex"><IconButton label={t.library.refresh} disabled={state.loading} onClick={() => void state.refresh()}><ArrowClockwiseIcon size={17} /></IconButton><IconButton label={t.library.connectRepository} disabled={state.loading || !!state.error} onClick={() => onAction({ kind: 'connect', parentId: selected?.canWrite ? selected.id : null })}><GitBranchIcon size={19} /></IconButton><IconButton label={t.library.createFolder} disabled={state.loading || !!state.error} onClick={() => onAction({ kind: 'create', parentId: selected?.canWrite ? selected.id : null })}><FolderPlusIcon size={19} /></IconButton></div></div>
     {state.error && <Notice>{state.error}</Notice>}
-    {!state.loading && !state.error && selectedId !== null && !selected && <Notice>This folder is unavailable or you no longer have access.</Notice>}
-    {state.loading ? <p role="status" className="py-4 text-sm text-muted">Loading library…</p> : !state.error && <>
-      <details open><summary className="flex min-h-11 cursor-pointer items-center text-[11px] font-medium tracking-widest text-muted uppercase">My folders <span className="ml-2 tracking-normal">{mine.length}</span></summary><ul>{mine.map(f => folderRow(f, 0))}</ul>{!mine.length && <p className="pb-3 text-xs leading-5 text-muted">Create a folder to organize your research.</p>}</details>
-      <details open className="mt-2 border-t border-line pt-2"><summary className="min-h-11 cursor-pointer py-3 text-[11px] font-medium tracking-widest text-muted uppercase">Unfiled documents</summary><ul>{state.documents.filter(d => d.folderId == null).map(d => documentRow(d, 0))}</ul>{!state.documents.some(d => d.folderId == null) && <p className="pb-3 text-xs text-muted">No unfiled documents.</p>}</details>
-      <details open className="mt-2 border-t border-line pt-2"><summary className="min-h-11 cursor-pointer py-3 text-[11px] font-medium tracking-widest text-muted uppercase">Shared with me <span className="ml-1 tracking-normal">{shared.length}</span></summary><ul>{shared.map(f => folderRow(f, 0))}</ul>{!shared.length && <p className="pb-3 text-xs leading-5 text-muted">Folders shared with you will appear here.</p>}</details>
+    {!state.loading && !state.error && selectedId !== null && !selected && <Notice>{t.library.folderUnavailable}</Notice>}
+    {state.loading ? <p role="status" className="py-4 text-sm text-muted">{t.library.loading}</p> : !state.error && <>
+      <details open><summary className="flex min-h-11 cursor-pointer items-center text-[11px] font-medium tracking-widest text-muted uppercase">{t.library.myFolders} <span className="ml-2 tracking-normal">{mine.length}</span></summary><ul>{mine.map(f => folderRow(f, 0))}</ul>{!mine.length && <p className="pb-3 text-xs leading-5 text-muted">{t.library.createFolderHint}</p>}</details>
+      <details open className="mt-2 border-t border-line pt-2"><summary className="min-h-11 cursor-pointer py-3 text-[11px] font-medium tracking-widest text-muted uppercase">{t.library.unfiled}</summary><ul>{state.documents.filter(d => d.folderId == null).map(d => documentRow(d, 0))}</ul>{!state.documents.some(d => d.folderId == null) && <p className="pb-3 text-xs text-muted">{t.library.noUnfiled}</p>}</details>
+      <details open className="mt-2 border-t border-line pt-2"><summary className="min-h-11 cursor-pointer py-3 text-[11px] font-medium tracking-widest text-muted uppercase">{t.library.sharedWithMe} <span className="ml-1 tracking-normal">{shared.length}</span></summary><ul>{shared.map(f => folderRow(f, 0))}</ul>{!shared.length && <p className="pb-3 text-xs leading-5 text-muted">{t.library.sharedHint}</p>}</details>
     </>}
-    {selected && <p className="mt-3 break-words text-xs leading-5 text-muted">{selected.canWrite ? 'Adding to:' : 'Selected folder:'} {selected.path}<br />{selected.role === 'read' ? 'Read access' : selected.role === 'write' ? 'Write access' : selected.shareRootId ? 'Shared · Owner' : 'Private · Owner'}{selected.shareRootId !== null && selected.shareRootId !== selected.id && <><br />Access inherited from {selected.shareRootName}</>}</p>}
-    <Button variant="ghost" className="mt-4 w-full justify-start rounded-none border-0 border-t border-line px-0" disabled={state.loading || !!state.error} onClick={() => onAdd(selected?.canWrite ? selected.id : null)}><PlusIcon size={19} />{selected && !selected.canWrite ? 'Add a private document' : 'Add a document'}</Button>
+    {selected && <p className="mt-3 break-words text-xs leading-5 text-muted">{selected.canWrite ? t.library.addingTo : t.library.selectedFolder} {selected.path}<br />{selected.role !== 'owner' ? roleLabel(selected.role) : selected.shareRootId ? t.library.sharedOwner : t.library.privateOwner}{selected.shareRootId !== null && selected.shareRootId !== selected.id && <><br />{t.library.inheritedFrom(selected.shareRootName ?? '')}</>}</p>}
+    <Button variant="ghost" className="mt-4 w-full justify-start rounded-none border-0 border-t border-line px-0" disabled={state.loading || !!state.error} onClick={() => onAdd(selected?.canWrite ? selected.id : null)}><PlusIcon size={19} />{selected && !selected.canWrite ? t.library.addPrivateDocument : t.library.addDocument}</Button>
   </nav>
 }
 
@@ -87,6 +90,7 @@ export function LibraryManager({ action, state, onAction, onClose, onAdd, onOpen
   action: LibraryAction; state: LibraryState; onAction: (action: LibraryAction) => void
   onClose: () => void; onAdd: (id: number | null) => void; onOpenWiki?: (folderId: number) => void
 }) {
+  const { t } = useI18n()
   const folder = state.folders.find(f => f.id === action.folder?.id)
   const document = state.documents.find(d => d.id === action.document?.id)
   const title = folder?.name ?? document?.title ?? ''
@@ -143,7 +147,7 @@ export function LibraryManager({ action, state, onAction, onClose, onAdd, onOpen
       onClose(); onOpenWiki(folder.id)
     } catch (e) { setError(api.errorMessage(e)); setBusy(false) }
   }
-  if ((action.folder && !folder) || (action.document && !document)) return <Dialog title="Item unavailable" onClose={onClose}><p className="text-sm leading-6 text-muted">This item was removed or your access changed.</p><Button className="mt-5" onClick={onClose}>Close</Button></Dialog>
+  if ((action.folder && !folder) || (action.document && !document)) return <Dialog title={t.library.itemUnavailable} onClose={onClose}><p className="text-sm leading-6 text-muted">{t.library.itemRemoved}</p><Button className="mt-5" onClick={onClose}>{t.common.close}</Button></Dialog>
   if (action.kind === 'connect' || action.kind === 'sync' || action.kind === 'token' || action.kind === 'disconnect') return <RepositoryDialog action={action} state={state} onAction={onAction} onClose={onClose} />
   const repository = state.repositories?.find(r => r.folderId === folder?.id)
   const kind = folder ? 'folders' : 'documents'
@@ -169,50 +173,50 @@ export function LibraryManager({ action, state, onAction, onClose, onAdd, onOpen
   const canEdit = folder ? folder.canEdit : document?.canWrite !== false
   const errorView = error && <Notice>{error}</Notice>
   if (action.kind === 'folder' || action.kind === 'document') return <Dialog title={title} description={folder?.path} onClose={onClose}>
-    <p className="mb-4 text-sm leading-6 text-muted">{folder ? `${folder.role === 'owner' ? 'Owner' : folder.role === 'write' ? 'Write access' : 'Read access'} · ${folder.documentCount} ${folder.documentCount === 1 ? 'document' : 'documents'} · ${folder.folderCount} ${folder.folderCount === 1 ? 'subfolder' : 'subfolders'}` : `${document?.indexed === false ? 'Not indexed, reading only' : `${document?.chunks} passages`}${document?.addedBy ? ` · Added by ${document.addedBy}` : ''}`}{inherited && <><br />Access inherited from {folder?.shareRootName}. All descendants have the same access.</>}</p>
-    {repository && <p className="mb-4 break-words text-sm leading-6 text-muted">{api.repositoryHostName(repository.provider)} · {repository.repository} · branch {repository.branch}<br />{api.repositoryStatus(repository)}{repository.lastError && <><br />Last attempt: {repository.lastError}</>}</p>}
+    <p className="mb-4 text-sm leading-6 text-muted">{folder ? t.library.folderSummary(folder.role === 'owner' ? t.common.owner : folder.role === 'write' ? t.common.writeAccess : t.common.readAccess, folder.documentCount, folder.folderCount) : `${document?.indexed === false ? t.library.notIndexedReading : t.common.passages(document?.chunks ?? 0)}${document?.addedBy ? t.library.addedBy(document.addedBy) : ''}`}{inherited && <><br />{t.library.inheritedAll(folder?.shareRootName ?? '')}</>}</p>
+    {repository && <p className="mb-4 break-words text-sm leading-6 text-muted">{api.repositoryHostName(repository.provider)} · {repository.repository} · {t.library.branch(repository.branch)}<br />{api.repositoryStatus(repository)}{repository.lastError && <><br />{t.library.lastAttempt(repository.lastError)}</>}</p>}
     <div className="flex flex-col gap-1">
-      {repository?.canSync && <><Button variant="ghost" className="justify-start" onClick={() => change('sync')}><ArrowClockwiseIcon size={18} aria-hidden />Synchronise repository</Button><Button variant="ghost" className="justify-start" onClick={() => change('token')}><KeyIcon size={18} aria-hidden />Replace access token</Button><Button variant="ghost" className="justify-start" onClick={() => change('disconnect')}><GitBranchIcon size={18} aria-hidden />Disconnect repository</Button></>}
-      {folder && onOpenWiki && wiki !== undefined && (wiki ? wiki.canRefresh : folder.canWrite) && <Button variant="ghost" className="justify-start" busy={busy} onClick={() => void refreshWiki()}><BookOpenTextIcon size={18} aria-hidden />{wiki ? 'Refresh wiki' : 'Create wiki'}</Button>}
-      {folder?.canWrite && <><Button variant="ghost" className="justify-start" onClick={() => onAdd(folder.id)}><PlusIcon size={18} aria-hidden />Add a document</Button><Button variant="ghost" className="justify-start" onClick={() => onAction({ kind: 'create', parentId: folder.id })}><FolderPlusIcon size={18} aria-hidden />Create subfolder</Button></>}
-      {canEdit && <><Button variant="ghost" className="justify-start" onClick={() => change('rename')}><PencilSimpleIcon size={18} aria-hidden />Rename</Button><Button variant="ghost" className="justify-start" onClick={() => change('move')}><ArrowBendUpRightIcon size={18} aria-hidden />Move to…</Button></>}
-      {folder?.canManage && <Button variant="ghost" className="justify-start" onClick={() => inherited ? onAction({ kind: 'share', folder: state.folders.find(f => f.id === folder.shareRootId)! }) : change('share')}><UsersIcon size={18} aria-hidden />{inherited ? 'Manage inherited access' : 'Share folder'}</Button>}
+      {repository?.canSync && <><Button variant="ghost" className="justify-start" onClick={() => change('sync')}><ArrowClockwiseIcon size={18} aria-hidden />{t.library.synchronise}</Button><Button variant="ghost" className="justify-start" onClick={() => change('token')}><KeyIcon size={18} aria-hidden />{t.library.replaceToken}</Button><Button variant="ghost" className="justify-start" onClick={() => change('disconnect')}><GitBranchIcon size={18} aria-hidden />{t.library.disconnect}</Button></>}
+      {folder && onOpenWiki && wiki !== undefined && (wiki ? wiki.canRefresh : folder.canWrite) && <Button variant="ghost" className="justify-start" busy={busy} onClick={() => void refreshWiki()}><BookOpenTextIcon size={18} aria-hidden />{wiki ? t.library.refreshWiki : t.library.createWiki}</Button>}
+      {folder?.canWrite && <><Button variant="ghost" className="justify-start" onClick={() => onAdd(folder.id)}><PlusIcon size={18} aria-hidden />{t.library.addDocument}</Button><Button variant="ghost" className="justify-start" onClick={() => onAction({ kind: 'create', parentId: folder.id })}><FolderPlusIcon size={18} aria-hidden />{t.library.createSubfolder}</Button></>}
+      {canEdit && <><Button variant="ghost" className="justify-start" onClick={() => change('rename')}><PencilSimpleIcon size={18} aria-hidden />{t.library.rename}</Button><Button variant="ghost" className="justify-start" onClick={() => change('move')}><ArrowBendUpRightIcon size={18} aria-hidden />{t.library.moveTo}</Button></>}
+      {folder?.canManage && <Button variant="ghost" className="justify-start" onClick={() => inherited ? onAction({ kind: 'share', folder: state.folders.find(f => f.id === folder.shareRootId)! }) : change('share')}><UsersIcon size={18} aria-hidden />{inherited ? t.library.manageInherited : t.library.share}</Button>}
       {folder && <Button variant="ghost" className="justify-start" onClick={() => {
         const url = new URL(window.location.href); url.search = ''; url.searchParams.set('folder', String(folder.id))
-        navigator.clipboard.writeText(url.toString()).then(() => setCopied(true)).catch(() => setError('Unable to copy the link. Please try again.'))
-      }}><LinkIcon size={18} aria-hidden />{copied ? 'Link copied · Existing access only' : 'Copy folder link'}</Button>}
-      {folder && !folder.canManage && folder.shareRootId === folder.id && <Button variant="ghost" className="justify-start" onClick={() => change('leave')}><SignOutIcon size={18} aria-hidden />Leave shared folder</Button>}
-      {canEdit && <Button variant="danger" className="mt-3 justify-start" onClick={() => change('delete')}><TrashIcon size={18} aria-hidden />Delete {folder ? 'folder' : 'document'}</Button>}
+        navigator.clipboard.writeText(url.toString()).then(() => setCopied(true)).catch(() => setError(t.library.copyFailed))
+      }}><LinkIcon size={18} aria-hidden />{copied ? t.library.linkCopied : t.library.copyLink}</Button>}
+      {folder && !folder.canManage && folder.shareRootId === folder.id && <Button variant="ghost" className="justify-start" onClick={() => change('leave')}><SignOutIcon size={18} aria-hidden />{t.library.leaveShared}</Button>}
+      {canEdit && <Button variant="danger" className="mt-3 justify-start" onClick={() => change('delete')}><TrashIcon size={18} aria-hidden />{folder ? t.library.deleteFolder : t.library.deleteDocument}</Button>}
     </div>{errorView}
   </Dialog>
-  if (action.kind === 'create' || action.kind === 'rename') return <Dialog title={action.kind === 'create' ? 'Create folder' : `Rename ${folder ? 'folder' : 'document'}`} onClose={close} dismissible={!busy}>
+  if (action.kind === 'create' || action.kind === 'rename') return <Dialog title={action.kind === 'create' ? t.library.createFolder : folder ? t.library.renameFolder : t.library.renameDocument} onClose={close} dismissible={!busy}>
     <form className="space-y-5" onSubmit={e => { e.preventDefault(); void run(() => action.kind === 'create' ? api.createFolder(name.trim(), action.parentId ?? null) : api.renameItem(kind, id, name.trim())) }}>
-      <p className="break-words text-xs text-muted">Location: {state.folders.find(f => f.id === (action.kind === 'create' ? action.parentId : folder?.parentId ?? document?.folderId))?.path ?? 'My library · Private'}</p>
-      <Field label="Name" autoFocus required maxLength={256} value={name} onChange={e => setName(e.target.value)} disabled={busy} />{errorView}
-      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>Cancel</Button><Button type="submit" busy={busy} disabled={!name.trim()}>{action.kind === 'create' ? 'Create folder' : 'Save name'}</Button></div>
+      <p className="break-words text-xs text-muted">{t.library.location(state.folders.find(f => f.id === (action.kind === 'create' ? action.parentId : folder?.parentId ?? document?.folderId))?.path ?? t.library.myLibraryPrivate)}</p>
+      <Field label={t.library.name} autoFocus required maxLength={256} value={name} onChange={e => setName(e.target.value)} disabled={busy} />{errorView}
+      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button type="submit" busy={busy} disabled={!name.trim()}>{action.kind === 'create' ? t.library.createFolder : t.library.saveName}</Button></div>
     </form>
   </Dialog>
-  if (action.kind === 'move') return <Dialog title={`Move ${title}`} onClose={close} dismissible={!busy}>
+  if (action.kind === 'move') return <Dialog title={t.library.move(title)} onClose={close} dismissible={!busy}>
     <form className="space-y-5" onSubmit={e => { e.preventDefault(); void run(() => api.moveItem(kind, id, destination ? Number(destination) : null, confirmed)) }}>
-      <div className="space-y-2"><label htmlFor="move-destination" className="block text-sm font-medium">Destination folder</label><FolderSelect autoFocus id="move-destination" label="Destination folder" value={destination === '' ? null : Number(destination)} folders={destinations} includeRoot={owner} rootLabel={folder ? 'My folders' : 'Unfiled documents'} disabled={busy} onValueChange={next => { setDestination(next === null ? '' : String(next)); setConfirmed(false) }} /></div>
-      <p className="break-words text-sm leading-6 text-muted">Destination: {target?.path ?? 'My library'}<br />{targetRoot ? `Access will follow ${state.folders.find(f => f.id === targetRoot)?.name ?? 'the shared folder'}.` : folder && state.folders.some(f => descendant(f) && f.shareRootId === f.id) ? 'This folder stays private. Existing shares inside it are preserved.' : 'Only you will have access.'}</p>
-      {accessChanges && <label className="flex items-start gap-3 rounded-control bg-primary/5 p-3 text-sm leading-6"><input type="checkbox" className="mt-1.5 size-4 shrink-0 accent-accent" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} disabled={busy} />I understand that existing members may lose access and destination members will gain access to this content.</label>}
-      {errorView}<div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>Cancel</Button><Button type="submit" busy={busy} disabled={(accessChanges && !confirmed) || (!owner && !target)}>Move here</Button></div>
+      <div className="space-y-2"><label htmlFor="move-destination" className="block text-sm font-medium">{t.library.destinationFolder}</label><FolderSelect autoFocus id="move-destination" label={t.library.destinationFolder} value={destination === '' ? null : Number(destination)} folders={destinations} includeRoot={owner} rootLabel={folder ? t.library.myFolders : t.library.unfiled} disabled={busy} onValueChange={next => { setDestination(next === null ? '' : String(next)); setConfirmed(false) }} /></div>
+      <p className="break-words text-sm leading-6 text-muted">{t.library.destination(target?.path ?? t.library.myLibrary)}<br />{targetRoot ? t.library.accessFollows(state.folders.find(f => f.id === targetRoot)?.name) : folder && state.folders.some(f => descendant(f) && f.shareRootId === f.id) ? t.library.staysPrivate : t.library.onlyYou}</p>
+      {accessChanges && <label className="flex items-start gap-3 rounded-control bg-primary/5 p-3 text-sm leading-6"><input type="checkbox" className="mt-1.5 size-4 shrink-0 accent-accent" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} disabled={busy} />{t.library.confirmAccess}</label>}
+      {errorView}<div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button type="submit" busy={busy} disabled={(accessChanges && !confirmed) || (!owner && !target)}>{t.library.moveHere}</Button></div>
     </form>
   </Dialog>
-  if (action.kind === 'share' && folder) return <Dialog title={`Share ${title}`} description="Access applies to every document and subfolder, including future additions." onClose={close} dismissible={!busy}>
+  if (action.kind === 'share' && folder) return <Dialog title={t.library.shareTitle(title)} description={t.library.shareDescription} onClose={close} dismissible={!busy}>
     <form className="space-y-4" onSubmit={e => { e.preventDefault(); void run(() => api.addMember(folder.id, email.trim(), role), true) }}>
-      <Field label="Registered user's email" type="email" autoFocus required value={email} onChange={e => setEmail(e.target.value)} disabled={busy} />
-      <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1 space-y-2"><label htmlFor="share-role" className="block text-sm font-medium">Access</label><Select id="share-role" label="Access" value={role} onValueChange={setRole} disabled={busy} options={[{ value: 'read', label: 'Read', description: 'Consult and ask questions' }, { value: 'write', label: 'Write', description: 'Also manage folder content' }]} /></div><Button type="submit" busy={busy} disabled={!email.trim() || membersLoading}>Give access</Button></div>
-      <p className="text-xs leading-5 text-muted">Read: consult and ask questions. Write: also add, rename, move and delete content. Only you manage sharing.</p>
+      <Field label={t.library.memberEmail} type="email" autoFocus required value={email} onChange={e => setEmail(e.target.value)} disabled={busy} />
+      <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1 space-y-2"><label htmlFor="share-role" className="block text-sm font-medium">{t.library.access}</label><Select id="share-role" label={t.library.access} value={role} onValueChange={setRole} disabled={busy} options={[{ value: 'read', label: t.library.read, description: t.library.readDescription }, { value: 'write', label: t.library.write, description: t.library.writeDescription }]} /></div><Button type="submit" busy={busy} disabled={!email.trim() || membersLoading}>{t.library.giveAccess}</Button></div>
+      <p className="text-xs leading-5 text-muted">{t.library.roleHelp}</p>
     </form>
-    <section className="mt-6 border-t border-line pt-4" aria-label="Folder members"><h3 className="text-sm font-semibold">People with access</h3><p className="py-3 text-sm text-muted">You · Owner</p>{membersLoading ? <p role="status" className="text-sm text-muted">Loading members…</p> : members.map(member => <div key={member.userId} className="flex flex-wrap items-center gap-2 border-t border-line py-3"><span className="min-w-0 flex-1 break-words text-sm">{member.email}</span><Select className="w-24" label={`Access for ${member.email}`} value={member.role} disabled={busy} onValueChange={next => void run(() => api.changeMember(folder.id, member.userId, next), true)} options={[{ value: 'read', label: 'Read' }, { value: 'write', label: 'Write' }]} /><Button variant="ghost" className="px-2 text-xs" disabled={busy} onClick={() => void run(() => api.removeMember(folder.id, member.userId), true)}>Remove</Button></div>)}</section>
-    {members.length > 0 && <Button variant="danger" className="mt-4" disabled={busy} onClick={() => change('stop')}>Stop sharing</Button>}{error && <div className="mt-4">{errorView}</div>}
+    <section className="mt-6 border-t border-line pt-4" aria-label={t.library.members}><h3 className="text-sm font-semibold">{t.library.peopleWithAccess}</h3><p className="py-3 text-sm text-muted">{t.library.youOwner}</p>{membersLoading ? <p role="status" className="text-sm text-muted">{t.library.loadingMembers}</p> : members.map(member => <div key={member.userId} className="flex flex-wrap items-center gap-2 border-t border-line py-3"><span className="min-w-0 flex-1 break-words text-sm">{member.email}</span><Select className="w-24" label={t.library.accessFor(member.email)} value={member.role} disabled={busy} onValueChange={next => void run(() => api.changeMember(folder.id, member.userId, next), true)} options={[{ value: 'read', label: t.library.read }, { value: 'write', label: t.library.write }]} /><Button variant="ghost" className="px-2 text-xs" disabled={busy} onClick={() => void run(() => api.removeMember(folder.id, member.userId), true)}>{t.library.remove}</Button></div>)}</section>
+    {members.length > 0 && <Button variant="danger" className="mt-4" disabled={busy} onClick={() => change('stop')}>{t.library.stopSharing}</Button>}{error && <div className="mt-4">{errorView}</div>}
   </Dialog>
   const leaving = action.kind === 'leave'
   const stopping = action.kind === 'stop'
-  return <Dialog title={leaving ? `Leave ${title}?` : stopping ? `Stop sharing ${title}?` : `Delete ${title}?`} onClose={close} dismissible={!busy}>
-    <p className="mb-5 text-sm leading-6 text-muted">{leaving ? 'You will lose access to this folder and its contents. Other members keep their access.' : stopping ? 'All members will lose access to this folder and its descendants. Your documents will remain in your library.' : folder ? `Permanently delete this folder, ${folder.folderCount} subfolders and ${folder.documentCount} documents?${folder.shareRootId || state.folders.some(f => descendant(f) && f.shareRootId === f.id) ? ' Shared members will lose access to the deleted content.' : ''} This cannot be undone.` : 'Permanently delete this document and its passages? This cannot be undone.'}</p>
-    {errorView}<div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>Cancel</Button><Button variant="danger" busy={busy} onClick={() => void run(() => leaving ? api.leaveFolder(id) : stopping ? api.stopSharing(id) : folder ? api.deleteFolder(id) : api.deleteDoc(id))}>{leaving ? 'Leave folder' : stopping ? 'Stop sharing' : 'Delete permanently'}</Button></div>
+  return <Dialog title={leaving ? t.library.leaveTitle(title) : stopping ? t.library.stopTitle(title) : t.library.deleteTitle(title)} onClose={close} dismissible={!busy}>
+    <p className="mb-5 text-sm leading-6 text-muted">{leaving ? t.library.leaveText : stopping ? t.library.stopText : folder ? t.library.deleteFolderText(folder.folderCount, folder.documentCount, !!folder.shareRootId || state.folders.some(f => descendant(f) && f.shareRootId === f.id)) : t.library.deleteDocumentText}</p>
+    {errorView}<div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button variant="danger" busy={busy} onClick={() => void run(() => leaving ? api.leaveFolder(id) : stopping ? api.stopSharing(id) : folder ? api.deleteFolder(id) : api.deleteDoc(id))}>{leaving ? t.library.leaveFolder : stopping ? t.library.stopSharing : t.library.deletePermanently}</Button></div>
   </Dialog>
 }

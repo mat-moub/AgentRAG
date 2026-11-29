@@ -100,7 +100,8 @@ constructors for DI, `CancellationToken` passed through every async call.
 
 React/TypeScript: two-space indentation, single quotes, generally no semicolons, PascalCase components,
 camelCase helpers and hooks. All HTTP calls go through `web/src/api.ts`. Use the semantic Tailwind tokens and
-shared components of the design system; interface copy is English.
+shared components of the design system; interface copy lives in `web/src/i18n` (English is the reference, with
+French and Spanish) and never in components.
 
 ### Linting and analyzers
 

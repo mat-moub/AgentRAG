@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using AgentRag.Api.Data;
+using AgentRag.Api.Localization;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +17,7 @@ public class ExploreController(AppDbContext db, EmbeddingService embeddings) : C
     public async Task<IActionResult> Explore(ExploreRequest request, CancellationToken ct)
     {
         var query = request.Query?.Trim() ?? "";
-        if (query.Length > 2000) return BadRequest(new ProblemDetails { Detail = "Search text must be 2,000 characters or fewer." });
+        if (query.Length > 2000) return BadRequest(new ProblemDetails { Detail = ServerMessages.Localize("Search text must be 2,000 characters or fewer.") });
         var owner = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         var access = new LibraryAccess(db);
         var documents = await access.ReadableDocumentsAsync(owner, request.FolderId, ct);

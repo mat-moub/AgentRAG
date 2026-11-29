@@ -1,5 +1,6 @@
 import { defaultUrlTransform } from 'react-markdown'
 import type { WikiLinkKind, WikiPageKind } from '../../api'
+import { messages } from '../../i18n'
 
 /** Same normalisation as the server's slugs: lower case, accents removed, anything but letters and digits collapsed to '-', trimmed. */
 export function wikiSlug(text: string): string {
@@ -45,20 +46,10 @@ export function parseWikiHref(href: string | undefined): WikiHref {
   return { type: 'unknown' }
 }
 
-export const kindLabels: Record<WikiPageKind, string> = {
-  overview: 'Overview', feature: 'Features', rule: 'Business rules', concept: 'Concepts', module: 'Modules',
-  component: 'Components', 'data-entity': 'Data entities', api: 'APIs', source: 'Sources',
-}
-export const kindOrder = Object.keys(kindLabels) as WikiPageKind[]
-const kindNames: Record<string, string> = {
-  overview: 'Overview', feature: 'Feature', rule: 'Business rule', concept: 'Concept', module: 'Module', component: 'Component',
-  'data-entity': 'Data entity', api: 'API', source: 'Source', document: 'Document', 'code-file': 'Code file',
-}
-export const kindName = (kind: string) => kindNames[kind] ?? kind
-export const linkLabels: Record<WikiLinkKind, { out: string; back: string }> = {
-  related: { out: 'Related', back: 'Related' },
-  'part-of': { out: 'Part of', back: 'Contains' },
-  'depends-on': { out: 'Depends on', back: 'Used by' },
-  implements: { out: 'Implements', back: 'Implemented by' },
-  mentions: { out: 'Mentions', back: 'Mentioned by' },
-}
+export const kindOrder: WikiPageKind[] = ['overview', 'feature', 'rule', 'concept', 'module', 'component', 'data-entity', 'api', 'source']
+/** Heading of a group of pages of one kind, in the plural. */
+export const kindGroupLabel = (kind: string) => messages().wiki.kindGroups[kind] ?? kind
+/** Name of one page kind; an unknown kind keeps its server name. */
+export const kindName = (kind: string) => messages().wiki.kinds[kind] ?? kind
+/** A typed link read from one of its ends: outgoing from the page, or back to it. */
+export const linkLabel = (link: WikiLinkKind, direction: 'out' | 'back') => messages().wiki.linkLabels[link]?.[direction] ?? link

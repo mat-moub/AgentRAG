@@ -3,9 +3,10 @@ import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
 import { forceCollide, forceX, forceY } from 'd3-force'
 import { Button, Notice } from '../../components/ui'
 import * as api from '../../api'
-import { kindOrder } from './wikiMarkdown'
+import { useI18n } from '../../i18n'
+import { kindName, kindOrder } from './wikiMarkdown'
 import {
-  codeKinds, defaultLinkKinds, drawnRadius, edgeSentence, functionalKinds, isRawSourceKind, labelCandidates, linkKindOrder, linkStyleOf, linkStyles,
+  codeKinds, defaultLinkKinds, drawnRadius, edgeSentence, functionalKinds, isRawSourceKind, labelCandidates, linkKindLabel, linkKindOrder, linkStyleOf,
   nodeAlpha, nodeRadius, nodeStyleOf, placeLabels, shapePath, sideOf, truncateLabel, withAlpha, type LabelBox,
 } from './wikiGraphStyle'
 
@@ -95,6 +96,7 @@ export function WikiGraph({ wikiId, version, center, onCenterChange, onOpenPage,
   /** A graph given as data instead of read from a wiki, such as the example on the landing page; kinds are filtered here. */
   sample?: api.WikiGraph
 }) {
+  const { t } = useI18n()
   const [fetched, setGraph] = useState<api.WikiGraph | null>(null)
   const [error, setError] = useState('')
   const [hidden, setHidden] = useState<Set<string>>(new Set())
@@ -266,26 +268,27 @@ export function WikiGraph({ wikiId, version, center, onCenterChange, onOpenPage,
     context.restore()
   }
 
-  const nodeKinds = (list: readonly string[]) => list.map(kind => <LegendToggle key={kind} pressed={!hidden.has(kind)} onToggle={() => setHidden(current => toggled(current, kind))} glyph={<NodeGlyph kind={kind} palette={palette} />}>{nodeStyleOf(kind).label}</LegendToggle>)
+  const nodeKinds = (list: readonly string[]) => list.map(kind => <LegendToggle key={kind} pressed={!hidden.has(kind)} onToggle={() => setHidden(current => toggled(current, kind))} glyph={<NodeGlyph kind={kind} palette={palette} />}>{kindName(kind)}</LegendToggle>)
   return <div className="space-y-4">
     {!compact && <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-      {!sample && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={sources} onChange={e => setSources(e.target.checked)} />Show sources</label>}
+      {!sample && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={sources} onChange={e => setSources(e.target.checked)} />{t.wiki.showSources}</label>}
       {center && <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span>Around <strong className="font-medium">{byId.get(center)?.label ?? center}</strong></span>
-        <label className="flex items-center gap-2">Depth
+        <span>{t.wiki.around} <strong className="font-medium">{byId.get(center)?.label ?? center}</strong></span>
+        <label className="flex items-center gap-2">{t.wiki.depth}
           <select className="field w-auto py-1" value={depth} onChange={e => setDepth(Number(e.target.value))}>{[1, 2, 3, 4].map(value => <option key={value} value={value}>{value}</option>)}</select>
         </label>
-        <Button variant="secondary" className="min-h-9 py-1.5" onClick={() => onCenterChange(null)}>Show the whole wiki</Button>
+        <Button variant="secondary" className="min-h-9 py-1.5" onClick={() => onCenterChange(null)}>{t.wiki.showWhole}</Button>
       </div>}
     </div>}
     {error && <Notice>{error}</Notice>}
-    {!compact && graph?.truncated && <p role="status" className="rounded-control bg-subtle p-3 text-sm leading-6 text-muted">The graph is too large to be drawn in full. Hide some page kinds or show the neighbourhood of a page to see the rest.</p>}
+    {!compact && graph?.truncated && <p role="status" className="rounded-control bg-subtle p-3 text-sm leading-6 text-muted">{t.wiki.truncated}</p>}
     <div className="overflow-hidden rounded-panel border border-line bg-surface">
-      <div ref={frame} className={compact ? 'h-56 lg:aspect-square lg:h-auto' : 'h-[28rem] lg:h-[34rem]'} role="img" aria-label="Graph of wiki pages and their links">
-        {graph && !data.nodes.length ? <p className="p-5 text-sm text-muted">There is nothing to draw yet.</p> :
+      {/* The canvas sits out of the flow: its pixel width must follow the frame, never widen it (which would widen the page on phones). */}
+      <div ref={frame} className={`relative min-w-0 ${compact ? 'h-56 lg:aspect-square lg:h-auto' : 'h-[28rem] lg:h-[34rem]'}`} role="img" aria-label={t.wiki.graphLabel}>
+        {graph && !data.nodes.length ? <p className="p-5 text-sm text-muted">{t.wiki.nothingToDraw}</p> : <div className="absolute inset-0 overflow-hidden">
           <ForceGraph2D<DrawnNode, GraphLink> ref={fg} graphData={data} width={size.width} height={size.height} nodeId="id" cooldownTime={4000} warmupTicks={120}
             nodeRelSize={1} nodeVal={node => nodeRadius(node.kind, node.degree) ** 2}
-            nodeLabel={node => `${escapeHtml(node.label)} · ${escapeHtml(nodeStyleOf(node.kind).label)}${node.summary ? '<br/>' + escapeHtml(node.summary) : ''}`}
+            nodeLabel={node => `${escapeHtml(node.label)} · ${escapeHtml(kindName(node.kind))}${node.summary ? '<br/>' + escapeHtml(node.summary) : ''}`}
             nodeCanvasObject={drawNode} nodePointerAreaPaint={pointer} onRenderFramePost={drawLabels}
             linkCurvature={0.12}
             linkColor={link => withAlpha(colourOf(linkStyleOf(link.kind).token), linkAlpha(link))}
@@ -298,25 +301,25 @@ export function WikiGraph({ wikiId, version, center, onCenterChange, onOpenPage,
             }}
             onNodeHover={node => setHoverId(node?.id ?? null)}
             onEngineStop={() => fg.current?.zoomToFit(400, fitPadding)}
-            onNodeClick={node => { if (!isRawSourceKind(node.kind)) onOpenPage(node.id) }} />}
+            onNodeClick={node => { if (!isRawSourceKind(node.kind)) onOpenPage(node.id) }} /></div>}
       </div>
-      {!compact && <div className="space-y-4 border-t border-line bg-canvas/60 px-4 py-4 sm:px-5" role="group" aria-label="Legend and filters">
-        <LegendRow id="legend-documentation" title="Documentation">
+      {!compact && <div className="space-y-4 border-t border-line bg-canvas/60 px-4 py-4 sm:px-5" role="group" aria-label={t.wiki.legend}>
+        <LegendRow id="legend-documentation" title={t.wiki.documentation}>
           {nodeKinds(['overview', ...functionalKinds, 'source'])}
-          {sources && ['document', 'code-file'].map(kind => <span key={kind} className="inline-flex h-8 items-center gap-1.5 px-1 text-sm text-muted"><NodeGlyph kind={kind} palette={palette} />{nodeStyleOf(kind).label}</span>)}
+          {sources && ['document', 'code-file'].map(kind => <span key={kind} className="inline-flex h-8 items-center gap-1.5 px-1 text-sm text-muted"><NodeGlyph kind={kind} palette={palette} />{kindName(kind)}</span>)}
         </LegendRow>
-        <LegendRow id="legend-code" title="Code">{nodeKinds(codeKinds)}</LegendRow>
-        <LegendRow id="legend-links" title="Links">
+        <LegendRow id="legend-code" title={t.wiki.code}>{nodeKinds(codeKinds)}</LegendRow>
+        <LegendRow id="legend-links" title={t.wiki.legendLinks}>
           {linkKindOrder.filter(kind => kind !== 'source' || sources).map(kind =>
-            <LegendToggle key={kind} pressed={shownLinks.has(kind)} onToggle={() => setShownLinks(current => toggled(current, kind))} glyph={<LinkGlyph kind={kind} palette={palette} />}>{linkStyles[kind].label}</LegendToggle>)}
+            <LegendToggle key={kind} pressed={shownLinks.has(kind)} onToggle={() => setShownLinks(current => toggled(current, kind))} glyph={<LinkGlyph kind={kind} palette={palette} />}>{linkKindLabel(kind)}</LegendToggle>)}
         </LegendRow>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-xs leading-5 text-muted sm:flex-nowrap sm:pl-32">
-          <p>Documentation on the left, code on the right; arrows show which code implements what. Select an entry to show or hide it.</p>
+          <p>{t.wiki.legendHelp}</p>
           {(hidden.size > 0 || !sameSet(shownLinks, defaultLinkKinds)) && <button type="button" className="relative shrink-0 font-medium text-primary underline-offset-2 after:absolute after:-inset-3 hover:underline"
-            onClick={() => { setHidden(new Set()); setShownLinks(new Set(defaultLinkKinds)) }}>Reset filters</button>}
+            onClick={() => { setHidden(new Set()); setShownLinks(new Set(defaultLinkKinds)) }}>{t.wiki.resetFilters}</button>}
         </div>
       </div>}
     </div>
-    {compact && <p className="text-xs leading-5 text-muted">Arrows show which code implements what; hover a page to bring them out.</p>}
+    {compact && <p className="text-xs leading-5 text-muted">{t.wiki.compactHelp}</p>}
   </div>
 }

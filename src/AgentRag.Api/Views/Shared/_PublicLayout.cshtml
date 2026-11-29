@@ -1,15 +1,15 @@
 @inject AgentRag.Api.Auth.OAuthSettings Settings
 @{
     var pages = new[] {
-        (Path: "/connect", Label: "Connect your AI assistant"),
-        (Path: "/about", Label: "About"),
-        (Path: "/support", Label: "Support"),
-        (Path: "/privacy", Label: "Privacy policy"),
-        (Path: "/terms", Label: "Terms of service")
+        (Path: "/connect", Label: T["Nav.Connect"]),
+        (Path: "/about", Label: T["Nav.About"]),
+        (Path: "/support", Label: T["Nav.Support"]),
+        (Path: "/privacy", Label: T["Nav.Privacy"]),
+        (Path: "/terms", Label: T["Nav.Terms"])
     };
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@AgentRagLocalization.CurrentLanguage">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -18,16 +18,16 @@
     <link rel="stylesheet" href="~/css/public-pages.css" asp-append-version="true" />
 </head>
 <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">@T["Public.SkipToContent"]</a>
     <header class="site-header">
-        <a class="brand" href="@Settings.SiteUrl" aria-label="AgentRAG home"><img src="~/brand/icon-round.png" alt="" width="36" height="36" /><span>AgentRAG</span></a>
-        <span class="tagline">The right answer, with its source.</span>
-        <a class="sign-in" href="@Settings.SiteUrl">Sign in <span aria-hidden="true">→</span></a>
+        <a class="brand" href="@Settings.SiteUrl" aria-label="@T["Public.Home"].Value"><img src="~/brand/icon-round.png" alt="" width="36" height="36" /><span>AgentRAG</span></a>
+        <span class="tagline">@T["Public.Tagline"]</span>
+        <a class="sign-in" href="@Settings.SiteUrl">@T["Public.SignIn"] <span aria-hidden="true">→</span></a>
     </header>
     <main id="main" class="public-main">
         <aside>
-            <p class="eyebrow">About AgentRAG</p>
-            <nav class="page-nav" aria-label="Site information">
+            <p class="eyebrow">@T["Public.AboutEyebrow"]</p>
+            <nav class="page-nav" aria-label="@T["Layout.SiteInformation"].Value">
                 @foreach (var item in pages)
                 {
                     <a href="@item.Path" aria-current="@(Context.Request.Path == item.Path ? "page" : null)">@item.Label</a>
@@ -37,13 +37,13 @@
         <article class="page-content">@RenderBody()</article>
     </main>
     <footer class="site-footer">
-        <nav aria-label="Footer">
+        <nav aria-label="@T["Public.FooterNav"].Value">
             @foreach (var item in pages)
             {
                 <a href="@item.Path">@item.Label</a>
             }
         </nav>
-        <p>Open source.</p>
+        <p>@T["Public.OpenSource"]</p>
     </footer>
 </body>
 </html>

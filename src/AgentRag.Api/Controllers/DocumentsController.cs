@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Channels;
 using AgentRag.Api.Data;
+using AgentRag.Api.Localization;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
@@ -55,7 +56,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
         var document = await access.Documents(db).Where(d => d.Id == id)
             .Select(d => new { d.Id, d.Title, d.Indexed, Chunks = d.Chunks.Count, HasText = d.Text != null }).SingleOrDefaultAsync(ct);
-        if (document is null) return NotFound(new ProblemDetails { Status = 404, Detail = "This document is unavailable." });
+        if (document is null) return NotFound(new ProblemDetails { Status = 404, Detail = ServerMessages.Localize("This document is unavailable.") });
 
         await JsonEventStream.WriteAsync<DocumentContentEvent>(HttpContext, async (write, token) =>
         {
@@ -70,7 +71,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "Document content stream failed for document {DocumentId}", id);
-                await write(new("error", Error: "Unable to load this document. Please try again."));
+                await write(new("error", Error: ServerMessages.Localize("Unable to load this document. Please try again.")));
             }
         }, new DocumentContentEvent("heartbeat"), ct, timeProvider);
         return new EmptyResult();
@@ -143,7 +144,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
     public async Task<ActionResult<DocumentDto>> Create(CreateDocumentRequest req, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.Title) || string.IsNullOrWhiteSpace(req.Content))
-            return BadRequest("Title and content are required.");
+            return BadRequest(ServerMessages.Localize("Title and content are required."));
         try
         {
             var doc = await rag.IngestAsync(UserId, LibraryController.Name(req.Title), req.Content, null, ct, req.FolderId, req.Index);
@@ -152,7 +153,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         catch (ClientResultException ex) when (ex.Status == 429)
         {
             logger.LogWarning("Document ingestion stopped after embedding quota errors (HTTP 429)");
-            return Problem(statusCode: 429, detail: RateLimitMessage);
+            return Problem(statusCode: 429, detail: ServerMessages.Localize(RateLimitMessage));
         }
     }
 
@@ -173,7 +174,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         catch (InvalidDataException ex)
         {
             Response.StatusCode = StatusCodes.Status400BadRequest;
-            await Response.WriteAsJsonAsync(new ProblemDetails { Detail = ex.Message }, ct);
+            await Response.WriteAsJsonAsync(new ProblemDetails { Detail = ServerMessages.Localize(ex.Message) }, ct);
             return;
         }
 
@@ -187,7 +188,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         if (string.IsNullOrWhiteSpace(req.Title) || string.IsNullOrWhiteSpace(req.Content))
         {
             Response.StatusCode = StatusCodes.Status400BadRequest;
-            await Response.WriteAsJsonAsync(new ProblemDetails { Detail = "Title and content are required." }, ct);
+            await Response.WriteAsJsonAsync(new ProblemDetails { Detail = ServerMessages.Localize("Title and content are required.") }, ct);
             return;
         }
 
@@ -256,7 +257,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
                     ClientResultException { Status: 429 } => RateLimitMessage,
                     _ => "Unable to add your document. Please try again. If the problem continues, contact your administrator.",
                 };
-                terminal = new("error", Error: error, AccessChanged: ex is LibraryException);
+                terminal = new("error", Error: ServerMessages.Localize(error), AccessChanged: ex is LibraryException);
             }
             finally
             {

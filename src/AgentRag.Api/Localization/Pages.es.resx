@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Texts of the Razor pages. HTML is allowed (IHtmlLocalizer); {0} arguments are encoded. -->
+  <data name="Layout.DefaultTitle" xml:space="preserve"><value>AgentRAG — Acceso a la cuenta</value></data>
+  <data name="Layout.SiteInformation" xml:space="preserve"><value>Información del sitio</value></data>
+  <data name="Nav.Connect" xml:space="preserve"><value>Conectar su asistente de IA</value></data>
+  <data name="Nav.About" xml:space="preserve"><value>Acerca de</value></data>
+  <data name="Nav.Support" xml:space="preserve"><value>Soporte</value></data>
+  <data name="Nav.Privacy" xml:space="preserve"><value>Política de privacidad</value></data>
+  <data name="Nav.Terms" xml:space="preserve"><value>Condiciones de uso</value></data>
+  <data name="Public.SkipToContent" xml:space="preserve"><value>Ir al contenido</value></data>
+  <data name="Public.Home" xml:space="preserve"><value>Inicio de AgentRAG</value></data>
+  <data name="Public.Tagline" xml:space="preserve"><value>La respuesta correcta, con su fuente.</value></data>
+  <data name="Public.SignIn" xml:space="preserve"><value>Iniciar sesión</value></data>
+  <data name="Public.AboutEyebrow" xml:space="preserve"><value>Acerca de AgentRAG</value></data>
+  <data name="Public.FooterNav" xml:space="preserve"><value>Pie de página</value></data>
+  <data name="Public.OpenSource" xml:space="preserve"><value>Código abierto.</value></data>
+  <data name="Account.Email" xml:space="preserve"><value>Correo electrónico de AgentRAG</value></data>
+  <data name="Account.Password" xml:space="preserve"><value>Contraseña de AgentRAG</value></data>
+  <data name="Login.Title" xml:space="preserve"><value>Iniciar sesión en AgentRAG</value></data>
+  <data name="Login.Intro" xml:space="preserve"><value>Use la cuenta a la que pertenecen sus documentos.</value></data>
+  <data name="Login.ContinueWithGoogle" xml:space="preserve"><value>Continuar con Google</value></data>
+  <data name="Login.Password" xml:space="preserve"><value>Contraseña</value></data>
+  <data name="Login.Submit" xml:space="preserve"><value>Iniciar sesión</value></data>
+  <data name="GoogleNew.Title" xml:space="preserve"><value>Conectar su cuenta de Google</value></data>
+  <data name="GoogleNew.GoogleAccount" xml:space="preserve"><value><![CDATA[Cuenta de Google: <strong>{0}</strong>]]></value></data>
+  <data name="GoogleNew.ExistingTitle" xml:space="preserve"><value>¿Ya tiene documentos?</value></data>
+  <data name="GoogleNew.ExistingIntro" xml:space="preserve"><value>Inicie sesión en su cuenta de AgentRAG existente para conservar el acceso a ellos.</value></data>
+  <data name="GoogleNew.Associate" xml:space="preserve"><value>Asociar con mi cuenta existente</value></data>
+  <data name="GoogleNew.NewTitle" xml:space="preserve"><value>¿Es nuevo en AgentRAG?</value></data>
+  <data name="GoogleNew.NewIntro" xml:space="preserve"><value>Cree una cuenta con una base de conocimiento vacía.</value></data>
+  <data name="GoogleNew.Create" xml:space="preserve"><value>Crear una cuenta nueva con Google</value></data>
+  <data name="Link.Title" xml:space="preserve"><value>Asociar su cuenta de Google</value></data>
+  <data name="Link.Intro" xml:space="preserve"><value>Confirme su contraseña de AgentRAG y elija su cuenta de Google. Sus documentos existentes permanecerán en esta cuenta.</value></data>
+  <data name="Link.Submit" xml:space="preserve"><value>Confirmar y elegir la cuenta de Google</value></data>
+  <data name="Consent.Eyebrow" xml:space="preserve"><value>Conectar una aplicación</value></data>
+  <data name="Consent.Title" xml:space="preserve"><value>¿Permitir el acceso a sus documentos?</value></data>
+  <data name="Consent.Request" xml:space="preserve"><value><![CDATA[<strong>{0}</strong> quiere conectarse a AgentRAG como <strong>{1}</strong>.]]></value></data>
+  <data name="Consent.Scope" xml:space="preserve"><value>Podrá listar sus documentos, buscar en su contenido y hacer preguntas sobre ellos. Las solicitudes pueden enviar pasajes relevantes al modelo configurado en AgentRAG.</value></data>
+  <data name="Consent.Warning" xml:space="preserve"><value>El nombre del cliente lo proporciona la aplicación que solicita el acceso. Continúe solo si usted inició esta conexión.</value></data>
+  <data name="Consent.Allow" xml:space="preserve"><value>Permitir el acceso</value></data>
+  <data name="Consent.Decline" xml:space="preserve"><value>Rechazar</value></data>
+  <data name="About.Title" xml:space="preserve"><value>AgentRAG — La respuesta correcta, con su fuente</value></data>
+  <data name="About.Heading" xml:space="preserve"><value>La respuesta correcta, con su fuente.</value></data>
+  <data name="About.Intro" xml:space="preserve"><value>Haga una pregunta a sus documentos con sus propias palabras y obtenga una respuesta que muestra exactamente de dónde proviene. AgentRAG lee los documentos y el código que añade a su biblioteca, redacta una wiki que los resume y cita los pasajes en los que se basa.</value></data>
+  <data name="About.Plugin" xml:space="preserve"><value>El plugin de AgentRAG conecta ChatGPT y Codex a su cuenta mediante OAuth. Sus herramientas listan documentos, buscan pasajes y responden preguntas. Solo acceden a la base de conocimiento del usuario autenticado y solo realizan operaciones de lectura. La carga y la gestión de documentos están disponibles en el sitio web de AgentRAG.</value></data>
+  <data name="About.Accuracy" xml:space="preserve"><value>Las respuestas las genera un modelo de IA y pueden ser incompletas o inexactas. Lea las fuentes citadas antes de confiar en una respuesta.</value></data>
+  <data name="About.Publisher" xml:space="preserve"><value><![CDATA[Publicado y operado por <strong>Mathieu MOUBRI</strong>. AgentRAG no ofrece compras ni procesa pagos.]]></value></data>
+  <data name="Connect.Title" xml:space="preserve"><value>AgentRAG — Conectar su asistente de IA</value></data>
+  <data name="Connect.Heading" xml:space="preserve"><value>Conectar su asistente de IA</value></data>
+  <data name="Connect.Intro" xml:space="preserve"><value>Conecte Claude, Codex u otro asistente de IA a AgentRAG. Podrá buscar en sus documentos, leer sus wikis y responder con sus fuentes, solo en las carpetas que su cuenta puede leer. Solo lee: nunca modifica nada.</value></data>
+  <data name="Connect.Mcp" xml:space="preserve"><value>Su asistente se conecta mediante MCP (Model Context Protocol), un estándar que permite a los asistentes de IA usar otras herramientas. Dirección del servidor:</value></data>
+  <data name="Connect.Account" xml:space="preserve"><value>Necesita una cuenta de AgentRAG. El inicio de sesión usa OAuth: su contraseña se introduce en AgentRAG, nunca en el asistente.</value></data>
+  <data name="Connect.ClaudeHeading" xml:space="preserve"><value>Claude (escritorio y web)</value></data>
+  <data name="Connect.Step1" xml:space="preserve"><value><![CDATA[En el cuadro de mensaje, abra el menú <strong>+</strong> y luego <strong>Connectors</strong> › <strong>Browse connectors</strong>.]]></value></data>
+  <data name="Connect.Step1Alt" xml:space="preserve"><value>Menú del cuadro de mensaje de Claude con Connectors abierto y Browse connectors resaltado.</value></data>
+  <data name="Connect.Step2" xml:space="preserve"><value><![CDATA[Elija <strong>Add</strong> › <strong>Add custom connector</strong>.]]></value></data>
+  <data name="Connect.Step2Alt" xml:space="preserve"><value>Menú Add con la opción Add custom connector.</value></data>
+  <data name="Connect.Step3" xml:space="preserve"><value><![CDATA[Llame al conector <strong>AgentRag</strong>, pegue la dirección del servidor <code>{0}</code> y seleccione <strong>Continue</strong>.]]></value></data>
+  <data name="Connect.Step3Alt" xml:space="preserve"><value>Formulario de conector personalizado con el nombre AgentRag y la dirección del servidor MCP.</value></data>
+  <data name="Connect.Step4" xml:space="preserve"><value><![CDATA[Mantenga las opciones detectadas: <strong>Sign in now</strong> para la autenticación y <strong>Register automatically</strong> para el cliente OAuth, y confirme.]]></value></data>
+  <data name="Connect.Step4Alt" xml:space="preserve"><value>Cuadro de diálogo para añadir un conector con Sign in now y Register automatically seleccionados.</value></data>
+  <data name="Connect.Step5" xml:space="preserve"><value>Se abre una ventana del navegador en AgentRAG. Inicie sesión con Google o con su correo electrónico y contraseña de AgentRAG, y permita que Claude lea su base de conocimiento.</value></data>
+  <data name="Connect.Step5Alt" xml:space="preserve"><value>Página de inicio de sesión de AgentRAG con Continuar con Google, los campos de correo y contraseña de AgentRAG y un botón Iniciar sesión.</value></data>
+  <data name="Connect.Step6" xml:space="preserve"><value><![CDATA[De vuelta en Claude, compruebe que <strong>AgentRag</strong> está activado en el menú de conectores de la conversación. Haga una pregunta sobre sus documentos: Claude llama a las herramientas de AgentRAG y cita sus fuentes.]]></value></data>
+  <data name="Connect.Step6Alt" xml:space="preserve"><value>Menú de conectores con el conector AgentRag activado.</value></data>
+  <data name="Connect.CodeHeading" xml:space="preserve"><value>Claude Code</value></data>
+  <data name="Connect.CodeIntro" xml:space="preserve"><value><![CDATA[Añada el servidor desde un terminal, ejecute <code>/mcp</code> en Claude Code y elija <strong>AgentRag</strong> para iniciar sesión:]]></value></data>
+  <data name="Connect.OtherHeading" xml:space="preserve"><value>Otros clientes MCP</value></data>
+  <data name="Connect.OtherIntro" xml:space="preserve"><value><![CDATA[Cualquier cliente compatible con Streamable HTTP y OAuth puede conectarse con la misma dirección de servidor. Si un inicio de sesión o una llamada a una herramienta falla, consulte <a href="/support">Soporte</a>.]]></value></data>
+  <data name="Privacy.Title" xml:space="preserve"><value>AgentRAG — Borrador de la política de privacidad</value></data>
+  <data name="Privacy.Heading" xml:space="preserve"><value>Política de privacidad</value></data>
+  <data name="Privacy.Draft" xml:space="preserve"><value>Borrador pendiente de aprobación por el editor. Los plazos de conservación de los registros de alojamiento, las copias de seguridad y la limpieza deben confirmarse antes de publicar esta política.</value></data>
+  <data name="Privacy.Operator" xml:space="preserve"><value><![CDATA[AgentRAG está operado por Mathieu MOUBRI. Contacto: <a href="mailto:mathieu.moubri@gmail.com">mathieu.moubri@gmail.com</a>.]]></value></data>
+  <data name="Privacy.InformationHeading" xml:space="preserve"><value>Información tratada</value></data>
+  <data name="Privacy.Information" xml:space="preserve"><value>Correo electrónico e identificadores de la cuenta; perfil/identificador de inicio de sesión de Google cuando se elige; títulos y textos de los documentos, pasajes y embeddings; preguntas y contexto de conversación pertinente; autorizaciones/tokens OAuth; e información técnica de solicitudes/errores necesaria para operar el servicio.</value></data>
+  <data name="Privacy.PurposeHeading" xml:space="preserve"><value>Finalidad y destinatarios</value></data>
+  <data name="Privacy.Purpose" xml:space="preserve"><value>Los datos se usan para autenticarle, mantener su base de conocimiento, recuperar pasajes, generar respuestas y citas, e investigar fallos. El sitio y la base de datos PostgreSQL están alojados por MonsterASP.NET en Europa. Azure AI Foundry, en Suecia, procesa las entradas del modelo y de los embeddings, incluidas las preguntas y el contenido pertinente de los documentos. Google procesa el inicio de sesión con Google. El cliente que conecte, incluidos ChatGPT o Codex, recibe los resultados de herramientas solicitados y procesa su propio historial de conversación según sus propias políticas.</value></data>
+  <data name="Privacy.RetentionHeading" xml:space="preserve"><value>Conservación y eliminación</value></data>
+  <data name="Privacy.Retention" xml:space="preserve"><value>Los datos de la cuenta se conservan mientras su cuenta exista. Los documentos, pasajes y embeddings se conservan hasta que elimine un documento o se elimine su cuenta. La eliminación de un documento retira sus pasajes de la base de datos activa. Las conversaciones no se guardan en la base de datos de AgentRAG. Los tokens de acceso OAuth duran una hora; los tokens de actualización duran 30 días, con rotación y revocación. Los registros OAuth caducados pueden permanecer hasta la limpieza.</value></data>
+  <data name="Privacy.Backups" xml:space="preserve"><value>Las copias de seguridad de los proveedores, las copias de recuperación ante desastres y los registros de infraestructura tienen su propio plazo de conservación. Sus duraciones exactas para este despliegue se están verificando; no se garantiza la eliminación inmediata de todas las copias de los proveedores.</value></data>
+  <data name="Privacy.ChoicesHeading" xml:space="preserve"><value>Sus opciones</value></data>
+  <data name="Privacy.Choices" xml:space="preserve"><value>Elimine documentos en el sitio web, desconecte clientes, revoque el acceso de Google en su cuenta de Google o contacte con el editor para solicitar la eliminación de la cuenta, el acceso o la rectificación. Puede requerirse una verificación de identidad. Se preservan los derechos previstos por la ley aplicable.</value></data>
+  <data name="Support.Title" xml:space="preserve"><value>AgentRAG — Soporte</value></data>
+  <data name="Support.Heading" xml:space="preserve"><value>Soporte de AgentRAG</value></data>
+  <data name="Support.Contact" xml:space="preserve"><value><![CDATA[Contacte con <strong>Mathieu MOUBRI</strong> en <a href="mailto:mathieu.moubri@gmail.com">mathieu.moubri@gmail.com</a> para obtener ayuda, solicitar la eliminación de su cuenta o hacer preguntas sobre sus datos personales.]]></value></data>
+  <data name="Support.HelpHeading" xml:space="preserve"><value>Solicitar ayuda</value></data>
+  <data name="Support.Help" xml:space="preserve"><value>Describa el problema, cuándo ocurrió y la dirección de correo electrónico de su cuenta de AgentRAG. Adjunte una captura de pantalla censurada si es útil. No envíe contraseñas, tokens OAuth, claves de API ni contenido de documentos confidenciales.</value></data>
+  <data name="Support.SignInHeading" xml:space="preserve"><value>Inicio de sesión</value></data>
+  <data name="Support.SignIn" xml:space="preserve"><value>Use Continuar con Google o su correo electrónico y contraseña de AgentRAG existentes. Asociar Google a una cuenta existente conserva sus documentos en esa cuenta. Crear una cuenta independiente empieza con una base de conocimiento vacía.</value></data>
+  <data name="Support.AccountHeading" xml:space="preserve"><value>Sus documentos y su cuenta</value></data>
+  <data name="Support.Account" xml:space="preserve"><value>Puede eliminar cada documento en el sitio web. Para solicitar la eliminación de su cuenta, escriba a la dirección de soporte desde el correo electrónico asociado a su cuenta. Es posible que necesitemos verificar su identidad antes de actuar.</value></data>
+  <data name="Terms.Title" xml:space="preserve"><value>AgentRAG — Borrador de las condiciones de uso</value></data>
+  <data name="Terms.Heading" xml:space="preserve"><value>Condiciones de uso</value></data>
+  <data name="Terms.Draft" xml:space="preserve"><value>Borrador pendiente de aprobación por el editor y de armonización con la política de privacidad definitiva.</value></data>
+  <data name="Terms.Operator" xml:space="preserve"><value><![CDATA[AgentRAG está operado por Mathieu MOUBRI (<a href="mailto:mathieu.moubri@gmail.com">mathieu.moubri@gmail.com</a>). El servicio ofrece indexación de documentos, búsqueda semántica y respuestas generadas por IA. No ofrece compras, suscripciones de pago ni pagos.]]></value></data>
+  <data name="Terms.UseHeading" xml:space="preserve"><value>Uso del servicio</value></data>
+  <data name="Terms.Use" xml:space="preserve"><value>Usted es responsable de su cuenta, de los derechos sobre los documentos que carga y de un uso conforme a la ley. No cargue secretos de autenticación, no intente acceder sin autorización a otra cuenta ni eluda los controles del servicio. El plugin solo lee la base de conocimiento del usuario autenticado. La carga y la eliminación de documentos son funciones del sitio web.</value></data>
+  <data name="Terms.AnswersHeading" xml:space="preserve"><value>Respuestas generadas</value></data>
+  <data name="Terms.Answers" xml:space="preserve"><value>Las respuestas pueden ser inexactas, incompletas o estar desactualizadas. Verifique los documentos fuente antes de confiar en ellas. AgentRAG no ofrece asesoramiento profesional jurídico, médico ni financiero.</value></data>
+  <data name="Terms.ContentHeading" xml:space="preserve"><value>Contenido y funcionamiento</value></data>
+  <data name="Terms.Content" xml:space="preserve"><value>Usted conserva sus derechos sobre el contenido cargado. La prestación del servicio requiere almacenamiento y procesamiento, incluido el envío de los datos necesarios a los proveedores descritos en la política de privacidad. La disponibilidad depende de los proveedores de alojamiento, autenticación y modelos. El mantenimiento, las interrupciones y los límites de los proveedores pueden afectar al acceso. Estas condiciones no excluyen los derechos que no pueden excluirse legalmente.</value></data>
+  <data name="Terms.AccountHeading" xml:space="preserve"><value>Cuenta y soporte</value></data>
+  <data name="Terms.Account" xml:space="preserve"><value>Elimine documentos en el sitio web o contacte con el editor para solicitar la eliminación de su cuenta. Los cambios importantes se comunicarán a través del sitio web cuando lo exija la ley aplicable.</value></data>
+</root>

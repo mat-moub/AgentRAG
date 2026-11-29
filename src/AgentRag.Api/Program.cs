@@ -1,5 +1,6 @@
 using AgentRag.Api.Auth;
 using AgentRag.Api.Data;
+using AgentRag.Api.Localization;
 using AgentRag.Api.Mcp;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.DataProtection;
@@ -20,8 +21,10 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(connectionString, postgres => postgres.UseVector()));
 
 builder.Services.AddAuthorization();
+builder.Services.AddAgentRagLocalization();
 builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
-    .AddEntityFrameworkStores<AppDbContext>();
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
 builder.Services.AddAgentRagOAuth(builder.Configuration, builder.Environment);
 
 var modelEndpoint = new Uri(builder.Configuration["OpenAI:Endpoint"] ?? "https://api.openai.com/v1");
@@ -107,6 +110,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 var app = builder.Build();
 app.UseAgentRagForwardedHeaders();
 app.UseMiddleware<RequestCancellationMiddleware>();
+app.UseAgentRagLocalization();
 
 if (app.Environment.IsDevelopment())
 {

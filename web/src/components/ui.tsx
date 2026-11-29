@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { CircleNotchIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { twMerge } from 'tailwind-merge'
+import { useI18n } from '../i18n'
 
 export { Select } from './Select'
 export type { SelectOption, SelectProps } from './Select'
@@ -41,6 +42,7 @@ export function Notice({ children }: { children: ReactNode }) {
 
 /** Native modal supplies focus trapping, Escape handling and focus restoration. */
 export function Dialog({ title, onClose, children, description, dismissible = true, wide = false }: { title: string; description?: string; onClose: () => void; children: ReactNode; dismissible?: boolean; wide?: boolean }) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -57,7 +59,7 @@ export function Dialog({ title, onClose, children, description, dismissible = tr
     <div className="p-5 sm:p-7">
       <header className="mb-5 flex items-start justify-between gap-4">
         <div><h2 id={titleId} className="text-lg font-semibold tracking-tight">{title}</h2>{description && <p id={descriptionId} className="mt-1 text-sm leading-6 text-muted">{description}</p>}</div>
-        <IconButton label="Close dialog" disabled={!dismissible} onClick={onClose} className="-mt-2 -mr-2"><XIcon size={20} /></IconButton>
+        <IconButton label={t.common.closeDialog} disabled={!dismissible} onClick={onClose} className="-mt-2 -mr-2"><XIcon size={20} /></IconButton>
       </header>
       {children}
     </div>

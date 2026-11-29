@@ -1,6 +1,7 @@
 import { ArrowRightIcon, CheckCircleIcon, CheckIcon, FileTextIcon, StackIcon } from '@phosphor-icons/react'
 import type { IngestionProgress as Progress } from '../../api'
 import { ProgressRing } from '../../components/ProgressRing'
+import { formatNumber, useI18n } from '../../i18n'
 import { estimateIngestion, formatDuration } from './ingestionTiming'
 import type { IngestionTiming } from './ingestionTiming'
 
@@ -8,6 +9,7 @@ export function IngestionProgress({ title, progress, timing, now, startedAt, adv
   title: string; progress: Progress | null; timing: IngestionTiming; now: number; startedAt: number
   advance: { count: number; added: number }
 }) {
+  const { t } = useI18n()
   const completed = progress?.completedChunks ?? 0
   const total = progress?.totalChunks ?? 0
   const saving = progress?.stage === 'saving'
@@ -17,33 +19,33 @@ export function IngestionProgress({ title, progress, timing, now, startedAt, adv
   const percent = saving ? 95 : total ? Math.min(90, Math.round(5 + 85 * completed / total)) : 0
   const estimate = estimateIngestion(timing, progress, now)
   const status = limited
-    ? wait > 0 ? `The embedding service is rate-limited. Retrying in ${wait}s (retry ${progress?.retryAttempt}).` : 'Retrying the embedding service…'
-    : saving ? 'Saving your document…' : progress?.stage === 'embedding' ? 'Indexing in progress'
-      : progress?.stage === 'chunking' ? 'Splitting your document into passages…' : 'Sending your document…'
+    ? wait > 0 ? t.ingestion.rateLimited(wait, progress?.retryAttempt) : t.ingestion.retrying
+    : saving ? t.ingestion.saving : progress?.stage === 'embedding' ? t.ingestion.indexing
+      : progress?.stage === 'chunking' ? t.ingestion.chunking : t.ingestion.sending
 
-  return <section className="space-y-7 motion-safe:animate-enter" aria-label="Preparing your document">
-    <div><p className="eyebrow">Preparing your document</p><h3 className="mt-3 font-display text-3xl leading-tight tracking-tight sm:text-4xl">Soon in your library.</h3>
+  return <section className="space-y-7 motion-safe:animate-enter" aria-label={t.ingestion.preparing}>
+    <div><p className="eyebrow">{t.ingestion.preparing}</p><h3 className="mt-3 font-display text-3xl leading-tight tracking-tight sm:text-4xl">{t.ingestion.soon}</h3>
       <p className="mt-4 flex min-w-0 items-center gap-2 text-sm"><FileTextIcon size={20} className="shrink-0" aria-hidden /><span className="truncate" title={title}>{title}</span></p>
     </div>
     <div className="flex flex-col items-center gap-5 min-[400px]:flex-row min-[400px]:items-center">
-      <ProgressRing percent={percent} label="Document indexing progress" />
+      <ProgressRing percent={percent} label={t.ingestion.progress} />
       <div className="min-w-0 flex-1 space-y-2 self-stretch min-[400px]:self-auto">
         <p role="status" className="text-sm font-semibold leading-6">{status}</p>
         <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted tabular-nums">
-          <span>{total ? `${completed} / ${total} passages prepared` : 'Preparing…'}</span>
+          <span>{total ? t.ingestion.prepared(completed, total) : t.ingestion.preparingShort}</span>
           {advance.added > 0 && <span key={advance.count} aria-hidden="true" className="ingestion-added inline-flex items-center gap-1 text-xs font-medium text-accent"><CheckIcon size={13} />+{advance.added}</span>}
         </p>
-        <p className="text-sm text-muted tabular-nums">{saving ? 'Finalizing…' : estimate ? `About ${formatDuration(estimate.seconds)} remaining` : 'Estimating time remaining…'}</p>
-        <p className="text-xs text-muted tabular-nums">{Math.max(0, Math.floor((now - startedAt) / 1000))}s elapsed{estimate && !limited ? ` · ${estimate.rate.toFixed(1)} passages/s` : ''}</p>
+        <p className="text-sm text-muted tabular-nums">{saving ? t.ingestion.finalizing : estimate ? t.ingestion.remaining(formatDuration(estimate.seconds)) : t.ingestion.estimating}</p>
+        <p className="text-xs text-muted tabular-nums">{t.ingestion.elapsed(Math.max(0, Math.floor((now - startedAt) / 1000)))}{estimate && !limited ? t.ingestion.rate(formatNumber(estimate.rate, { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : ''}</p>
       </div>
     </div>
-    <ol aria-label="Indexing steps" className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3 border-t border-line pt-5 text-xs sm:text-sm">
-      <li className={`flex items-center gap-1.5 ${total ? 'text-accent' : 'text-muted'}`}><CheckCircleIcon size={19} weight={total ? 'fill' : 'regular'} aria-hidden />Split</li>
+    <ol aria-label={t.ingestion.steps} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3 border-t border-line pt-5 text-xs sm:text-sm">
+      <li className={`flex items-center gap-1.5 ${total ? 'text-accent' : 'text-muted'}`}><CheckCircleIcon size={19} weight={total ? 'fill' : 'regular'} aria-hidden />{t.ingestion.split}</li>
       <li aria-hidden="true" className="text-muted"><ArrowRightIcon size={16} /></li>
-      <li aria-current={total && !saving ? 'step' : undefined} className={`flex items-center gap-1.5 ${total && !saving ? 'font-semibold' : 'text-muted'}`}><StackIcon size={19} aria-hidden />Indexing</li>
+      <li aria-current={total && !saving ? 'step' : undefined} className={`flex items-center gap-1.5 ${total && !saving ? 'font-semibold' : 'text-muted'}`}><StackIcon size={19} aria-hidden />{t.ingestion.indexingStep}</li>
       <li aria-hidden="true" className="text-muted"><ArrowRightIcon size={16} /></li>
-      <li aria-current={saving ? 'step' : undefined} className={`flex items-center gap-1.5 ${saving ? 'font-semibold' : 'text-muted'}`}><FileTextIcon size={19} aria-hidden />Saved</li>
+      <li aria-current={saving ? 'step' : undefined} className={`flex items-center gap-1.5 ${saving ? 'font-semibold' : 'text-muted'}`}><FileTextIcon size={19} aria-hidden />{t.ingestion.saved}</li>
     </ol>
-    <p className="text-center text-xs leading-5 text-muted">{limited ? 'Completed passages are kept while we wait. Keep this window open.' : 'Keep this window open while your document is prepared.'}</p>
+    <p className="text-center text-xs leading-5 text-muted">{limited ? t.ingestion.keptWhileWaiting : t.ingestion.keepOpen}</p>
   </section>
 }

@@ -63,6 +63,22 @@ database. Tool changes in the API reach it automatically.
 5. Mirror the change in `web/src/api.ts` and its types (see `agentrag-web`), and in MCP if exposed there.
 6. Add tests (see `agentrag-tests`): controller behavior via `TestServer`, access rules, SQL translation.
 
+## Languages (en, fr, es)
+
+`Localization/AgentRagLocalization.cs` picks the interface language per request: `?lang=` (then remembered in the
+`agentrag.locale` cookie), the `agentrag.locale` cookie the web app sets, `Accept-Language`, else English. Only
+the UI culture changes; number and date parsing keep the host culture.
+
+- Razor pages: `@T["Key"]` (`IHtmlLocalizer<Pages>`, injected in `_ViewImports`) with the texts in
+  `Localization/Pages{,.fr,.es}.resx`. Values may hold HTML; `{0}` arguments are encoded. `<html lang>` uses
+  `AgentRagLocalization.CurrentLanguage`.
+- API messages: keep throwing English (`LibraryException`, `RepositoryHostException`, `InvalidDataException`);
+  the HTTP boundary translates with `ServerMessages.Localize` (the filter, NDJSON error events, view errors).
+  The English text is the key in `Localization/Messages{,.fr,.es}.resx`: add every new message to all three,
+  identical to the code. MCP answers stay English. Clients that must react to an error use a stable `code`
+  (`LibraryException.SourcesChanged`), never the message.
+- `LocalizationTests` checks key and placeholder parity of the resources and the culture selection order.
+
 ## Data model essentials
 
 `KnowledgeFolder` (tree, `OwnerId`, `ParentId`) · `FolderMember` (`read`/`write`, inherited by descendants) ·

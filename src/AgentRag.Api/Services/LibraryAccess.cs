@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AgentRag.Api.Data;
+using AgentRag.Api.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
@@ -10,9 +11,15 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AgentRag.Api.Services;
 
-public sealed class LibraryException(int status, string message) : Exception(message)
+/// <param name="message">English message for people; the HTTP boundary translates it (see <see cref="ServerMessages"/>).</param>
+/// <param name="code">Stable identifier for clients that must react to this error, whatever the language of the message.</param>
+public sealed class LibraryException(int status, string message, string? code = null) : Exception(message)
 {
+    /// <summary>The conversation's sources or access changed since it started (409).</summary>
+    public const string SourcesChanged = "sources_changed";
+
     public int Status { get; } = status;
+    public string? Code { get; } = code;
 }
 
 public sealed class LibraryExceptionFilter : IExceptionFilter
@@ -20,7 +27,9 @@ public sealed class LibraryExceptionFilter : IExceptionFilter
     public void OnException(ExceptionContext context)
     {
         if (context.Exception is not LibraryException error) return;
-        context.Result = new ObjectResult(new ProblemDetails { Status = error.Status, Detail = error.Message }) { StatusCode = error.Status };
+        var problem = new ProblemDetails { Status = error.Status, Detail = ServerMessages.Localize(error.Message) };
+        if (error.Code is not null) problem.Extensions["code"] = error.Code;
+        context.Result = new ObjectResult(problem) { StatusCode = error.Status };
         context.ExceptionHandled = true;
     }
 }

@@ -1,4 +1,5 @@
 import type { IngestionProgress } from '../../api'
+import { messages } from '../../i18n'
 
 export interface IngestionTiming {
   startedAt: number | null
@@ -30,7 +31,8 @@ export function estimateIngestion(timing: IngestionTiming, progress: IngestionPr
 }
 
 export function formatDuration(seconds: number) {
-  if (seconds < 60) return `${Math.max(1, Math.ceil(seconds))}s`
+  const units = messages().common.duration
+  if (seconds < 60) return units.seconds(Math.max(1, Math.ceil(seconds)))
   const minutes = Math.ceil(seconds / 60)
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h ${minutes % 60} min`
+  return minutes < 60 ? units.minutes(minutes) : units.hours(Math.floor(minutes / 60), minutes % 60)
 }

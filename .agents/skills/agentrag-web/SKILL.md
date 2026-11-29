@@ -5,7 +5,7 @@ description: Structure and conventions of the AgentRAG React front end (web/) â€
 
 # AgentRAG web (`web/`)
 
-Mobile-first SPA. All interface copy is English. Two-space indentation, single quotes, no semicolons,
+Mobile-first SPA in English, French and Spanish (see Interface languages). Two-space indentation, single quotes, no semicolons,
 PascalCase components, camelCase helpers and hooks (`useX`).
 
 ## Layout
@@ -32,6 +32,19 @@ web/
       workspace/   Workspace (layout, sidebar, scope), Explore (semantic map)
     test/          Vitest + Testing Library suites, one per flow or helper
 ```
+
+## Interface languages (`src/i18n/`)
+
+- `en.ts` is the reference dictionary and its type (`Messages`); `fr.ts` and `es.ts` must fill in every key and
+  every list item (checked by `test/i18n.test.tsx`). Texts that take values are functions, which also own their
+  plural rules (French: 0 and 1 are singular).
+- Components read texts with `const { t } = useI18n()`; code outside components (API errors, pure helpers such
+  as `formatDuration`, wiki labels) calls `messages()` at call time. Never hard-code copy in a component.
+- The language is the saved choice (`localStorage` `agentrag:locale`), else the first browser language spoken,
+  else English. `setLocale` updates `<html lang>` and the tab title; `LanguageSelect` sits in the sign-in header
+  and in the workspace gear menu (`OptionsMenu`, with help and sign-out). Format dates and numbers with `formatDateTime`, `formatDate`,
+  `formatNumber` so they follow the interface language.
+- Server messages (`problem.detail`), wiki content and the public Razor pages are not translated here.
 
 ## API client rules (`src/api.ts`)
 

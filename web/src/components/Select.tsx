@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { CaretDownIcon, CheckIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { twMerge } from 'tailwind-merge'
+import { useI18n } from '../i18n'
 
 export interface SelectOption {
   value: string
@@ -11,6 +12,8 @@ export interface SelectOption {
   keywords?: string
   icon?: ReactNode
   meta?: string
+  /** Shows the selected option's icon in the accent colour, as for a shared folder. */
+  accent?: boolean
   depth?: number
   disabled?: boolean
 }
@@ -38,8 +41,12 @@ function normalize(value: string) {
 
 /** AgentRAG single select. The native popover top layer also works inside modal dialogs. */
 export function Select({ id, name, label, value, options, onValueChange, disabled = false, searchable = false,
-  searchPlaceholder = 'Search options…', emptyMessage = 'No matching options.', placeholder = 'Choose an option',
+  searchPlaceholder: searchPlaceholderProp, emptyMessage: emptyMessageProp, placeholder: placeholderProp,
   className, autoFocus, 'aria-describedby': describedBy }: SelectProps) {
+  const { t } = useI18n()
+  const searchPlaceholder = searchPlaceholderProp ?? t.select.searchPlaceholder
+  const emptyMessage = emptyMessageProp ?? t.select.empty
+  const placeholder = placeholderProp ?? t.select.placeholder
   const generatedId = useId()
   const triggerId = id ?? `${generatedId}-trigger`
   const listId = `${generatedId}-options`
@@ -185,7 +192,7 @@ export function Select({ id, name, label, value, options, onValueChange, disable
       aria-describedby={describedBy} disabled={disabled} autoFocus={autoFocus} onKeyDown={keyDown}
       onClick={() => expanded ? close() : show()}
       className={`flex min-h-12 w-full items-center gap-2.5 rounded-control border bg-surface px-3.5 py-3 text-left text-sm text-ink transition-colors hover:border-muted/60 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${expanded ? 'border-accent ring-1 ring-accent' : 'border-line'}`}>
-      {selected?.icon && <span className={`shrink-0 ${selected.meta === 'Shared' ? 'text-accent' : 'text-muted'}`} aria-hidden>{selected.icon}</span>}
+      {selected?.icon && <span className={`shrink-0 ${selected.accent ? 'text-accent' : 'text-muted'}`} aria-hidden>{selected.icon}</span>}
       <span className={`min-w-0 flex-1 truncate ${selected ? '' : 'text-muted'}`} title={selected?.selectedLabel ?? selected?.label}>{selected?.selectedLabel ?? selected?.label ?? placeholder}</span>
       <CaretDownIcon size={16} aria-hidden className={`shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
     </button>
@@ -193,7 +200,7 @@ export function Select({ id, name, label, value, options, onValueChange, disable
     <div ref={popover} popover={nativePopover ? 'auto' : undefined} hidden={!expanded} onToggle={event => { if (event.newState === 'closed') setOpen(false) }} onKeyDown={keyDown}
       className="select-popover fixed inset-auto m-0 flex flex-col overflow-hidden rounded-panel border border-line bg-surface p-0 text-ink shadow-[0_8px_28px_rgb(37_39_36/12%)]">
       {searchable && <div className="relative shrink-0 border-b border-line p-2"><MagnifyingGlassIcon size={18} aria-hidden className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-muted" /><input ref={search} type="text" role="searchbox" aria-label={searchPlaceholder} aria-controls={listId} aria-activedescendant={activeId} autoComplete="off" spellCheck={false} value={query} onChange={event => { setQuery(event.target.value); setActiveValue(null) }} placeholder={searchPlaceholder} className="min-h-11 w-full rounded-control border-0 bg-transparent py-2 pr-3 pl-9 text-sm placeholder:text-muted focus:outline-none" /></div>}
-      <div ref={list} id={listId} role="listbox" aria-label={`${label} options`} className="relative min-h-0 overflow-y-auto overscroll-contain p-1.5">
+      <div ref={list} id={listId} role="listbox" aria-label={t.select.options(label)} className="relative min-h-0 overflow-y-auto overscroll-contain p-1.5">
         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- focus stays on the combobox (aria-activedescendant), which handles the keyboard */}
         {filtered.map(option => <div key={option.value} id={`${listId}-${options.indexOf(option)}`} role="option" aria-label={option.selectedLabel ?? option.label}
           aria-describedby={option.description ? `${listId}-${options.indexOf(option)}-description` : undefined}

@@ -1,4 +1,5 @@
 import type { WikiRun, WikiRunMode } from '../../api'
+import { messages } from '../../i18n'
 
 // Share of the whole run taken by each stage, so the percentage moves forward across stages instead of restarting.
 const stages: Record<string, [start: number, end: number]> = {
@@ -13,25 +14,20 @@ export function wikiRunPercent(run: Pick<WikiRun, 'stage' | 'completed' | 'total
   return Math.round(start + (end - start) * within)
 }
 
-export const wikiStageLabels: Record<string, string> = {
-  listing: 'Listing sources', extracting: 'Reading sources', resolving: 'Resolving pages',
-  writing: 'Writing pages', linking: 'Linking pages and code', indexing: 'Indexing pages',
-}
+/** The name of a stage in the interface language; an unknown stage keeps its server name. */
+export const wikiStageLabel = (stage: string) => messages().wiki.stages[stage] ?? stage
+
+/** The name of a run mode: refresh, rebuild or link check. */
+export const wikiModeLabel = (mode: WikiRunMode) => messages().wiki.modes[mode] ?? mode
 
 /** The stages a run goes through, in order: a link check only indexes. */
 export const wikiRunStages = (mode: WikiRunMode) =>
   mode === 'lint' ? ['listing', 'indexing'] : ['listing', 'extracting', 'resolving', 'writing', 'linking', 'indexing']
 
-const units: Record<string, [singular: string, plural: string]> = {
-  extracting: ['source read', 'sources read'], writing: ['page written', 'pages written'],
-  linking: ['page searched in the code', 'pages searched in the code'],
-}
-
 /** What the count of the current stage means, such as "3 of 14 sources read"; null for stages without a count. */
 export function wikiStageCount(run: Pick<WikiRun, 'stage' | 'completed' | 'total'>) {
   if (run.total <= 0) return null
-  const [singular, plural] = units[run.stage] ?? ['done', 'done']
-  return `${run.completed} of ${run.total} ${run.total === 1 ? singular : plural}`
+  return messages().wiki.stageCount(run.stage, run.completed, run.total)
 }
 
 /**

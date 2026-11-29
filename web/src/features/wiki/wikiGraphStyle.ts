@@ -1,4 +1,5 @@
 /** Style tables and pure helpers of the wiki graph. Colour tells the family, shape tells the kind. */
+import { messages } from '../../i18n'
 
 export type NodeFamily = 'functional' | 'code' | 'neutral'
 export type NodeShape = 'circle' | 'square' | 'rounded-square' | 'hexagon' | 'diamond'
@@ -16,21 +17,20 @@ export interface NodeStyle {
   scale: number
   /** An extra ring around the shape. */
   outerRing?: boolean
-  label: string
 }
 
 export const nodeStyles: Record<string, NodeStyle> = {
-  feature: { family: 'functional', shape: 'circle', token: '--color-chart-terracotta', hollow: false, strokeWidth: 0, scale: 1, label: 'Feature' },
-  rule: { family: 'functional', shape: 'circle', token: '--color-chart-terracotta', hollow: true, strokeWidth: 2.5, scale: 1, label: 'Business rule' },
-  concept: { family: 'functional', shape: 'circle', token: '--color-chart-ochre', hollow: false, strokeWidth: 0, scale: 0.8, label: 'Concept' },
-  module: { family: 'code', shape: 'rounded-square', token: '--color-chart-deep-teal', hollow: false, strokeWidth: 0, scale: 1, label: 'Module' },
-  component: { family: 'code', shape: 'square', token: '--color-chart-teal', hollow: false, strokeWidth: 0, scale: 1, label: 'Component' },
-  'data-entity': { family: 'code', shape: 'square', token: '--color-chart-teal', hollow: true, strokeWidth: 2.5, scale: 1, label: 'Data entity' },
-  api: { family: 'code', shape: 'hexagon', token: '--color-chart-teal', hollow: false, strokeWidth: 0, scale: 1, label: 'API' },
-  overview: { family: 'neutral', shape: 'circle', token: '--color-ink', hollow: false, strokeWidth: 0, scale: 1, outerRing: true, label: 'Overview' },
-  source: { family: 'neutral', shape: 'diamond', token: '--color-muted', hollow: true, strokeWidth: 1.5, scale: 1, label: 'Source' },
-  document: { family: 'neutral', shape: 'diamond', token: '--color-muted', hollow: true, strokeWidth: 1.5, scale: 1, label: 'Document' },
-  'code-file': { family: 'neutral', shape: 'diamond', token: '--color-muted', hollow: true, strokeWidth: 1.5, scale: 1, label: 'Code file' },
+  feature: { family: 'functional', shape: 'circle', token: '--color-chart-terracotta', hollow: false, strokeWidth: 0, scale: 1 },
+  rule: { family: 'functional', shape: 'circle', token: '--color-chart-terracotta', hollow: true, strokeWidth: 2.5, scale: 1 },
+  concept: { family: 'functional', shape: 'circle', token: '--color-chart-ochre', hollow: false, strokeWidth: 0, scale: 0.8 },
+  module: { family: 'code', shape: 'rounded-square', token: '--color-chart-deep-teal', hollow: false, strokeWidth: 0, scale: 1 },
+  component: { family: 'code', shape: 'square', token: '--color-chart-teal', hollow: false, strokeWidth: 0, scale: 1 },
+  'data-entity': { family: 'code', shape: 'square', token: '--color-chart-teal', hollow: true, strokeWidth: 2.5, scale: 1 },
+  api: { family: 'code', shape: 'hexagon', token: '--color-chart-teal', hollow: false, strokeWidth: 0, scale: 1 },
+  overview: { family: 'neutral', shape: 'circle', token: '--color-ink', hollow: false, strokeWidth: 0, scale: 1, outerRing: true },
+  source: { family: 'neutral', shape: 'diamond', token: '--color-muted', hollow: true, strokeWidth: 1.5, scale: 1 },
+  document: { family: 'neutral', shape: 'diamond', token: '--color-muted', hollow: true, strokeWidth: 1.5, scale: 1 },
+  'code-file': { family: 'neutral', shape: 'diamond', token: '--color-muted', hollow: true, strokeWidth: 1.5, scale: 1 },
 }
 const fallbackNodeStyle = nodeStyles.source
 export const nodeStyleOf = (kind: string): NodeStyle => nodeStyles[kind] ?? fallbackNodeStyle
@@ -108,34 +108,29 @@ export interface LinkStyle {
   distance: number
   /** Force strength; the noisy kinds pull less. */
   strength: number
-  label: string
 }
 
 export const linkStyles: Record<string, LinkStyle> = {
   // Discreet at rest (one step above related), clear again around the hovered page.
-  implements: { token: '--color-ink', alpha: 0.5, focusAlpha: 0.9, width: 1.5, dash: null, arrow: 5, distance: 120, strength: 0.5, label: 'Implements' },
-  'part-of': { token: '--color-chart-deep-teal', alpha: 0.45, width: 1, dash: null, arrow: 0, distance: 45, strength: 0.7, label: 'Part of' },
-  'depends-on': { token: '--color-chart-deep-teal', alpha: 0.45, width: 1, dash: [5, 4], arrow: 3.5, distance: 110, strength: 0.5, label: 'Depends on' },
-  related: { token: '--color-muted', alpha: 0.35, width: 0.75, dash: null, arrow: 0, distance: 100, strength: 0.12, label: 'Related' },
-  mentions: { token: '--color-muted', alpha: 0.25, width: 0.75, dash: [1, 3], arrow: 0, distance: 130, strength: 0.08, label: 'Mentions' },
-  source: { token: '--color-muted', alpha: 0.3, width: 0.75, dash: [1, 3], arrow: 0, distance: 50, strength: 0.5, label: 'Source' },
+  implements: { token: '--color-ink', alpha: 0.5, focusAlpha: 0.9, width: 1.5, dash: null, arrow: 5, distance: 120, strength: 0.5 },
+  'part-of': { token: '--color-chart-deep-teal', alpha: 0.45, width: 1, dash: null, arrow: 0, distance: 45, strength: 0.7 },
+  'depends-on': { token: '--color-chart-deep-teal', alpha: 0.45, width: 1, dash: [5, 4], arrow: 3.5, distance: 110, strength: 0.5 },
+  related: { token: '--color-muted', alpha: 0.35, width: 0.75, dash: null, arrow: 0, distance: 100, strength: 0.12 },
+  mentions: { token: '--color-muted', alpha: 0.25, width: 0.75, dash: [1, 3], arrow: 0, distance: 130, strength: 0.08 },
+  source: { token: '--color-muted', alpha: 0.3, width: 0.75, dash: [1, 3], arrow: 0, distance: 50, strength: 0.5 },
 }
 export const linkKindOrder = ['implements', 'part-of', 'depends-on', 'related', 'mentions', 'source'] as const
 /** Link kinds drawn by default in the full view; related and mentions are noise until asked for. */
 export const defaultLinkKinds: readonly string[] = ['implements', 'part-of', 'depends-on', 'source']
 export const linkStyleOf = (kind: string): LinkStyle => linkStyles[kind] ?? linkStyles.related
+/** Name of a link kind in the legend. */
+export const linkKindLabel = (kind: string) => messages().wiki.linkKinds[kind] ?? kind
 
 /** The relation as a sentence, for the tooltip of an edge. */
 export function edgeSentence(kind: string, source: string, target: string): string {
-  switch (kind) {
-    case 'implements': return `${source} implements ${target}`
-    case 'part-of': return `${source} is part of ${target}`
-    case 'depends-on': return `${source} depends on ${target}`
-    case 'related': return `${source} is related to ${target}`
-    case 'mentions': return `${source} mentions ${target}`
-    case 'source': return `${source} is based on ${target}`
-    default: return `${source} and ${target}`
-  }
+  const sentences = messages().wiki.edge
+  const sentence = Object.hasOwn(sentences, kind) ? sentences[kind as keyof typeof sentences] : sentences.other
+  return sentence(source, target)
 }
 
 export const maxLabelLength = 28

@@ -2,10 +2,11 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExtern
 import { ArrowLeftIcon, ArrowsClockwiseIcon, LinkBreakIcon, WrenchIcon } from '@phosphor-icons/react'
 import { Button, Dialog, Notice } from '../../components/ui'
 import * as api from '../../api'
+import { formatDateTime, formatNumber, useI18n } from '../../i18n'
 import { formatDuration } from '../documents/ingestionTiming'
 import { WikiBrowser } from './WikiBrowser'
 import { WikiIntro } from './WikiIntro'
-import { secondsSince, wikiRunStages, wikiStageLabels } from './wikiProgress'
+import { secondsSince, wikiModeLabel, wikiRunStages, wikiStageLabel } from './wikiProgress'
 import { WikiPage } from './WikiPage'
 import { WikiRunProgress } from './WikiRunProgress'
 
@@ -20,35 +21,34 @@ function useWideScreen() {
 
 const WikiGraph = lazy(() => import('./WikiGraph').then(module => ({ default: module.WikiGraph })))
 
-const modeLabels: Record<api.WikiRunMode, string> = { incremental: 'Refresh', full: 'Rebuild', lint: 'Link check' }
-const count = (value: number | undefined, singular: string, plural = singular + 's') => `${value ?? 0} ${value === 1 ? singular : plural}`
-const ending = (run: api.WikiRun) => run.status === 'completed' ? 'completed' : run.status === 'cancelled' ? 'was cancelled' : 'failed'
 
 /** What a finished run did, as a few plain sentences. */
 function RunSummary({ run }: { run: api.WikiRun }) {
+  const { t } = useI18n()
   const stats = run.stats
   const tokens = (stats?.inputTokens ?? 0) + (stats?.outputTokens ?? 0)
   const took = run.finishedUtc ? secondsSince(run.startedUtc, Date.parse(run.finishedUtc)) : null
   const stages = wikiRunStages(run.mode).filter(stage => (stats?.stageSeconds?.[stage] ?? 0) >= 1)
   return <div className="space-y-1 text-sm leading-6">
-    <p>{modeLabels[run.mode]} {ending(run)}{run.finishedUtc && ` ${new Date(run.finishedUtc).toLocaleString()}`}{took !== null && took >= 1 && ` after ${formatDuration(took)}`}.</p>
+    <p>{t.wiki.runEnded(wikiModeLabel(run.mode), run.status, run.finishedUtc ? formatDateTime(run.finishedUtc) : null, took !== null && took >= 1 ? formatDuration(took) : null)}</p>
     {run.error && <Notice>{run.error}</Notice>}
-    {stages.length > 0 && <p className="text-muted">Time per step: {stages.map(stage => `${wikiStageLabels[stage]} ${formatDuration(stats!.stageSeconds![stage])}`).join(' · ')}.</p>}
+    {stages.length > 0 && <p className="text-muted">{t.wiki.timePerStep(stages.map(stage => `${wikiStageLabel(stage)} ${formatDuration(stats!.stageSeconds![stage])}`).join(' · '))}</p>}
     {stats && <>
-      {run.mode !== 'lint' && <p className="text-muted">Sources: {stats.sourcesAdded ?? 0} added, {stats.sourcesChanged ?? 0} changed, {stats.sourcesRemoved ?? 0} removed, {stats.sourcesExcluded ?? 0} excluded{!!stats.sourcesFailed && `, ${stats.sourcesFailed} failed`}.</p>}
-      {run.mode !== 'lint' && <p className="text-muted">Pages: {stats.pagesCreated ?? 0} created, {stats.pagesUpdated ?? 0} updated, {stats.pagesRemoved ?? 0} removed{!!stats.pagesFailed && `, ${stats.pagesFailed} failed`}.</p>}
-      <p className="text-muted">{count(stats.pages, 'page')} and {count(stats.links, 'link')}; {count(stats.implementationLinks, 'implementation link')} tie {count(stats.pagesLinkedToCode, 'page')} to code.</p>
-      {!!stats.brokenLinks && <p className="text-danger">{count(stats.brokenLinks, 'broken link')}.</p>}
-      {!!stats.unresolvedCitations && <p className="text-muted">{count(stats.unresolvedCitations, 'citation')} could not be matched to a source.</p>}
-      {!!stats.withoutImplementation?.length && <p className="text-muted">Without implementation: {stats.withoutImplementation.join(', ')}.</p>}
-      {!!stats.orphanPages?.length && <p className="text-muted">Pages nothing links to: {stats.orphanPages.join(', ')}.</p>}
-      {tokens > 0 && <p className="text-muted">Model usage: {(stats.inputTokens ?? 0).toLocaleString()} input and {(stats.outputTokens ?? 0).toLocaleString()} output tokens.</p>}
+      {run.mode !== 'lint' && <p className="text-muted">{t.wiki.sourcesStats(stats.sourcesAdded ?? 0, stats.sourcesChanged ?? 0, stats.sourcesRemoved ?? 0, stats.sourcesExcluded ?? 0, stats.sourcesFailed ?? 0)}</p>}
+      {run.mode !== 'lint' && <p className="text-muted">{t.wiki.pagesStats(stats.pagesCreated ?? 0, stats.pagesUpdated ?? 0, stats.pagesRemoved ?? 0, stats.pagesFailed ?? 0)}</p>}
+      <p className="text-muted">{t.wiki.linkStats(stats.pages ?? 0, stats.links ?? 0, stats.implementationLinks ?? 0, stats.pagesLinkedToCode ?? 0)}</p>
+      {!!stats.brokenLinks && <p className="text-danger">{t.wiki.brokenLinks(stats.brokenLinks)}</p>}
+      {!!stats.unresolvedCitations && <p className="text-muted">{t.wiki.unresolvedCitations(stats.unresolvedCitations)}</p>}
+      {!!stats.withoutImplementation?.length && <p className="text-muted">{t.wiki.withoutImplementation(stats.withoutImplementation.join(', '))}</p>}
+      {!!stats.orphanPages?.length && <p className="text-muted">{t.wiki.orphanPages(stats.orphanPages.join(', '))}</p>}
+      {tokens > 0 && <p className="text-muted">{t.wiki.modelUsage(formatNumber(stats.inputTokens ?? 0), formatNumber(stats.outputTokens ?? 0))}</p>}
     </>}
   </div>
 }
 
 /** The wiki of one folder: its status, the background run that refreshes it, and tabs to browse, read and map its pages. */
 export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpenDocument: (documentId: number) => boolean }) {
+  const { t } = useI18n()
   const [wiki, setWiki] = useState<api.Wiki | null | undefined>(undefined)
   const [status, setStatus] = useState<api.WikiStatus | null>(null)
   const [run, setRun] = useState<api.WikiRun | null>(null)
@@ -100,14 +100,14 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
       setWiki(created)
       setRun(await api.startWikiRun(created.id, 'incremental'))
     }
-    catch (e) { setError(api.errorStatus(e) === 409 ? 'This folder already has a wiki.' : api.errorMessage(e)); void reload() }
+    catch (e) { setError(api.errorStatus(e) === 409 ? t.wiki.alreadyExists : api.errorMessage(e)); void reload() }
     finally { setBusy(false) }
   }
   async function start(mode: api.WikiRunMode) {
     if (!wiki) return
     setBusy(true); setError('')
     try { setRun(await api.startWikiRun(wiki.id, mode)) }
-    catch (e) { setError(api.errorStatus(e) === 409 ? 'The wiki is already refreshing.' : api.errorMessage(e)); void reload() }
+    catch (e) { setError(api.errorStatus(e) === 409 ? t.wiki.alreadyRefreshing : api.errorMessage(e)); void reload() }
     finally { setBusy(false); setRebuilding(false) }
   }
   async function cancel() {
@@ -123,7 +123,7 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
   const version = wiki?.refreshedUtc ?? null
   const progress = run && active ? <WikiRunProgress run={run} /> : null
 
-  if (wiki === undefined) return <p role="status" className="p-5 text-sm text-muted sm:px-10">Loading the wiki…</p>
+  if (wiki === undefined) return <p role="status" className="p-5 text-sm text-muted sm:px-10">{t.wiki.loading}</p>
   const last = run && !active ? run : null
   // No wiki, or one that was never built: explain what a wiki is for and offer to create or build it.
   const neverBuilt = wiki !== null && !wiki.refreshedUtc && (status?.pages ?? wiki.pages) === 0 && !active
@@ -132,44 +132,44 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
       onCreate={next => void create(next)} onBuild={() => void start('incremental')} />
 
   // A small map of the page's neighbourhood: above the page on narrow screens, square in the side panel on wide ones.
-  const pageGraph = <Suspense fallback={<p role="status" className="text-sm text-muted">Loading the graph…</p>}>
+  const pageGraph = <Suspense fallback={<p role="status" className="text-sm text-muted">{t.wiki.loadingGraph}</p>}>
     <WikiGraph compact wikiId={wiki.id} version={version} center={slug} onCenterChange={() => {}} onOpenPage={open} />
   </Suspense>
   return <div className="min-h-0 flex-1 animate-enter overflow-y-auto">
     <div className="mx-auto w-full max-w-6xl space-y-6 px-5 py-6 sm:px-10">
       <header className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><h2 className="font-display text-3xl leading-tight">Wiki of {wiki.folder}</h2>
-            <p className="mt-1 text-sm text-muted">{count(status?.pages ?? wiki.pages, 'page')}{status ? ` · ${status.stalePages} stale · ${status.pendingSources} pending sources · ${status.excludedSources} excluded sources` : ''} · {wiki.refreshedUtc ? `Refreshed ${new Date(wiki.refreshedUtc).toLocaleString()}` : 'Never refreshed'}</p></div>
+          <div><h2 className="font-display text-3xl leading-tight">{t.wiki.title(wiki.folder)}</h2>
+            <p className="mt-1 text-sm text-muted">{t.wiki.pages(status?.pages ?? wiki.pages)}{status ? t.wiki.status(status.stalePages, status.pendingSources, status.excludedSources) : ''} · {wiki.refreshedUtc ? t.wiki.refreshed(formatDateTime(wiki.refreshedUtc)) : t.wiki.neverRefreshed}</p></div>
           {wiki.canRefresh && <div className="flex flex-wrap gap-2">
-            <Button busy={busy && !active} disabled={active} onClick={() => void start('incremental')}><ArrowsClockwiseIcon size={18} aria-hidden />Refresh wiki</Button>
-            <Button variant="secondary" disabled={active || busy} onClick={() => setRebuilding(true)}><WrenchIcon size={18} aria-hidden />Rebuild</Button>
-            <Button variant="secondary" disabled={active || busy} onClick={() => void start('lint')}><LinkBreakIcon size={18} aria-hidden />Check links</Button>
+            <Button busy={busy && !active} disabled={active} onClick={() => void start('incremental')}><ArrowsClockwiseIcon size={18} aria-hidden />{t.wiki.refresh}</Button>
+            <Button variant="secondary" disabled={active || busy} onClick={() => setRebuilding(true)}><WrenchIcon size={18} aria-hidden />{t.wiki.rebuild}</Button>
+            <Button variant="secondary" disabled={active || busy} onClick={() => void start('lint')}><LinkBreakIcon size={18} aria-hidden />{t.wiki.checkLinks}</Button>
           </div>}
         </div>
-        {error && <Notice>{error}{active && <> <button type="button" className="underline underline-offset-4" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Reconnect to the run</button></>}</Notice>}
-        {progress && <div className="flex max-w-3xl flex-col items-start gap-3">{progress}{wiki.canRefresh && <Button variant="secondary" busy={busy} onClick={() => void cancel()}>Cancel run</Button>}</div>}
+        {error && <Notice>{error}{active && <> <button type="button" className="underline underline-offset-4" onClick={() => { setError(''); setAttempt(value => value + 1) }}>{t.wiki.reconnect}</button></>}</Notice>}
+        {progress && <div className="flex max-w-3xl flex-col items-start gap-3">{progress}{wiki.canRefresh && <Button variant="secondary" busy={busy} onClick={() => void cancel()}>{t.wiki.cancelRun}</Button>}</div>}
         {last && <RunSummary run={last} />}
       </header>
-      <nav aria-label="Wiki sections" className="flex gap-1 border-b border-line pb-2">
-        <Button variant={tab === 'overview' ? 'primary' : 'ghost'} aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Overview</Button>
-        <Button variant={tab === 'page' ? 'primary' : 'ghost'} aria-pressed={tab === 'page'} onClick={() => setTab('page')}>Page</Button>
+      <nav aria-label={t.wiki.sections} className="flex gap-1 border-b border-line pb-2">
+        <Button variant={tab === 'overview' ? 'primary' : 'ghost'} aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>{t.wiki.overview}</Button>
+        <Button variant={tab === 'page' ? 'primary' : 'ghost'} aria-pressed={tab === 'page'} onClick={() => setTab('page')}>{t.wiki.page}</Button>
       </nav>
       {tab === 'overview' && <div className="space-y-8">
-        <Suspense fallback={<p role="status" className="text-sm text-muted">Loading the graph…</p>}>
+        <Suspense fallback={<p role="status" className="text-sm text-muted">{t.wiki.loadingGraph}</p>}>
           <WikiGraph wikiId={wiki.id} version={version} center={center} onCenterChange={setCenter} onOpenPage={open} />
         </Suspense>
         <WikiBrowser wikiId={wiki.id} version={version} onOpen={open} />
       </div>}
       {tab === 'page' && <div className="space-y-4">
-        <Button variant="ghost" onClick={() => setTab('overview')}><ArrowLeftIcon size={18} aria-hidden />Overview</Button>
+        <Button variant="ghost" onClick={() => setTab('overview')}><ArrowLeftIcon size={18} aria-hidden />{t.wiki.overview}</Button>
         {!wide && pageGraph}
         <WikiPage wikiId={wiki.id} slug={slug} onNavigate={open} onOpenDocument={onOpenDocument} onShowGraph={next => { setCenter(next); setTab('overview') }} sideGraph={wide ? pageGraph : undefined} />
       </div>}
     </div>
-    {rebuilding && <Dialog title="Rebuild the whole wiki?" onClose={() => setRebuilding(false)} dismissible={!busy}>
-      <p className="mb-5 text-sm leading-6 text-muted">Every page is written again from all of the sources. This takes longer than a refresh and uses many more model tokens. The current pages stay readable meanwhile.</p>
-      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setRebuilding(false)} disabled={busy}>Cancel</Button><Button busy={busy} onClick={() => void start('full')}>Rebuild</Button></div>
+    {rebuilding && <Dialog title={t.wiki.rebuildTitle} onClose={() => setRebuilding(false)} dismissible={!busy}>
+      <p className="mb-5 text-sm leading-6 text-muted">{t.wiki.rebuildText}</p>
+      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setRebuilding(false)} disabled={busy}>{t.common.cancel}</Button><Button busy={busy} onClick={() => void start('full')}>{t.wiki.rebuild}</Button></div>
     </Dialog>}
   </div>
 }

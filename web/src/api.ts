@@ -1,8 +1,12 @@
+import { formatDateTime, getLocale, messages } from './i18n'
+
 const BASE = import.meta.env.VITE_API_URL ?? ''
 const AUTH_BASE = (import.meta.env.VITE_AUTH_URL ?? (import.meta.env.DEV ? 'http://127.0.0.1:5000' : BASE)).replace(/\/$/, '')
-export const publicPageUrl = (path: '/about' | '/connect' | '/support' | '/privacy' | '/terms') => AUTH_BASE + path
-export const googleSignInUrl = AUTH_BASE + '/account/google/start'
-export const googleLinkUrl = AUTH_BASE + '/account/link'
+/** Server pages open in the interface language; the server remembers it for the next pages of the visit. */
+const serverPage = (path: string) => `${AUTH_BASE}${path}?lang=${getLocale()}`
+export const publicPageUrl = (path: '/about' | '/connect' | '/support' | '/privacy' | '/terms') => serverPage(path)
+export const googleSignInUrl = () => serverPage('/account/google/start')
+export const googleLinkUrl = () => serverPage('/account/link')
 let csrfToken: string | null = null
 let cookieSession = false
 
@@ -35,6 +39,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      'Accept-Language': getLocale(),
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
       ...(!token && csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
     },
@@ -52,19 +57,22 @@ async function checkResponse(res: Response, invalidateAccess = true) {
       localStorage.removeItem('token')
       window.dispatchEvent(new Event('agentrag:unauthorized'))
     }
-    let message = res.status === 401 ? 'Please check your email and password, then sign in again.'
-      : [502, 503, 504].includes(res.status) ? 'AgentRAG is temporarily unavailable. Please try again shortly.'
-        : 'Something went wrong. Please try again.'
+    const errors = messages().errors
+    let message = res.status === 401 ? errors.unauthorized
+      : [502, 503, 504].includes(res.status) ? errors.unavailable
+        : errors.generic
+    let code: unknown
     try {
       const problem = await res.json()
-      const errors = Object.values(problem.errors ?? {}).flat().filter((value): value is string => typeof value === 'string')
+      code = problem.code
+      const details = Object.values(problem.errors ?? {}).flat().filter((value): value is string => typeof value === 'string')
       message = res.status === 401 && ['Failed', 'NotAllowed'].includes(problem.detail)
-        ? 'Please check your AgentRAG email and password, or continue with Google.'
+        ? errors.signInFailed
         : res.status === 401 && problem.detail === 'LockedOut'
-          ? 'Too many sign-in attempts. Please wait before trying again.'
-          : errors.length ? errors.join(' ') : problem.detail || message
+          ? errors.lockedOut
+          : details.length ? details.join(' ') : problem.detail || message
     } catch { /* Never expose server HTML or stack traces in the interface. */ }
-    if (invalidateAccess && ([403, 404].includes(res.status) || (res.status === 409 && message === 'Your sources or access changed. Start a new conversation.')))
+    if (invalidateAccess && ([403, 404].includes(res.status) || (res.status === 409 && code === 'sources_changed')))
       window.dispatchEvent(new Event('agentrag:access-changed'))
     throw Object.assign(new Error(message), { status: res.status })
   }
@@ -73,8 +81,8 @@ async function checkResponse(res: Response, invalidateAccess = true) {
 /** HTTP status of a failed request, when the error came from the server. */
 export const errorStatus = (error: unknown) => (error as { status?: number } | null)?.status
 export const errorMessage = (error: unknown) => error instanceof TypeError
-  ? 'Unable to reach the server. Check your connection and try again.'
-  : error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+  ? messages().errors.network
+  : error instanceof Error ? error.message : messages().errors.generic
 
 export const register = (email: string, password: string) =>
   request('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) })
@@ -108,7 +116,7 @@ export async function streamDocumentContent(id: number, handlers: DocumentConten
     }
     if (event.type === 'completed') return
   }
-  throw new Error('The connection ended before the whole document was loaded. Please try again.')
+  throw new Error(messages().errors.documentStreamEnded)
 }
 export interface Folder {
   id: number; name: string; parentId: number | null; path: string; role: 'owner' | 'read' | 'write'
@@ -137,8 +145,8 @@ export const repositoryHostOf = (address: string): 'github' | 'azuredevops' | nu
   return null
 }
 export const repositoryStatus = (repository: Repository) => repository.lastSyncedUtc
-  ? `Synchronised ${new Date(repository.lastSyncedUtc).toLocaleString()} at commit ${repository.lastSyncedCommit?.slice(0, 7)}`
-  : 'Not synchronised yet'
+  ? messages().repository.synchronised(formatDateTime(repository.lastSyncedUtc), repository.lastSyncedCommit?.slice(0, 7) ?? '')
+  : messages().repository.notSynchronised
 export const connectRepository = (repository: string, accessToken: string, branch: string, parentFolderId: number | null) =>
   request<Repository>('/api/repositories', { method: 'POST', body: JSON.stringify({ repository, token: accessToken, branch: branch || null, parentFolderId }) })
 export const replaceRepositoryToken = (id: number, accessToken: string) => request<void>(`/api/repositories/${id}/token`, { method: 'PUT', body: JSON.stringify({ token: accessToken }) })
@@ -151,7 +159,7 @@ export async function syncRepository(id: number, onProgress?: (progress: SyncPro
     if (event.type === 'error') throw new Error(event.error)
     if (event.type === 'completed') return event.summary
   }
-  throw new Error('The connection ended before the synchronisation finished. Files already saved are kept: synchronise again to continue.')
+  throw new Error(messages().errors.syncStreamEnded)
 }
 export interface Library { folders: Folder[]; documents: Doc[]; revision: string; repositories?: Repository[] }
 export interface FolderMember { userId: string; email: string; role: 'read' | 'write' }
@@ -198,7 +206,7 @@ export async function addDoc(title: string, content: string | File, onProgress?:
     }
     if (event.type === 'completed') return event.document
   }
-  throw new Error('The connection ended before completion was confirmed. Refresh your documents before trying again.')
+  throw new Error(messages().errors.ingestStreamEnded)
 }
 
 async function* streamEvents<T>(path: string, body: unknown, signal?: AbortSignal, method: 'GET' | 'POST' = 'POST'): AsyncGenerator<T> {
@@ -206,14 +214,14 @@ async function* streamEvents<T>(path: string, body: unknown, signal?: AbortSigna
   const res = await fetch(BASE + path, {
     method,
     credentials: 'include',
-    headers: { ...(!hasBody || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(!token && csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}) },
+    headers: { 'Accept-Language': getLocale(), ...(!hasBody || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(!token && csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}) },
     // oxlint-disable-next-line unicorn/no-invalid-fetch-options -- body is undefined whenever the method is GET
     body: !hasBody ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     signal,
   })
   await checkResponse(res)
   if (!res.body || !res.headers.get('Content-Type')?.includes('application/x-ndjson'))
-    throw new Error('The server did not return a response stream. Please refresh and try again.')
+    throw new Error(messages().errors.noStream)
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
   let pending = ''
@@ -255,7 +263,7 @@ export async function chat(message: string, onDelta: (text: string) => void, sig
     }
     if (event.type === 'completed') return
   }
-  throw new Error('The connection ended before the answer was complete. Please try again.')
+  throw new Error(messages().errors.chatStreamEnded)
 }
 
 export type WikiRunMode = 'incremental' | 'full' | 'lint'

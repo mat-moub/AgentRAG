@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using AgentRag.Api.Auth;
 using AgentRag.Api.Data;
+using AgentRag.Api.Localization;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
@@ -40,7 +41,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
     {
         Prepare(returnUrl);
         ViewData["GoogleEnabled"] = await GoogleEnabledAsync();
-        if (error is not null) ViewData["Error"] = "Google sign-in was cancelled or failed. Please try again.";
+        if (error is not null) ViewData["Error"] = ServerMessages.Localize("Google sign-in was cancelled or failed. Please try again.");
         return View();
     }
 
@@ -51,7 +52,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         if (user is null)
         {
             await Login(returnUrl, null);
-            ViewData["Error"] = "Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form.";
+            ViewData["Error"] = ServerMessages.Localize("Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form.");
             return View();
         }
         await signIn.SignInAsync(user, false);
@@ -76,11 +77,11 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
     [HttpPost("/account/link"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Link([FromForm] string email, [FromForm] string password)
     {
-        if (!await GoogleEnabledAsync()) return BadRequest("Google sign-in is not configured.");
+        if (!await GoogleEnabledAsync()) return BadRequest(ServerMessages.Localize("Google sign-in is not configured."));
         var user = await CheckPasswordAsync(email, password);
         if (user is null)
         {
-            ViewData["Error"] = "Check your AgentRAG credentials. Two-factor accounts cannot use this form.";
+            ViewData["Error"] = ServerMessages.Localize("Check your AgentRAG credentials. Two-factor accounts cannot use this form.");
             return View();
         }
         var properties = signIn.ConfigureExternalAuthenticationProperties("Google", Url.Action(nameof(GoogleCallback))!, user.Id);
@@ -101,7 +102,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
             var time = external.Properties!.Items.TryGetValue("link_time", out var t) ? t : null;
             if (!long.TryParse(time, out var seconds) ||
                 DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(seconds) > TimeSpan.FromMinutes(5))
-                return BadRequest("Please confirm your password again before linking Google.");
+                return BadRequest(ServerMessages.Localize("Please confirm your password again before linking Google."));
             var target = await users.FindByIdAsync(linkId);
             if (target is null || await users.IsLockedOutAsync(target)) return Unauthorized();
             var linked = await users.AddLoginAsync(target, info);
@@ -114,7 +115,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         if (user is null)
             return Redirect("/account/google/new?returnUrl=" + Uri.EscapeDataString(SafeReturn(returnUrl)));
         if (!await signIn.CanSignInAsync(user) || await users.IsLockedOutAsync(user) || await users.GetTwoFactorEnabledAsync(user))
-            return Unauthorized("This account cannot sign in using this flow.");
+            return Unauthorized(ServerMessages.Localize("This account cannot sign in using this flow."));
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         await signIn.SignInAsync(user, false);
         return Finish(returnUrl);
@@ -171,11 +172,11 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         return result.Succeeded ? user : null;
     }
 
-    private IActionResult LinkFailure() => BadRequest("This Google account could not be associated. It may already belong to another account.");
+    private IActionResult LinkFailure() => BadRequest(ServerMessages.Localize("This Google account could not be associated. It may already belong to another account."));
     private async Task<IActionResult> NewFailureAsync(string? returnUrl, string error)
     {
         await GoogleNew(returnUrl);
-        ViewData["Error"] = error;
+        ViewData["Error"] = ServerMessages.Localize(error);
         return View("GoogleNew");
     }
     private Task<bool> GoogleEnabledAsync() => IsGoogleEnabledAsync(schemes);
