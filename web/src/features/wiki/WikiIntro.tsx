@@ -148,13 +148,13 @@ export function WikiIntro({ folder, wiki, busy, error, onCreate, onBuild }: {
     <div className="mx-auto w-full max-w-5xl space-y-12 px-5 py-6 sm:px-10 sm:py-10">
       <header className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
         <div className="space-y-4">
-          <p className="text-xs font-semibold tracking-wide text-primary uppercase">LLM wiki</p>
+          <p className="text-xs font-semibold tracking-wide text-primary uppercase">Automatic wiki</p>
           <h2 className="font-display text-3xl leading-tight sm:text-4xl">Turn {folder.name} into a living wiki</h2>
-          <p className="text-base leading-7 text-muted">A language model reads the documents and code of this folder and writes interlinked pages: an overview, then one page per feature, business rule, concept, code module and API. Every page cites its sources, and links tie the documentation to the code that implements it.</p>
+          <p className="text-base leading-7 text-muted">An AI reads the documents and code of this folder and writes linked pages for you: an overview, then one page per feature, business rule, key idea, part of the code and API. Every page shows its sources, and links join each rule to the code that applies it.</p>
           <ul className="space-y-2 text-sm leading-6">
             <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />Start from an overview instead of searching file by file.</li>
             <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />Go from a feature to its code, and from a file to the features it serves.</li>
-            <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />AI agents connected through MCP (Claude, Codex) read the wiki first, then check the sources.</li>
+            <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />AI assistants connected to AgentRAG (Claude, Codex) read the wiki first, then check the sources.</li>
           </ul>
         </div>
         <div className="space-y-4 rounded-panel border border-line bg-surface p-5">

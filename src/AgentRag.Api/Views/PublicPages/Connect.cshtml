@@ -1,8 +1,8 @@
 @inject AgentRag.Api.Auth.OAuthSettings Settings
-@{ ViewData["Title"] = "AgentRAG — Connect with MCP"; }
-<h1>Connect with MCP</h1>
-<p>AgentRAG exposes a Model Context Protocol (MCP) server. Once connected, your AI assistant can search your documents, read the LLM wikis and answer questions with citations, using only the folders your account can read. All tools are read-only.</p>
-<p>Server address:</p>
+@{ ViewData["Title"] = "AgentRAG — Connect your AI assistant"; }
+<h1>Connect your AI assistant</h1>
+<p>Connect Claude, Codex or another AI assistant to AgentRAG. It can then search your documents, read your wikis and answer with its sources, only in the folders your account can read. It only reads: it never changes anything.</p>
+<p>Your assistant connects through MCP (Model Context Protocol), a standard way for AI assistants to use other tools. Server address:</p>
 <p class="code-block"><code>@Settings.Resource</code></p>
 <p>You need an AgentRAG account. Sign-in uses OAuth: your password is entered on AgentRAG, never in the assistant.</p>
 

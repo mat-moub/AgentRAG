@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agentrag",
   "version": "0.1.1",
-  "description": "Search your AgentRAG documents and ask grounded questions with source citations.",
+  "description": "Ask your AgentRAG documents a question and get an answer with its sources.",
   "author": { "name": "AgentRAG" },
   "extensions": {
     "com.openai": {

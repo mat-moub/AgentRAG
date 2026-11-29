@@ -29,8 +29,8 @@ public class OAuthTests
     private const string Password = "Research1!";
 
     [Theory]
-    [InlineData("/about", "Your documents. Clear answers.")]
-    [InlineData("/connect", "Connect with MCP")]
+    [InlineData("/about", "The right answer, with its source.")]
+    [InlineData("/connect", "Connect your AI assistant")]
     [InlineData("/support", "AgentRAG support")]
     [InlineData("/privacy", "Privacy policy")]
     [InlineData("/terms", "Terms of service")]

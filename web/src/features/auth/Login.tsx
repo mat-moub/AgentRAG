@@ -41,18 +41,18 @@ export function Login({ onDone, googleEnabled = false, sessionError = '', onRetr
   return <div className="flex min-h-dvh flex-col">
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-canvas focus:p-3">Skip to content</a>
     <header className="mx-6 flex items-center justify-between border-b border-line py-5 sm:mx-10 sm:py-7 lg:mx-16">
-      <Brand /><span className="hidden text-xs tracking-wide text-muted sm:block">Your knowledge, connected.</span>
+      <Brand /><span className="hidden text-xs tracking-wide text-muted sm:block">For your documents and your code</span>
     </header>
     <main id="main" className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-12 sm:px-10 sm:py-16 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-16">
       <section className="mx-auto mb-10 w-full max-w-sm lg:mb-0 lg:max-w-none" aria-labelledby="intro-title">
-        <p className="eyebrow mb-5 motion-safe:animate-enter">Documents, code and an LLM wiki</p>
+        <p className="eyebrow mb-5 motion-safe:animate-enter">Documents, code and an automatic wiki</p>
         <h1 id="intro-title" className="hero-title font-display text-[clamp(2.65rem,8vw,4.4rem)] leading-[1.03] tracking-[-0.035em]">The right answer.<br /><span className="text-accent">With its source.</span></h1>
-        <p className="mt-5 max-w-sm text-[15px] leading-7 text-muted sm:text-base">AgentRAG indexes your documents and Git repositories, compiles them into a wiki, and finds the exact passage that answers, for you and for your AI assistants.</p>
-        <a href={api.publicPageUrl('/connect')} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline decoration-line underline-offset-4 hover:decoration-ink">Connect with your AI<span className="sr-only"> (opens in a new tab)</span><ArrowRightIcon size={16} aria-hidden /></a>
+        <p className="mt-5 max-w-sm text-[15px] leading-7 text-muted sm:text-base">AgentRAG reads your documents and code, writes a wiki that sums them up, and finds the exact passage that answers your question, for you and for your AI assistant.</p>
+        <a href={api.publicPageUrl('/connect')} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline decoration-line underline-offset-4 hover:decoration-ink">Connect your AI assistant<span className="sr-only"> (opens in a new tab)</span><ArrowRightIcon size={16} aria-hidden /></a>
       </section>
       <section className="mx-auto w-full max-w-sm lg:max-w-md lg:border-l lg:border-line lg:pl-12" aria-labelledby="auth-title">
         <h2 id="auth-title" className="mb-2 text-2xl font-semibold tracking-tight">{registering ? 'Create your account' : 'Welcome back'}</h2>
-        <p className="mb-7 text-sm leading-6 text-muted">{registering ? 'Make room for what you know.' : 'Sign in to your research space.'}</p>
+        <p className="mb-7 text-sm leading-6 text-muted">{registering ? 'Add your documents, then ask your questions.' : 'Sign in to your library.'}</p>
         {sessionError && <div className="mb-6 space-y-2"><Notice>{sessionError} Google sign-in could not be loaded.</Notice><Button variant="secondary" onClick={onRetrySession}>Retry connection</Button></div>}
         {googleEnabled && <><a href={api.googleSignInUrl} className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-control border border-line bg-white px-4 py-2.5 text-sm font-medium text-[#1f1f1f] hover:bg-[#f2f2f2]"><img src="/images/google-g.png" alt="" aria-hidden="true" width={20} height={20} className="size-5 shrink-0" />Continue with Google</a><p className="my-5 text-center text-xs text-muted">or sign in with your AgentRAG password</p></>}
         <form onSubmit={submit} className="space-y-5">

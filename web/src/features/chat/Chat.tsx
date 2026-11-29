@@ -80,9 +80,9 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-10" role="region" aria-label="Conversation" tabIndex={0}>
       <div className="mx-auto flex min-h-full max-w-2xl flex-col">
         {messages.length === 0 ? <div className="flex flex-1 flex-col justify-center py-10 sm:py-16">
-          <p className="eyebrow mb-5">Your research space</p>
-          <h1 className="font-display text-[clamp(2.4rem,7vw,3.5rem)] leading-[1.08] tracking-[-0.025em]">Less searching.<br />More understanding.</h1>
-          <p className="mt-5 max-w-md text-[15px] leading-7 text-muted">{!documentsReady ? 'Your documents will appear here once they are loaded.' : documentCount ? 'Ask a question. Find clarity in your documents, with sources you can trace.' : 'Start with a document. Then ask questions and find answers in what you already know.'}</p>
+          <p className="eyebrow mb-5">Ask your documents</p>
+          <h1 className="font-display text-[clamp(2.4rem,7vw,3.5rem)] leading-[1.08] tracking-[-0.025em]">Ask a question.<br />Get the answer and its source.</h1>
+          <p className="mt-5 max-w-md text-[15px] leading-7 text-muted">{!documentsReady ? 'Your documents will appear here once they are loaded.' : documentCount ? 'Ask in your own words. Every answer shows the passages it comes from.' : 'Start with a document. Then ask your questions in your own words.'}</p>
           {!documentCount ? <div className="mt-7"><Button onClick={onAdd} disabled={!documentsReady}><PlusIcon size={18} aria-hidden />Add your first document</Button></div>
             : <div className="mt-8 max-w-md divide-y divide-line border-y border-line">{['Summarize the key ideas in my documents.', 'What are the most important takeaways?'].map(question => <button key={question} className="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left text-sm transition-colors hover:text-accent disabled:opacity-50" disabled={!ready} onClick={() => void send(question)}>{question}<ArrowRightIcon size={18} className="shrink-0" aria-hidden /></button>)}</div>}
         </div> : <div className="space-y-9 py-7 sm:space-y-10 sm:py-10" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions text">

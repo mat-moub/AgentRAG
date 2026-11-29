@@ -4,7 +4,7 @@
 
 <h1 align="center">AgentRAG</h1>
 
-<p align="center">Ask questions, explore your documents and find answers grounded in your sources.</p>
+<p align="center">The right answer, with its source. Ask your documents a question in plain words and get an answer that shows exactly where it comes from.</p>
 
 RAG chat agent built with .NET 10, Microsoft Agent Framework, EF Core (PostgreSQL + pgvector), ASP.NET Core Identity and a React (Vite) front end. Connect it to Claude or Codex using the authenticated `/mcp` endpoint or the local stdio bridge; see [MCP setup and client configurations](MCP.md).
 

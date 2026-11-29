@@ -1,7 +1,7 @@
 @inject AgentRag.Api.Auth.OAuthSettings Settings
 @{
     var pages = new[] {
-        (Path: "/connect", Label: "Connect with MCP"),
+        (Path: "/connect", Label: "Connect your AI assistant"),
         (Path: "/about", Label: "About"),
         (Path: "/support", Label: "Support"),
         (Path: "/privacy", Label: "Privacy policy"),
@@ -21,7 +21,7 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <a class="brand" href="@Settings.SiteUrl" aria-label="AgentRAG home"><img src="~/brand/icon-round.png" alt="" width="36" height="36" /><span>AgentRAG</span></a>
-        <span class="tagline">Your knowledge, connected.</span>
+        <span class="tagline">The right answer, with its source.</span>
         <a class="sign-in" href="@Settings.SiteUrl">Sign in <span aria-hidden="true">→</span></a>
     </header>
     <main id="main" class="public-main">
@@ -43,7 +43,7 @@
                 <a href="@item.Path">@item.Label</a>
             }
         </nav>
-        <p>Open source. Built around your knowledge.</p>
+        <p>Open source.</p>
     </footer>
 </body>
 </html>

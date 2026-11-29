@@ -56,10 +56,10 @@ function CountUp({ value, suffix = '', prefix = '' }: { value: number; suffix?: 
 }
 
 const highlights = [
-  { value: 35, prefix: '~', suffix: '%', label: 'fewer tokens', detail: 'than a keyword search for the same complete answer' },
-  { value: 0, prefix: '', suffix: '', label: 'noise passages to sort', detail: 'where a broad keyword matched 365' },
-  { value: 1, prefix: '', suffix: ' call', label: 'from a business rule to its code', detail: 'file and line included' },
-  { value: 3, prefix: '~', suffix: '×', label: 'lighter database', detail: 'compact half-precision vectors (estimate)' },
+  { value: 35, prefix: '~', suffix: '%', label: 'less text for the AI to read', detail: 'than a word-for-word search, for the same complete answer' },
+  { value: 0, prefix: '', suffix: '', label: 'irrelevant passages to sort', detail: 'where a word-for-word search returned 365' },
+  { value: 1, prefix: '', suffix: ' call', label: 'from a business rule to its code', detail: 'with the exact file and line' },
+  { value: 3, prefix: '~', suffix: '×', label: 'lighter storage', detail: 'thanks to a more compact index (estimate)' },
 ]
 
 /** The facts a complete answer to the benchmark question holds, each checked against the source code. */
@@ -70,10 +70,10 @@ const facts = [
 ]
 
 const benchmark = [
-  { name: 'AgentRAG', how: 'Wiki, file outline, targeted reading', tokens: 13_000, noise: 0, found: [1, 1, 1, 1, 1, 1, 1, 1, 1], ours: true },
-  { name: 'Keyword search', how: 'Grep, then reading files', tokens: 20_000, noise: 365, found: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
-  { name: 'Wiki alone', how: 'First version, pages only', tokens: 7_000, noise: 0, found: [0, 0, 0, 1, 0, 1, 0, 1, 0] },
-  { name: 'Semantic search', how: 'Vector search only', tokens: 5_500, noise: 0, found: [0, 0, 0, 0, 0, 0, 0, 1, 0] },
+  { name: 'AgentRAG', how: 'Wiki first, then the right lines', tokens: 13_000, noise: 0, found: [1, 1, 1, 1, 1, 1, 1, 1, 1], ours: true },
+  { name: 'Word-for-word search', how: 'Looks for the words in every file', tokens: 20_000, noise: 365, found: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { name: 'Wiki alone', how: 'Summary pages only', tokens: 7_000, noise: 0, found: [0, 0, 0, 1, 0, 1, 0, 1, 0] },
+  { name: 'Search by meaning', how: 'Similar passages only', tokens: 5_500, noise: 0, found: [0, 0, 0, 0, 0, 0, 0, 1, 0] },
 ].map(row => {
   const count = row.found.filter(Boolean).length
   return { ...row, count, perFact: Math.round(row.tokens / count) }
@@ -93,8 +93,8 @@ function BenchmarkComparison() {
   return <div ref={ref}>
     <div className="hidden grid-cols-[minmax(0,11rem)_1fr_1fr] gap-6 pb-3 text-xs text-muted sm:grid">
       <span />
-      <span>Precision: facts of the answer found <strong className="font-medium text-ink">· higher is better</strong></span>
-      <span>Cost: tokens read <strong className="font-medium text-ink">· lower is better</strong></span>
+      <span>Completeness: facts of the answer found <strong className="font-medium text-ink">· higher is better</strong></span>
+      <span>Effort: text the AI reads, in tokens <strong className="font-medium text-ink">· lower is better</strong></span>
     </div>
     <ol className="divide-y divide-line border-y border-line" aria-label="Benchmark: facts found and tokens read, per approach">
       {benchmark.map((row, index) => {
@@ -105,7 +105,7 @@ function BenchmarkComparison() {
             <p className="text-xs text-muted">{row.how}</p>
           </div>
           <div>
-            <p className="mb-1 text-xs text-muted sm:hidden">Precision · higher is better</p>
+            <p className="mb-1 text-xs text-muted sm:hidden">Completeness · higher is better</p>
             <div className="flex items-center gap-3">
               <div className="flex flex-1 gap-1" aria-hidden="true">
                 {/* A missing fact is a dashed red cell, so an incomplete answer shows at a glance. */}
@@ -119,7 +119,7 @@ function BenchmarkComparison() {
             {!complete && <p className="mt-1 text-xs text-danger">Incomplete: {facts.length - row.count} facts missing</p>}
           </div>
           <div>
-            <p className="mb-1 text-xs text-muted sm:hidden">Cost · lower is better</p>
+            <p className="mb-1 text-xs text-muted sm:hidden">Effort · lower is better</p>
             <div className="flex items-center gap-3">
               <div className="h-3 flex-1 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
                 {/* An incomplete answer is hatched: it reads less only because it stops short. */}
@@ -129,10 +129,10 @@ function BenchmarkComparison() {
               <span className={`w-12 text-right text-sm tabular-nums ${row.ours ? 'font-semibold' : ''}`}>{thousands(row.tokens)}</span>
             </div>
             <p className={`mt-1 text-xs tabular-nums ${complete ? 'text-muted' : 'text-danger'}`}>{complete
-              ? `${thousands(row.perFact)} tokens per fact · ${row.noise ? `${row.noise} noise passages` : 'no noise'}`
-              : 'Cheaper, because it stops before the answer'}</p>
+              ? `${thousands(row.perFact)} tokens per fact · ${row.noise ? `${row.noise} irrelevant passages` : 'nothing irrelevant'}`
+              : 'Reads less only because it stops before the full answer'}</p>
           </div>
-          <span className="sr-only">{row.name}: {row.count} of {facts.length} facts found{complete ? '' : ' (incomplete answer)'}, {row.tokens} tokens read, about {row.perFact} tokens per fact found, {row.noise} noise passages.</span>
+          <span className="sr-only">{row.name}: {row.count} of {facts.length} facts found{complete ? '' : ' (incomplete answer)'}, {row.tokens} tokens read, about {row.perFact} tokens per fact found, {row.noise} irrelevant passages.</span>
         </li>
       })}
     </ol>
@@ -152,25 +152,25 @@ function BenchmarkComparison() {
 }
 
 const indexing = [
-  { icon: UploadSimpleIcon, title: 'Add your sources', text: 'Upload PDF, Markdown, text or CSV files up to 10 MB, paste text, or connect a GitHub or Azure DevOps repository.' },
-  { icon: ScissorsIcon, title: 'Split into passages', text: 'Prose becomes passages of about 800 characters that overlap slightly; code is split on line ends, so every passage knows its line.' },
-  { icon: DatabaseIcon, title: 'Index for meaning and words', text: 'Documentation gets compact 512-value embeddings stored at half precision; every passage also gets a trigram index for exact search.' },
-  { icon: TreeStructureIcon, title: 'Compile the wiki', text: 'A language model writes interlinked pages from each folder and refreshes only what changed, with a time estimate for every step.' },
+  { icon: UploadSimpleIcon, title: 'Add your sources', text: 'Upload PDF, Markdown, text or CSV files (up to 10 MB), paste text, or link a code repository from GitHub or Azure DevOps.' },
+  { icon: ScissorsIcon, title: 'Cut into short passages', text: 'Each document is cut into short passages that overlap slightly, so an answer can point to the exact paragraph, or to the exact line of code.' },
+  { icon: DatabaseIcon, title: 'Index words and meaning', text: 'Every passage can be found by its exact words. Written documents can also be found by meaning, even when your question uses other words.' },
+  { icon: TreeStructureIcon, title: 'Write the wiki', text: 'An AI reads each folder and writes linked summary pages for you, then updates only what changed. Every step shows the time left.' },
 ]
 
 const ladder = [
-  { icon: BookOpenTextIcon, title: 'Wiki', text: 'Find the page by words or meaning, then jump to the code or document it cites.' },
-  { icon: FileMagnifyingGlassIcon, title: 'File outline', text: 'Declarations and constants of a file with their line, for a few hundred tokens.' },
-  { icon: MagnifyingGlassIcon, title: 'Exact search', text: 'An identifier, an article number, an acronym. Declarations come first.' },
-  { icon: QuotesIcon, title: 'Semantic search', text: 'A natural-language question across your written documents.' },
-  { icon: ArrowRightIcon, title: 'Targeted reading', text: 'Two to four passages around the answer, read before anything is quoted.' },
+  { icon: BookOpenTextIcon, title: 'Wiki', text: 'Start from the page that sums up the subject, then jump to the document or code it cites.' },
+  { icon: FileMagnifyingGlassIcon, title: 'File outline', text: 'The table of contents of a file, with the line of each part, without reading it all.' },
+  { icon: MagnifyingGlassIcon, title: 'Exact search', text: 'A name, an article number, an acronym: found word for word.' },
+  { icon: QuotesIcon, title: 'Search by meaning', text: 'A question in your own words, matched against your written documents.' },
+  { icon: ArrowRightIcon, title: 'Read before quoting', text: 'The few passages around the answer are read before anything is quoted.' },
 ]
 
 const audiences = [
-  { title: 'Developers', text: 'Understand a module without reading it all: the outline leads straight to the function.' },
-  { title: 'Product owners', text: 'Write user stories that match what the product and its code really do.' },
-  { title: 'Legal and business teams', text: 'Find an article by its number, or a notion by its meaning, with the exact quote.' },
-  { title: 'AI assistants', text: 'Claude and Codex connect through MCP and are guided to the right source with fewer tokens.' },
+  { title: 'Developers', text: 'Understand part of the code without reading it all, and go straight to the right function.' },
+  { title: 'Product owners', text: 'Write user stories that match what the product really does today.' },
+  { title: 'Legal and business teams', text: 'Find an article by its number, or an idea by its meaning, with the exact quote.' },
+  { title: 'AI assistants', text: 'Claude and Codex connect to your library and go straight to the right source.' },
 ]
 
 // The graph library is large: it is only downloaded when the wiki section is reached, never for the sign-in form.
@@ -193,7 +193,7 @@ function SampleWikiGraph() {
   const canDraw = typeof ResizeObserver !== 'undefined' && typeof IntersectionObserver !== 'undefined'
   return <div ref={ref} className="grid gap-5 lg:grid-cols-[3fr_1fr]">
     <div>
-      {!canDraw && <img src="/images/preview-wiki.png" alt="Graph of an LLM wiki: documentation pages in warm colours linked to code modules in teal" className="w-full rounded-panel border border-line bg-surface object-contain p-4" loading="lazy" />}
+      {!canDraw && <img src="/images/preview-wiki.png" alt="Graph of an automatic wiki: documentation pages in warm colours linked to code modules in teal" className="w-full rounded-panel border border-line bg-surface object-contain p-4" loading="lazy" />}
       {canDraw && inView && <Suspense fallback={<p role="status" className="flex h-[28rem] items-center justify-center rounded-panel border border-line bg-surface text-sm text-muted">Loading the example wiki…</p>}>
         <WikiGraph sample={sampleWiki} version={null} center={null} onCenterChange={() => {}} onOpenPage={setSelected} />
       </Suspense>}
@@ -223,7 +223,7 @@ export function Landing() {
     <section className="mx-auto w-full max-w-6xl px-6 pb-16 sm:px-10 lg:px-16" aria-label="AgentRAG at work">
       <Reveal>
         <figure className="hero-shot overflow-hidden rounded-panel border border-line bg-surface shadow-[0_24px_60px_-32px_rgb(37_39_36/0.35)]">
-          <img src="/images/application-preview.png" width={2555} height={1270} alt="AgentRAG explore view: search results for “construction” with exact and semantic matches beside a map of passages coloured by document" className="w-full" />
+          <img src="/images/application-preview.png" width={2555} height={1270} alt="AgentRAG explore view: search results for “construction” with word-for-word and by-meaning matches beside a map of passages coloured by document" className="w-full" />
         </figure>
       </Reveal>
       <dl className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -233,17 +233,17 @@ export function Landing() {
           <dd className="mt-1 text-xs leading-5 text-muted">{item.detail}</dd>
         </Reveal>)}
       </dl>
-      <p className="mt-4 text-xs text-muted">On our benchmark of a real code question; token counts are estimates.</p>
+      <p className="mt-4 text-xs text-muted">Measured on a real question about the code of a real product; figures are estimates.</p>
     </section>
 
     <section className="border-y border-line bg-surface" aria-labelledby="benchmark-title">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-16 sm:px-10 lg:px-16">
         <Reveal className="max-w-3xl">
           <p className="eyebrow mb-3">The benchmark</p>
-          <h2 id="benchmark-title" className="font-display text-3xl tracking-tight sm:text-4xl">Every fact of the answer, for the fewest tokens per fact.</h2>
+          <h2 id="benchmark-title" className="font-display text-3xl tracking-tight sm:text-4xl">Every fact of the answer, for the least reading.</h2>
           <p className="mt-4 text-sm leading-6 text-muted">One question on a real repository of 309 files: “How does Moubri Toolkit compute its LMNP rental simulations?” A complete answer holds 9 facts, from the depreciation split to the 18.6% social contributions.</p>
-          <p className="mt-4 text-sm leading-6 text-muted">Reading more is not answering better. Keyword search found all 9 facts after 365 noise passages; the wiki or semantic search alone read less and missed most of them. AgentRAG found all 9, each with its file and line, for about <strong className="font-semibold text-ink">1.4k tokens per fact</strong>: 35% less than keyword search.</p>
-          <p className="mt-4 text-xs leading-5 text-muted">Facts checked against the source code; token counts are estimates from the size of each tool answer.</p>
+          <p className="mt-4 text-sm leading-6 text-muted">Reading more is not answering better. Word-for-word search found all 9 facts, buried in 365 irrelevant passages; the wiki alone or search by meaning alone read less, but missed most of them. AgentRAG found all 9, each with its file and line, for about <strong className="font-semibold text-ink">1.4k tokens per fact</strong>: 35% less than word-for-word search.</p>
+          <p className="mt-4 text-xs leading-5 text-muted">Facts checked against the source code. Tokens measure how much text the AI reads; the counts are estimates.</p>
         </Reveal>
         <Reveal delay={120}><BenchmarkComparison /></Reveal>
       </div>
@@ -252,13 +252,13 @@ export function Landing() {
     <section className="mx-auto w-full max-w-6xl px-6 py-16 sm:px-10 lg:px-16" aria-labelledby="wiki-title">
       <div className="grid gap-10">
         <Reveal>
-          <p className="eyebrow mb-3">The LLM wiki</p>
-          <h2 id="wiki-title" className="font-display text-3xl tracking-tight sm:text-4xl">The wiki says where to look. The sources say what is true.</h2>
+          <p className="eyebrow mb-3">The automatic wiki</p>
+          <h2 id="wiki-title" className="font-display text-3xl tracking-tight sm:text-4xl">The wiki shows where to look. The sources prove what is true.</h2>
           <ul className="mt-5 space-y-3 text-sm leading-6">
-            <li className="flex gap-2"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-chart-terracotta" />Pages for features, business rules, concepts, code modules and APIs, written from your documents and code.</li>
-            <li className="flex gap-2"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-[2px] bg-chart-teal" />Every rule links to the code that implements it, and every claim cites a passage ready to open.</li>
-            <li className="flex gap-2"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-chart-ochre" />Key values of the code (constants, thresholds, formulas) with their line.</li>
-            <li className="flex gap-2"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-ink" />Pages are flagged stale as soon as the code they describe changes.</li>
+            <li className="flex gap-2"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-chart-terracotta" />Pages on features, business rules, key ideas, code and APIs, written for you from your documents and code.</li>
+            <li className="flex gap-2"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-[2px] bg-chart-teal" />Every rule links to the code that applies it, and every statement points to the passage it comes from.</li>
+            <li className="flex gap-2"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-chart-ochre" />Key figures of the code (thresholds, rates, formulas) with their exact line.</li>
+            <li className="flex gap-2"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-ink" />A page is flagged out of date as soon as the code it describes changes.</li>
           </ul>
         </Reveal>
         <Reveal delay={120}><SampleWikiGraph /></Reveal>
@@ -269,8 +269,8 @@ export function Landing() {
       <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:px-10 lg:px-16">
         <Reveal>
           <p className="eyebrow mb-3">Every search in its place</p>
-          <h2 id="search-title" className="font-display text-3xl tracking-tight sm:text-4xl">From compiled context down to the exact line.</h2>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">AgentRAG picks the search that fits the question and stops as soon as the sources it has read answer.</p>
+          <h2 id="search-title" className="font-display text-3xl tracking-tight sm:text-4xl">From the big picture down to the exact line.</h2>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">AgentRAG picks the right way to search for each question, and stops as soon as what it has read answers it.</p>
         </Reveal>
         <ol className="search-ladder mt-10 grid gap-4 lg:grid-cols-5">
           {ladder.map((step, index) => <li key={step.title}>
@@ -283,7 +283,7 @@ export function Landing() {
         </ol>
         <div className="mt-8 grid gap-5 sm:grid-cols-2">
           <Reveal className="overflow-hidden rounded-panel border border-line bg-canvas">
-            <img src="/images/preview-search.png" alt="Search results showing an exact phrase match and a semantic match" className="w-full object-contain p-4" loading="lazy" />
+            <img src="/images/preview-search.png" alt="Search results showing a word-for-word match and a match by meaning" className="w-full object-contain p-4" loading="lazy" />
           </Reveal>
           <Reveal delay={120} className="overflow-hidden rounded-panel border border-line bg-surface">
             <img src="/images/preview-map.png" alt="Map of document passages, coloured by document" className="max-h-64 w-full object-contain p-4" loading="lazy" />
@@ -294,8 +294,8 @@ export function Landing() {
 
     <section className="mx-auto w-full max-w-6xl px-6 py-16 sm:px-10 lg:px-16" aria-labelledby="indexing-title">
       <Reveal>
-        <p className="eyebrow mb-3">Document indexing</p>
-        <h2 id="indexing-title" className="font-display text-3xl tracking-tight sm:text-4xl">From a file to a searchable source, in four steps.</h2>
+        <p className="eyebrow mb-3">Adding documents</p>
+        <h2 id="indexing-title" className="font-display text-3xl tracking-tight sm:text-4xl">From a file to an answer you can trust, in four steps.</h2>
       </Reveal>
       <ol className="indexing-steps mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {indexing.map((step, index) => <li key={step.title}>
@@ -311,8 +311,8 @@ export function Landing() {
         <img src="/images/preview-indexing.png" alt="Document indexing progress with passages prepared and time remaining" className="w-full object-contain" loading="lazy" />
         <div>
           <h3 className="text-lg font-semibold">Follow every document as it is prepared</h3>
-          <p className="mt-2 text-sm leading-6 text-muted">See passages prepared, the pace and the time left. When the embedding service asks to slow down, completed passages are kept and the wait is shown.</p>
-          <p className="mt-3 flex items-center gap-2 text-sm"><GitBranchIcon size={18} className="text-accent" aria-hidden />Repositories re-sync incrementally: only changed files are fetched again.</p>
+          <p className="mt-2 text-sm leading-6 text-muted">See how many passages are ready, the pace and the time left. If the indexing service asks to slow down, finished work is kept and the wait is shown.</p>
+          <p className="mt-3 flex items-center gap-2 text-sm"><GitBranchIcon size={18} className="text-accent" aria-hidden />Repositories stay up to date: only the files that changed are fetched again.</p>
         </div>
       </Reveal>
     </section>
@@ -334,7 +334,7 @@ export function Landing() {
             <PlugsConnectedIcon size={28} className="shrink-0 text-accent" aria-hidden />
             <div>
               <h3 className="text-lg font-semibold">Connect your AI assistant</h3>
-              <p className="mt-1 text-sm leading-6 text-muted">Claude and Codex sign in with OAuth and search your library through MCP, with read-only access to what you can read.</p>
+              <p className="mt-1 text-sm leading-6 text-muted">Claude and Codex sign in to your account and search your library. They only read, and only what you can read.</p>
             </div>
           </div>
           <a href={publicPageUrl('/connect')} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control bg-accent px-5 text-sm font-medium text-white hover:bg-accent/90">Get started<span className="sr-only"> (opens in a new tab)</span><ArrowRightIcon size={18} aria-hidden /></a>
