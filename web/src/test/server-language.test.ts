@@ -34,7 +34,7 @@ describe('server language', () => {
     window.addEventListener('agentrag:access-changed', changed)
     const detail = 'Vos sources ou vos accès ont changé. Commencez une nouvelle conversation.'
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 409, detail, code: 'sources_changed' }, { status: 409 })))
-    await expect(chat('Question', vi.fn(), undefined, [{ role: 'user', content: 'Avant' }])).rejects.toThrow(detail)
+    await expect(chat('Question', vi.fn(), { history: [{ role: 'user', content: 'Avant' }] })).rejects.toThrow(detail)
     expect(changed).toHaveBeenCalledOnce()
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 409, detail: 'Confirmez le changement.' }, { status: 409 })))

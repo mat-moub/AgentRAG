@@ -34,7 +34,7 @@ describe('Chat response stream', () => {
     const fetch = vi.fn().mockResolvedValue(new Response('{"type":"completed"}\n', { headers }))
     vi.stubGlobal('fetch', fetch)
     const history = [{ role: 'user' as const, content: "Je m'appelle Mathieu." }, { role: 'assistant' as const, content: 'Enchanté, Mathieu !' }]
-    await chat("Comment je m'appelle ?", vi.fn(), undefined, history)
+    await chat("Comment je m'appelle ?", vi.fn(), { history })
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ message: "Comment je m'appelle ?", history })
   })
 
@@ -42,7 +42,7 @@ describe('Chat response stream', () => {
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Message is required.' }), { status: 400 }))
     vi.stubGlobal('fetch', fetch)
     const cancellation = new AbortController()
-    await expect(chat('', vi.fn(), cancellation.signal)).rejects.toThrow('Message is required.')
+    await expect(chat('', vi.fn(), { signal: cancellation.signal })).rejects.toThrow('Message is required.')
     expect(fetch.mock.calls[0][1].signal).toBe(cancellation.signal)
   })
 })

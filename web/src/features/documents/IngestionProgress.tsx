@@ -5,9 +5,10 @@ import { formatNumber, useI18n } from '../../i18n'
 import { estimateIngestion, formatDuration } from './ingestionTiming'
 import type { IngestionTiming } from './ingestionTiming'
 
-export function IngestionProgress({ title, progress, timing, now, startedAt, advance }: {
+/** Progress of a document being indexed. `note` (default true) adds the advice to keep the window open. */
+export function IngestionProgress({ title, progress, timing, now, startedAt, advance, note = true }: {
   title: string; progress: Progress | null; timing: IngestionTiming; now: number; startedAt: number
-  advance: { count: number; added: number }
+  advance: { count: number; added: number }; note?: boolean
 }) {
   const { t } = useI18n()
   const completed = progress?.completedChunks ?? 0
@@ -46,6 +47,6 @@ export function IngestionProgress({ title, progress, timing, now, startedAt, adv
       <li aria-hidden="true" className="text-muted"><ArrowRightIcon size={16} /></li>
       <li aria-current={saving ? 'step' : undefined} className={`flex items-center gap-1.5 ${saving ? 'font-semibold' : 'text-muted'}`}><FileTextIcon size={19} aria-hidden />{t.ingestion.saved}</li>
     </ol>
-    <p className="text-center text-xs leading-5 text-muted">{limited ? t.ingestion.keptWhileWaiting : t.ingestion.keepOpen}</p>
+    {note && <p className="text-center text-xs leading-5 text-muted">{limited ? t.ingestion.keptWhileWaiting : t.ingestion.keepOpen}</p>}
   </section>
 }

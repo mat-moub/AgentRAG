@@ -19,7 +19,8 @@ export async function loadSession(): Promise<Session> {
   return session
 }
 
-export interface Passage { id: number; documentId: number; title: string; index: number; content: string; x: number; y: number; score: number | null; exact: boolean }
+/** `firstLine`: one-based line where the passage starts, for files split on line ends; absent otherwise. */
+export interface Passage { id: number; documentId: number; title: string; index: number; content: string; x: number; y: number; score: number | null; exact: boolean; firstLine?: number | null }
 export const explorePassages = (query: string, documentId?: number, signal?: AbortSignal, folderId?: number) =>
   request<{ total: number; passages: Passage[] }>('/api/explore', { method: 'POST', body: JSON.stringify({ query, documentId, folderId }), signal })
 
@@ -250,13 +251,35 @@ export const deleteDoc = (id: number) => request<void>(`/api/documents/${id}`, {
 type ChatEvent =
   | { type: 'delta'; text: string }
   | { type: 'error'; error: string; accessChanged?: boolean }
+  | { type: 'sources'; sources: CitedPassage[]; citations: CitationMark[] }
   | { type: 'started' | 'heartbeat' | 'completed' }
 
 export interface ChatMessage { role: 'user' | 'assistant'; content: string }
 
-export async function chat(message: string, onDelta: (text: string) => void, signal?: AbortSignal, history: ChatMessage[] = [], folderId?: number, libraryRevision?: string): Promise<void> {
+/**
+ * A passage an answer cites, numbered in order of first citation. Code files carry their line range, and files of a
+ * repository their repository and path.
+ */
+export interface CitedPassage {
+  number: number; documentId: number; documentTitle: string; passageNumber: number; content: string
+  firstLine?: number | null; lastLine?: number | null; repository?: string | null; path?: string | null
+}
+/** A citation as the answer writes it ("[Guide · passage 3]") and the numbers of the passages it names. */
+export interface CitationMark { text: string; sources: number[] }
+export interface CitedSources { passages: CitedPassage[]; citations: CitationMark[] }
+
+export interface ChatOptions {
+  signal?: AbortSignal; history?: ChatMessage[]; folderId?: number; libraryRevision?: string
+  /** Receives the passages the answer cites, once its text is complete. */
+  onSources?: (sources: CitedSources) => void
+}
+
+/** Streams an answer: its text as it is written, then the passages it cites once it is complete. */
+export async function chat(message: string, onDelta: (text: string) => void,
+  { signal, history = [], folderId, libraryRevision, onSources }: ChatOptions = {}): Promise<void> {
   for await (const event of streamEvents<ChatEvent>('/api/chat/stream', { message, history, folderId, libraryRevision }, signal)) {
     if (event.type === 'delta') onDelta(event.text)
+    if (event.type === 'sources') onSources?.({ passages: event.sources, citations: event.citations })
     if (event.type === 'error') {
       if (event.accessChanged) window.dispatchEvent(new Event('agentrag:access-changed'))
       throw new Error(event.error)

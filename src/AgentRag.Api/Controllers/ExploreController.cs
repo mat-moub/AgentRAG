@@ -30,7 +30,7 @@ public class ExploreController(AppDbContext db, EmbeddingService embeddings) : C
         var total = await chunks.CountAsync(ct);
         var sampleIds = PassageSampling.SelectAccessibleIds(db, request.DocumentId is { } selected ? [selected] : documentIds);
         var rows = await chunks.Where(c => sampleIds.Contains(c.Id)).OrderBy(c => c.Id)
-            .Select(c => new { c.Id, c.DocumentId, Title = c.Document!.Title, c.Index, c.Content, c.Embedding }).ToListAsync(ct);
+            .Select(c => new { c.Id, c.DocumentId, Title = c.Document!.Title, c.Index, c.Content, c.StartLine, c.Embedding }).ToListAsync(ct);
         float[]? search = query.Length > 0 && rows.Count > 0
             ? (await embeddings.GenerateAsync([query], ct: ct))[0].Vector.ToArray()
             : null;
@@ -45,6 +45,8 @@ public class ExploreController(AppDbContext db, EmbeddingService embeddings) : C
         return Ok(new { total, passages = rows.Select((r, i) => new
         {
             r.Id, r.DocumentId, r.Title, r.Index, r.Content,
+            // Files split on line ends (an indexed README, say) are shown with their line numbers.
+            FirstLine = r.StartLine,
             X = points[i][0], Y = points[i][1],
             Score = search == null ? (double?)null : RagService.Cosine(vectors[i], search),
             Exact = query.Length > 0 && r.Content.Contains(query, StringComparison.OrdinalIgnoreCase)

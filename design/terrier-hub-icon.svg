@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">Terrier Hub</title>
+  <!-- Vector redrawing of design/terrier-hub-icon.png in the design system colours: primary tile, ivory canvas,
+       graphite ink, secondary brown for the tan mask and tertiary ochre for the collar tag. -->
+
+  <!-- Tile, with transparent corners. -->
+  <rect x="62" y="62" width="900" height="900" rx="150" fill="#b84b16" />
+
+  <!-- Folded V ears, behind the head: tan flap with a graphite inside. -->
+  <g fill="#895344">
+    <path d="M230 225 L375 180 Q400 175 415 195 L460 280 L335 345 L300 375 Q285 382 278 365 L215 255 Q210 235 230 225 Z" />
+    <path d="M794 225 L649 180 Q624 175 609 195 L564 280 L689 345 L724 375 Q739 382 746 365 L809 255 Q814 235 794 225 Z" />
+  </g>
+  <g fill="#252724">
+    <path d="M382 205 L420 285 L322 343 Z" />
+    <path d="M642 205 L604 285 L702 343 Z" />
+  </g>
+
+  <!-- Collar, partly hidden by the beard. -->
+  <path d="M392 782 Q512 826 632 782 L637 814 Q512 858 387 814 Z" fill="#252724" />
+
+  <!-- Ivory head with a shaggy cheek fur and beard. -->
+  <path fill="#f8f7f4" d="M330 300 Q330 265 380 265 L644 265 Q694 265 694 300 L700 430
+    L740 465 L705 480 L745 510 L712 530 L735 560 L705 575 L722 610 L698 625 L712 660 L688 672 L698 705 L670 712
+    L680 745 L650 748 L655 778 L625 770 L615 795 L590 775 L570 800 L548 780 L512 805 L476 780 L454 800 L434 775
+    L409 795 L399 770 L369 778 L374 748 L344 745 L354 712 L326 705 L336 672 L312 660 L326 625 L302 610 L319 575
+    L289 560 L312 530 L279 510 L319 480 L284 465 L324 430 Z" />
+
+  <!-- Tan mask around the eyes, leaving the white blaze down the forehead; a thin stroke hides the ivory seam. -->
+  <g fill="#895344" stroke="#895344" stroke-width="4" stroke-linejoin="round">
+    <path d="M330 300 Q330 265 380 265 L470 265 L488 330 L495 420 L470 470 L440 515 L402 560 L378 572 L368 540 L345 522 L326 490 L330 430 Z" />
+    <path d="M694 300 Q694 265 644 265 L554 265 L536 330 L529 420 L554 470 L584 515 L622 560 L646 572 L656 540 L679 522 L698 490 L694 430 Z" />
+  </g>
+
+  <!-- Bushy ivory eyebrows. -->
+  <g fill="#f8f7f4">
+    <path d="M338 398 L358 362 L378 374 L394 340 L414 362 L440 334 L455 360 L482 344 L472 376 L492 386 L456 396 L430 386 L400 406 L370 396 Z" />
+    <path d="M686 398 L666 362 L646 374 L630 340 L610 362 L584 334 L569 360 L542 344 L552 376 L532 386 L568 396 L594 386 L624 406 L654 396 Z" />
+  </g>
+
+  <!-- Eyes, nose and smile. -->
+  <g fill="#252724">
+    <circle cx="412" cy="445" r="28" />
+    <circle cx="612" cy="445" r="28" />
+    <path d="M462 610 Q512 590 562 610 Q560 645 512 660 Q464 645 462 610 Z" />
+  </g>
+  <g fill="#f8f7f4">
+    <circle cx="422" cy="435" r="8" />
+    <circle cx="622" cy="435" r="8" />
+  </g>
+  <path d="M512 660 V672 M458 680 Q485 696 512 672 Q539 696 566 680" fill="none" stroke="#252724" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Collar tag in ochre. -->
+  <path d="M512 840 V858" stroke="#a06a18" stroke-width="10" stroke-linecap="round" />
+  <circle cx="512" cy="880" r="28" fill="#a06a18" />
+</svg>

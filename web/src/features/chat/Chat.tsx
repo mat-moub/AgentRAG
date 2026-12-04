@@ -7,14 +7,23 @@ import { Brand } from '../../components/Brand'
 import { Button, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
+import { AnswerSources, CitationChip } from './AnswerSources'
+import { linkCitations, sourceNumber } from './citations'
 
 // Answers open links in a new tab and show images as their alt text: model output never loads remote content.
-const answerComponents: Components = {
-  a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
-  img: ({ alt }) => <span>{alt}</span>,
+// A citation of one of the answer's sources becomes a chip that brings its passage into view.
+function answerComponents(answerId: number, sources: api.CitedSources | undefined): Components {
+  return {
+    a: ({ children, href }) => {
+      const cited = sourceNumber(href)
+      if (cited) return <CitationChip answerId={answerId} passage={sources?.passages.find(p => p.number === Number(cited))} />
+      return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+    },
+    img: ({ alt }) => <span>{alt}</span>,
+  }
 }
 
-interface Message { id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; incomplete?: boolean }
+interface Message { id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; incomplete?: boolean; sources?: api.CitedSources }
 
 export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRevision, scopeLabel }: { documentCount: number; documentsReady: boolean; onAdd: () => void; folderId?: number; libraryRevision?: string; scopeLabel?: string }) {
   const { t } = useI18n()
@@ -64,7 +73,12 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
       await api.chat(question, delta => {
         if (!controller.signal.aborted)
           setMessages(current => current.map(message => message.id === replyId ? { ...message, text: message.text + delta } : message))
-      }, controller.signal, history, folderId, libraryRevision)
+      }, {
+        signal: controller.signal, history, folderId, libraryRevision, onSources: sources => {
+          if (!controller.signal.aborted)
+            setMessages(current => current.map(message => message.id === replyId ? { ...message, sources } : message))
+        },
+      })
       if (!controller.signal.aborted)
         setMessages(current => current.map(message => message.id === replyId ? { ...message, streaming: false } : message))
     } catch (e) {
@@ -90,7 +104,7 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
         </div> : <div className="space-y-9 py-7 sm:space-y-10 sm:py-10" role="log" aria-label={t.chat.messages} aria-live="polite" aria-relevant="additions text">
           {messages.filter(message => message.role === 'user' || message.text).map(message => <article key={message.id} aria-busy={message.streaming || undefined} aria-label={message.role === 'user' ? t.chat.yourQuestion : t.chat.answer} className="animate-enter">
             {message.role === 'user' ? <div className="ml-auto flex max-w-[95%] items-start gap-3 rounded-control bg-subtle px-4 py-3 sm:max-w-[90%]"><UserIcon size={20} className="mt-0.5 shrink-0 text-muted" aria-hidden /><p className="min-w-0 text-[15px] leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]">{message.text}</p></div>
-              : <div><div className="mb-4 flex items-center gap-3"><Brand compact /><span className="text-sm font-semibold">AgentRAG</span></div><div className="answer"><Markdown skipHtml components={answerComponents}>{message.text}</Markdown></div>{message.incomplete && <p className="mt-3 text-xs text-muted">{t.chat.incomplete}</p>}</div>}
+              : <div><div className="mb-4 flex items-center gap-3"><Brand compact /><span className="text-sm font-semibold">AgentRAG</span></div><div className="answer"><Markdown skipHtml components={answerComponents(message.id, message.sources)}>{linkCitations(message.text, message.sources)}</Markdown></div>{message.incomplete && <p className="mt-3 text-xs text-muted">{t.chat.incomplete}</p>}{message.sources && <AnswerSources answerId={message.id} sources={message.sources} />}</div>}
           </article>)}
         </div>}
         {busy && <p role="status" className="mb-6 flex items-center gap-2 text-sm text-muted"><CircleNotchIcon size={18} className="motion-safe:animate-spin" aria-hidden />{writing ? t.chat.writing : t.chat.searching}</p>}

@@ -26,6 +26,23 @@ describe('Knowledge exploration', () => {
     expect(mapToggle).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it('shows the selected passage as a card in its document colour, and a file split on lines with its numbered lines', async () => {
+    const readme = { id: 3, documentId: 2, title: 'docs/README.md', index: 4, content: '# Setup\nRun the API first.\n', x: 0, y: 0, score: null, exact: false, firstLine: 12 }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ total: 3, passages: [...passages.map(p => ({ ...p, score: null, exact: false })), readme] }))))
+    render(<Explore documents={[]} />)
+    const excerpt = await screen.findByRole('region', { name: 'Selected excerpt content' })
+    expect(within(excerpt).getByText('Guide')).toBeInTheDocument()
+    const card = within(excerpt).getByText('Passage 1').parentElement!
+    expect(card).toHaveTextContent('Customer onboarding starts here.')
+    // The card's rule takes the document's colour on the map, as its points.
+    const point = within(screen.getByRole('group', { name: /passage map/i })).getByRole('button', { name: /Guide, passage 1/ })
+    expect(card.style.borderLeftColor).toBe((point.querySelector('span span') as HTMLElement).style.backgroundColor)
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'Passage results' })).getByRole('button', { name: /docs\/README\.md/ }))
+    expect(within(excerpt).getByText('Lines 12–13')).toBeInTheDocument()
+    expect(within(excerpt).getByText('Run the API first.')).toHaveTextContent(/^13Run the API first\.$/)
+  })
+
   it('places the map before the results in the reading order', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ total: 2, passages }))))
     render(<Explore documents={[]} />)
@@ -57,8 +74,20 @@ describe('Knowledge exploration', () => {
     const ninthDot = within(map).getByRole('button', { name: /Document 9, passage 1/ }).querySelector('span span') as HTMLElement
     expect(firstDot.style.backgroundColor).toBe(ninthDot.style.backgroundColor)
     expect(firstDot.style.opacity).toBe('1')
-    expect(screen.getByText('Colors repeat for some documents.')).toBeVisible()
-    expect(screen.getByLabelText('Map legend')).toHaveTextContent('Document 9')
+    // The compact map keeps its legend hidden, shown while its Legend button is hovered or focused (CSS) and kept open
+    // once clicked, until Escape.
+    const legendButton = screen.getByRole('button', { name: 'Legend (9)' })
+    const legend = screen.getByRole('region', { name: 'Map legend' })
+    expect(legend).toHaveClass('hidden', 'group-hover/legend:block', 'group-focus-within/legend:block')
+    fireEvent.click(legendButton)
+    expect(legendButton).toHaveAttribute('aria-expanded', 'true')
+    expect(legend).not.toHaveClass('hidden')
+    expect(legend).toHaveTextContent('Document 9')
+    expect(within(legend).getByText('Colors repeat for some documents.')).toBeInTheDocument()
+    expect(within(legend).getByText(/2D PCA projection/)).toBeInTheDocument()
+    fireEvent.keyDown(legendButton, { key: 'Escape' })
+    expect(legendButton).toHaveAttribute('aria-expanded', 'false')
+    expect(legend).toHaveClass('hidden')
 
     fireEvent.change(screen.getByLabelText('Search passages'), { target: { value: 'question' } })
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
@@ -76,7 +105,10 @@ describe('Knowledge exploration', () => {
     expect(firstMatch).toHaveFocus()
     fireEvent.click(firstMatch)
     expect(firstMatch).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('Document 1 · Passage 1 · Similarity -0.40')).toBeVisible()
+    // The excerpt shows its document above a passage card labelled with the passage and its similarity.
+    const excerpt = screen.getByRole('region', { name: 'Selected excerpt content' })
+    expect(within(excerpt).getByText('Document 1')).toBeVisible()
+    expect(within(excerpt).getByText('Passage 1 · Similarity -0.40')).toBeVisible()
   })
 
   it('ignores an earlier response after changing the document filter', async () => {
@@ -126,7 +158,7 @@ describe('Knowledge exploration', () => {
     expect(screen.getAllByText('Exact phrase').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Semantic similarity').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', {name: 'Guide, passage 2, Similarity 0.84'}))
-    expect(screen.getByText('Guide · Passage 2 · Similarity 0.84')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Selected excerpt content' })).getByText('Passage 2 · Similarity 0.84')).toBeInTheDocument()
     expect(JSON.parse(fetch.mock.calls[1][1].body).query).toBe('customer onboarding')
     await waitFor(() => expect(screen.getByText('Selected excerpt')).toBeVisible())
   })

@@ -201,6 +201,49 @@ public class RepositorySyncTests
     }
 
     [Fact]
+    public async Task CitedSources_ShowTheCitedCodeWithItsLinesAndRepository_OnlyToItsReaders()
+    {
+        using var test = new Fixture();
+        test.GitHub.Files["src/App.cs"] = Code;
+        await test.Sync.SyncAsync("alice", test.RepositoryId);
+        var rag = new RagService(test.Db, null!);
+        var match = Assert.Single((await rag.GrepAsync("alice", "needle")).Matches);
+        var ledger = new SourceLedger();
+        ledger.Record(match.DocumentId, match.DocumentTitle);
+        var answer = $"The value is computed [src/App.cs · passage {match.PassageNumber}], not stored [Unknown guide · passage 1].";
+
+        var cited = await rag.CitedSourcesAsync("alice", answer, ledger);
+
+        var passage = Assert.Single(cited!.Passages);
+        var chunk = await test.Db.Chunks.SingleAsync(c => c.DocumentId == match.DocumentId && c.Index == match.PassageNumber - 1);
+        Assert.Equal((1, match.DocumentId, match.PassageNumber, chunk.Content), (passage.Number, passage.DocumentId, passage.PassageNumber, passage.Content));
+        Assert.Equal(("shop", "src/App.cs"), (passage.Repository, passage.Path));
+        Assert.True(passage.FirstLine <= 77 && passage.LastLine >= 77);
+        Assert.Equal(chunk.StartLine + chunk.Content.TrimEnd('\n').Count(c => c == '\n'), passage.LastLine);
+        // Only the citation that names a returned document is kept, linked to its source number.
+        var mark = Assert.Single(cited.Citations);
+        Assert.Equal($"[src/App.cs · passage {match.PassageNumber}]", mark.Text);
+        Assert.Equal([1], mark.Sources);
+        // A user who cannot read the repository's folder gets nothing, even with the same answer and ledger.
+        Assert.Null(await rag.CitedSourcesAsync("bob", answer, ledger));
+        // Nor does a chat scoped to another of alice's folders.
+        var other = new KnowledgeFolder { Name = "Other", OwnerId = "alice" };
+        test.Db.Folders.Add(other);
+        await test.Db.SaveChangesAsync();
+        Assert.Null(await rag.CitedSourcesAsync("alice", answer, ledger, folderId: other.Id));
+        // A title the tools did not return (a wiki lead, an earlier answer's citation) names the one readable file with that
+        // title or path, still only for its readers.
+        var unrecorded = $"Still computed [SRC/App.cs · passage {match.PassageNumber}].";
+        Assert.Equal(match.DocumentId, Assert.Single((await rag.CitedSourcesAsync("alice", unrecorded, new SourceLedger()))!.Passages).DocumentId);
+        Assert.Null(await rag.CitedSourcesAsync("bob", unrecorded, new SourceLedger()));
+        Assert.Null(await rag.CitedSourcesAsync("alice", "No citation here.", ledger));
+        // Once another readable document bears that title, the title alone no longer says which one is cited.
+        test.Db.Documents.Add(new KnowledgeDocument { OwnerId = "alice", Title = "src/App.cs" });
+        await test.Db.SaveChangesAsync();
+        Assert.Null(await rag.CitedSourcesAsync("alice", unrecorded, new SourceLedger()));
+    }
+
+    [Fact]
     public async Task CodeFile_IsFoundByPathEnd_OutlinedAndReadFromALine()
     {
         using var test = new Fixture();

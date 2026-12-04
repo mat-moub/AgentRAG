@@ -1,6 +1,7 @@
 using System.ClientModel;
 using System.Diagnostics;
 using System.Security.Claims;
+using System.Text;
 using AgentRag.Api.Data;
 using AgentRag.Api.Localization;
 using AgentRag.Api.Services;
@@ -13,7 +14,10 @@ namespace AgentRag.Api.Controllers;
 public record ChatHistoryMessage(string Role, string Content);
 public record ChatRequest(string Message, IReadOnlyList<ChatHistoryMessage>? History = null, int? FolderId = null, string? LibraryRevision = null);
 public record ChatResponse(string Answer);
-public record ChatEvent(string Type, string? Text = null, string? Error = null, bool AccessChanged = false);
+/// <param name="Sources">With the type "sources": the passages the answer cites, sent once the answer is written.</param>
+/// <param name="Citations">With the type "sources": each citation as written in the answer and the sources it names.</param>
+public record ChatEvent(string Type, string? Text = null, string? Error = null, bool AccessChanged = false,
+    IReadOnlyList<CitedPassage>? Sources = null, IReadOnlyList<CitationMark>? Citations = null);
 
 [ApiController, Authorize, Route("api/chat")]
 public class ChatController(RagService rag, RagAgentFactory factory, ILogger<ChatController> logger, AppDbContext? db = null, WikiService? wikis = null) : ControllerBase
@@ -45,24 +49,29 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
         await JsonEventStream.WriteAsync<ChatEvent>(HttpContext, async (send, token) =>
         {
             var watch = Stopwatch.StartNew();
-            var characters = 0;
+            var answer = new StringBuilder();
             logger.LogInformation("Starting RAG response stream");
             try
             {
                 await send(new("started"));
-                var agent = factory.Create(rag, userId, token, req.FolderId, wikis, db);
+                var ledger = new SourceLedger();
+                var agent = factory.Create(rag, userId, token, req.FolderId, wikis, db, ledger);
                 await foreach (var update in agent.RunStreamingAsync(ToMessages(req), cancellationToken: token))
                 {
                     // Tool results and reasoning are not part of the answer displayed to the user.
                     if (update.Role is { } role && role != ChatRole.Assistant) continue;
                     if (string.IsNullOrEmpty(update.Text)) continue;
-                    if (characters == 0) logger.LogInformation("First RAG text received after {ElapsedMs} ms", watch.ElapsedMilliseconds);
-                    characters += update.Text.Length;
+                    if (answer.Length == 0) logger.LogInformation("First RAG text received after {ElapsedMs} ms", watch.ElapsedMilliseconds);
+                    answer.Append(update.Text);
                     await send(new("delta", Text: update.Text));
                 }
-                if (characters == 0) throw new InvalidOperationException("The agent returned no answer text.");
+                if (answer.Length == 0) throw new InvalidOperationException("The agent returned no answer text.");
+                // An answer without a citation has no passage to show.
+                var text = answer.ToString();
+                if (Citations.Parse(text).Count > 0 && await rag.CitedSourcesAsync(userId, text, ledger, token, req.FolderId) is { } cited)
+                    await send(new("sources", Sources: cited.Passages, Citations: cited.Citations));
                 await send(new("completed"));
-                logger.LogInformation("RAG response streamed: {CharacterCount} characters in {ElapsedMs} ms", characters, watch.ElapsedMilliseconds);
+                logger.LogInformation("RAG response streamed: {CharacterCount} characters in {ElapsedMs} ms", answer.Length, watch.ElapsedMilliseconds);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
