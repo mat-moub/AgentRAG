@@ -61,4 +61,4 @@ bin/
 obj/
 
 docs/
-appsettings.Development.json
+src/AgentRag.Api/appsettings.Development.json
