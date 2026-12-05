@@ -5,6 +5,7 @@ const p = (n: number, one: string, other: string) => n === 1 ? one : other
 
 export const en = {
   common: {
+    legend: 'Legend',
     cancel: 'Cancel',
     lines: (from: number, to: number) => `Lines ${from}–${to}`,
     close: 'Close',
@@ -134,10 +135,6 @@ export const en = {
       { title: 'Read before quoting', text: 'The few passages around the answer are read before anything is quoted.' },
     ],
     sample: {
-      title: 'Try it on sample documents',
-      queries: 'Suggested searches',
-      all: 'All passages',
-      note: 'Sample data: 72 passages of three made-up documents, drawn as in Explore. Pick a search to see the scores, the badges and the map change.',
       documents: ['Employee handbook', 'Data protection policy', 'API guide'],
       passages: [
         [
@@ -290,6 +287,23 @@ export const en = {
     disclaimer: 'Answers come from your documents. Always check the sources.',
     sourcesTitle: 'Sources of this answer',
     citation: (number: number, title: string, passage: number) => `Source ${number}: ${title}, passage ${passage}. Show the passage`,
+    sourceToggle: (number: number, label: string) => `Source ${number}: ${label}`,
+    steps: {
+      title: 'Research steps',
+      count: (n: number) => `${n} step${n === 1 ? '' : 's'}`,
+      grep: 'Exact search',
+      search: 'Search',
+      exhaustive: 'Thorough search',
+      read: 'Read',
+      wikiSearch: 'Wiki search',
+      wikiPage: 'Wiki page',
+      passages: (from: number, to: number) => from === to ? `passage ${from}` : `passages ${from}–${to}`,
+      found: (n: number) => `${n} passage${n === 1 ? '' : 's'}`,
+      pagesFound: (n: number) => `${n} page${n === 1 ? '' : 's'}`,
+      running: 'In progress',
+      done: 'Done',
+      failed: 'Failed',
+    },
   },
   explore: {
     title: 'Explore your knowledge',
@@ -593,6 +607,7 @@ export const en = {
     withoutImplementation: (pages: string) => `Without implementation: ${pages}.`,
     orphanPages: (pages: string) => `Pages nothing links to: ${pages}.`,
     modelUsage: (input: string, output: string) => `Model usage: ${input} input and ${output} output tokens.`,
+    runDetails: 'Run details',
     alreadyExists: 'This folder already has a wiki.',
     alreadyRefreshing: 'The wiki is already refreshing.',
     loading: 'Loading the wiki…',
@@ -608,7 +623,7 @@ export const en = {
     reconnect: 'Reconnect to the run',
     cancelRun: 'Cancel run',
     sections: 'Wiki sections',
-    overview: 'Overview',
+    map: 'Map',
     page: 'Page',
     rebuildTitle: 'Rebuild the whole wiki?',
     rebuildText: 'Every page is written again from all of the sources. This takes longer than a refresh and uses many more model tokens. The current pages stay readable meanwhile.',

@@ -1,19 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   ArrowRightIcon, BookOpenTextIcon, BriefcaseIcon, CodeIcon, FileMagnifyingGlassIcon, MagnifyingGlassIcon, PlugsConnectedIcon,
   QuotesIcon, RobotIcon, ScalesIcon,
 } from '@phosphor-icons/react'
 import { publicPageUrl } from '../../api'
-import type { Passage } from '../../api'
-import { formatNumber, useI18n } from '../../i18n'
-import { PassageExcerpt, PassageMap, PassageResultList } from '../workspace/Explore'
-import { documentColors } from '../workspace/passageMap'
+import { useI18n } from '../../i18n'
 import { FeatureComparison } from './FeatureComparison'
 import { HeroStory } from './HeroStory'
 import { HowItWorks } from './HowItWorks'
 import { reducedMotion, useInView } from './motion'
-import { samplePassages } from './samplePassages'
 
 /** Fades and lifts its content in when it scrolls into view; `delay` staggers siblings. */
 function Reveal({ children, delay = 0, className = '' }: { children: ReactNode; delay?: number; className?: string }) {
@@ -53,62 +49,6 @@ const highlights = [
 // Icons of the search ladder and of the audiences, in the order of their texts in the dictionaries.
 const audienceIcons = [CodeIcon, BriefcaseIcon, ScalesIcon, RobotIcon]
 const ladderIcons = [BookOpenTextIcon, FileMagnifyingGlassIcon, MagnifyingGlassIcon, QuotesIcon, ArrowRightIcon]
-
-/**
- * The Explore results and passage map, on sample documents: a suggested search recomputes the scores, so the badges,
- * the opacity of the points and the exact-phrase rings change as they do in the application.
- */
-function SampleExplore() {
-  const { t } = useI18n()
-  const sample = t.landing.sample
-  // The search is kept as an index, so switching the language keeps the same search in the new language.
-  const [searchIndex, setSearchIndex] = useState(-1)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const query = sample.suggestions[searchIndex] ?? ''
-  const passages = useMemo(() => samplePassages(sample, query), [sample, query])
-  const sorted = passages.toSorted((a, b) => (b.score ?? 0) - (a.score ?? 0))
-  // Overlapping passages repeat a text: the list keeps the best of each, the map shows them all.
-  const results = sorted.filter((passage, index) => sorted.findIndex(other => other.content === passage.content) === index).slice(0, 6)
-  const selected = passages.find(passage => passage.id === selectedId) ?? results[0]
-  const colorOf = (documentId: number) => documentColors[(documentId - 1) % documentColors.length]
-  const score = (passage: Passage) => !query || passage.score == null
-    ? t.explore.passage(passage.index + 1)
-    : t.explore.similarity(formatNumber(passage.score, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
-  const search = (index: number) => { setSearchIndex(index); setSelectedId(null) }
-  const chip = (pressed: boolean) => `inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm transition-colors ${pressed
-    ? 'border-accent bg-accent/10 font-medium text-accent' : 'border-line bg-surface hover:border-muted/60'}`
-  return <div className="grid gap-6 rounded-panel border border-line bg-canvas p-5 sm:p-7">
-    <div>
-      <h3 className="text-lg font-semibold">{sample.title}</h3>
-      <div role="group" aria-label={sample.queries} className="mt-3 flex flex-wrap gap-2">
-        <button type="button" aria-pressed={searchIndex < 0} className={chip(searchIndex < 0)} onClick={() => search(-1)}>{sample.all}</button>
-        {sample.suggestions.map((suggestion, index) => <button key={suggestion} type="button" aria-pressed={searchIndex === index} className={chip(searchIndex === index)} onClick={() => search(index)}>
-          <MagnifyingGlassIcon size={15} aria-hidden />{suggestion}
-        </button>)}
-      </div>
-    </div>
-    <div className="grid gap-8 lg:grid-cols-2">
-      <div className="min-w-0">
-        <h4 className="break-words font-display text-2xl">{query ? t.explore.resultsFor(query) : t.explore.indexedPassages}</h4>
-        <p className="mt-2 text-xs text-muted">{t.explore.count(passages.length)}{query && t.explore.matches(passages.filter(passage => passage.exact).length)}</p>
-        <PassageResultList passages={results} searched={query} selectedId={selected?.id ?? null} onSelect={setSelectedId} score={score} colorOf={colorOf} className="thin-scroll mt-4 max-h-[27rem] overflow-y-auto p-0.5" />
-      </div>
-      {/* As in Explore: the selected excerpt first, then a compact map whose legend opens from its Legend button. */}
-      <div className="flex min-w-0 flex-col">
-        {selected && <div aria-live="polite" className="flex-1">
-          <h4 className="font-display text-2xl">{t.explore.excerptTitle}</h4>
-          <div className="mt-3"><PassageExcerpt passage={selected} searched={query} color={colorOf(selected.documentId)} large
-            label={!query || selected.score == null ? t.explore.passage(selected.index + 1) : `${t.explore.passage(selected.index + 1)} · ${score(selected)}`} /></div>
-        </div>}
-        <div className={selected ? 'mt-5 border-t border-line pt-4' : ''}>
-          <h4 className="font-display text-lg">{t.explore.mapTitle}</h4>
-          <div className="mt-2"><PassageMap passages={passages} searched={query} selectedId={selected?.id ?? null} onSelect={setSelectedId} colorOf={colorOf} score={score} className="h-40" compact /></div>
-        </div>
-      </div>
-    </div>
-    <p className="text-xs leading-5 text-muted">{sample.note}</p>
-  </div>
-}
 
 /** One practical case of the example, for one audience: what they ask, and what they get back with its sources. */
 function AudienceCase({ index }: { index: number }) {
@@ -167,7 +107,6 @@ export function Landing() {
             </Reveal>
           </li> })}
         </ol>
-        <Reveal className="mt-8"><SampleExplore /></Reveal>
       </div>
     </section>
 

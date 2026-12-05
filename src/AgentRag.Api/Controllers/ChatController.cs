@@ -16,8 +16,9 @@ public record ChatRequest(string Message, IReadOnlyList<ChatHistoryMessage>? His
 public record ChatResponse(string Answer);
 /// <param name="Sources">With the type "sources": the passages the answer cites, sent once the answer is written.</param>
 /// <param name="Citations">With the type "sources": each citation as written in the answer and the sources it names.</param>
+/// <param name="Step">With the type "step": a tool call of the agent, sent when it starts and again with its outcome.</param>
 public record ChatEvent(string Type, string? Text = null, string? Error = null, bool AccessChanged = false,
-    IReadOnlyList<CitedPassage>? Sources = null, IReadOnlyList<CitationMark>? Citations = null);
+    IReadOnlyList<CitedPassage>? Sources = null, IReadOnlyList<CitationMark>? Citations = null, ChatStep? Step = null);
 
 [ApiController, Authorize, Route("api/chat")]
 public class ChatController(RagService rag, RagAgentFactory factory, ILogger<ChatController> logger, AppDbContext? db = null, WikiService? wikis = null) : ControllerBase
@@ -56,8 +57,18 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
                 await send(new("started"));
                 var ledger = new SourceLedger();
                 var agent = factory.Create(rag, userId, token, req.FolderId, wikis, db, ledger);
+                var calls = new Dictionary<string, ChatStep>();
                 await foreach (var update in agent.RunStreamingAsync(ToMessages(req), cancellationToken: token))
                 {
+                    // Tool calls and their outcomes show the user what the agent does before the answer is written.
+                    foreach (var content in update.Contents)
+                    {
+                        if (content is FunctionCallContent call && !calls.ContainsKey(call.CallId))
+                            await send(new("step", Step: calls[call.CallId] = ChatSteps.FromCall(call)));
+                        else if (content is FunctionResultContent result && calls.Remove(result.CallId, out var started))
+                            await send(new("step", Step: ChatSteps.FromResult(started, result)));
+                    }
+
                     // Tool results and reasoning are not part of the answer displayed to the user.
                     if (update.Role is { } role && role != ChatRole.Assistant) continue;
                     if (string.IsNullOrEmpty(update.Text)) continue;

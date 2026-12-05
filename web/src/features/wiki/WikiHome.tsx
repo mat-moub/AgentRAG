@@ -22,27 +22,38 @@ function useWideScreen() {
 const WikiGraph = lazy(() => import('./WikiGraph').then(module => ({ default: module.WikiGraph })))
 
 
-/** What a finished run did, as a few plain sentences. */
+/**
+ * What a finished run did: one line on how it ended and what it changed, a broken-link warning when there is one, and
+ * the rest (timings, sources, link checks, model usage) folded behind a disclosure, so the wiki itself stays in view.
+ */
 function RunSummary({ run }: { run: api.WikiRun }) {
   const { t } = useI18n()
   const stats = run.stats
   const tokens = (stats?.inputTokens ?? 0) + (stats?.outputTokens ?? 0)
   const took = run.finishedUtc ? secondsSince(run.startedUtc, Date.parse(run.finishedUtc)) : null
   const stages = wikiRunStages(run.mode).filter(stage => (stats?.stageSeconds?.[stage] ?? 0) >= 1)
+  const headline = !stats ? null : run.mode === 'lint'
+    ? t.wiki.linkStats(stats.pages ?? 0, stats.links ?? 0, stats.implementationLinks ?? 0, stats.pagesLinkedToCode ?? 0)
+    : t.wiki.pagesStats(stats.pagesCreated ?? 0, stats.pagesUpdated ?? 0, stats.pagesRemoved ?? 0, stats.pagesFailed ?? 0)
   return <div className="space-y-1 text-sm leading-6">
-    <p>{t.wiki.runEnded(wikiModeLabel(run.mode), run.status, run.finishedUtc ? formatDateTime(run.finishedUtc) : null, took !== null && took >= 1 ? formatDuration(took) : null)}</p>
+    <p>{t.wiki.runEnded(wikiModeLabel(run.mode), run.status, run.finishedUtc ? formatDateTime(run.finishedUtc) : null, took !== null && took >= 1 ? formatDuration(took) : null)}
+      {headline && <span className="text-muted"> {headline}</span>}</p>
     {run.error && <Notice>{run.error}</Notice>}
-    {stages.length > 0 && <p className="text-muted">{t.wiki.timePerStep(stages.map(stage => `${wikiStageLabel(stage)} ${formatDuration(stats!.stageSeconds![stage])}`).join(' · '))}</p>}
-    {stats && <>
-      {run.mode !== 'lint' && <p className="text-muted">{t.wiki.sourcesStats(stats.sourcesAdded ?? 0, stats.sourcesChanged ?? 0, stats.sourcesRemoved ?? 0, stats.sourcesExcluded ?? 0, stats.sourcesFailed ?? 0)}</p>}
-      {run.mode !== 'lint' && <p className="text-muted">{t.wiki.pagesStats(stats.pagesCreated ?? 0, stats.pagesUpdated ?? 0, stats.pagesRemoved ?? 0, stats.pagesFailed ?? 0)}</p>}
-      <p className="text-muted">{t.wiki.linkStats(stats.pages ?? 0, stats.links ?? 0, stats.implementationLinks ?? 0, stats.pagesLinkedToCode ?? 0)}</p>
-      {!!stats.brokenLinks && <p className="text-danger">{t.wiki.brokenLinks(stats.brokenLinks)}</p>}
-      {!!stats.unresolvedCitations && <p className="text-muted">{t.wiki.unresolvedCitations(stats.unresolvedCitations)}</p>}
-      {!!stats.withoutImplementation?.length && <p className="text-muted">{t.wiki.withoutImplementation(stats.withoutImplementation.join(', '))}</p>}
-      {!!stats.orphanPages?.length && <p className="text-muted">{t.wiki.orphanPages(stats.orphanPages.join(', '))}</p>}
-      {tokens > 0 && <p className="text-muted">{t.wiki.modelUsage(formatNumber(stats.inputTokens ?? 0), formatNumber(stats.outputTokens ?? 0))}</p>}
-    </>}
+    {!!stats?.brokenLinks && <p className="text-danger">{t.wiki.brokenLinks(stats.brokenLinks)}</p>}
+    {(stats || stages.length > 0) && <details className="text-muted">
+      <summary className="w-fit cursor-pointer rounded-control underline decoration-line underline-offset-4 hover:text-ink">{t.wiki.runDetails}</summary>
+      <div className="mt-2 max-w-3xl space-y-1 border-l-2 border-line pl-3">
+        {stages.length > 0 && <p>{t.wiki.timePerStep(stages.map(stage => `${wikiStageLabel(stage)} ${formatDuration(stats!.stageSeconds![stage])}`).join(' · '))}</p>}
+        {stats && <>
+          {run.mode !== 'lint' && <p>{t.wiki.sourcesStats(stats.sourcesAdded ?? 0, stats.sourcesChanged ?? 0, stats.sourcesRemoved ?? 0, stats.sourcesExcluded ?? 0, stats.sourcesFailed ?? 0)}</p>}
+          {run.mode !== 'lint' && <p>{t.wiki.linkStats(stats.pages ?? 0, stats.links ?? 0, stats.implementationLinks ?? 0, stats.pagesLinkedToCode ?? 0)}</p>}
+          {!!stats.unresolvedCitations && <p>{t.wiki.unresolvedCitations(stats.unresolvedCitations)}</p>}
+          {!!stats.withoutImplementation?.length && <p>{t.wiki.withoutImplementation(stats.withoutImplementation.join(', '))}</p>}
+          {!!stats.orphanPages?.length && <p>{t.wiki.orphanPages(stats.orphanPages.join(', '))}</p>}
+          {tokens > 0 && <p>{t.wiki.modelUsage(formatNumber(stats.inputTokens ?? 0), formatNumber(stats.outputTokens ?? 0))}</p>}
+        </>}
+      </div>
+    </details>}
   </div>
 }
 
@@ -56,7 +67,8 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
   const [busy, setBusy] = useState(false)
   const [rebuilding, setRebuilding] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [tab, setTab] = useState<'overview' | 'page'>('overview')
+  // Arriving on a wiki opens its overview page (slug index, written by every build); the map is one click away.
+  const [tab, setTab] = useState<'map' | 'page'>('page')
   const [slug, setSlug] = useState('index')
   const [center, setCenter] = useState<string | null>(null)
   const loaded = useRef(0)
@@ -152,19 +164,19 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
         {last && <RunSummary run={last} />}
       </header>
       <nav aria-label={t.wiki.sections} className="flex gap-1 border-b border-line pb-2">
-        <Button variant={tab === 'overview' ? 'primary' : 'ghost'} aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>{t.wiki.overview}</Button>
+        <Button variant={tab === 'map' ? 'primary' : 'ghost'} aria-pressed={tab === 'map'} onClick={() => setTab('map')}>{t.wiki.map}</Button>
         <Button variant={tab === 'page' ? 'primary' : 'ghost'} aria-pressed={tab === 'page'} onClick={() => setTab('page')}>{t.wiki.page}</Button>
       </nav>
-      {tab === 'overview' && <div className="space-y-8">
+      {tab === 'map' && <div className="space-y-8">
         <Suspense fallback={<p role="status" className="text-sm text-muted">{t.wiki.loadingGraph}</p>}>
           <WikiGraph wikiId={wiki.id} version={version} center={center} onCenterChange={setCenter} onOpenPage={open} />
         </Suspense>
         <WikiBrowser wikiId={wiki.id} version={version} onOpen={open} />
       </div>}
       {tab === 'page' && <div className="space-y-4">
-        <Button variant="ghost" onClick={() => setTab('overview')}><ArrowLeftIcon size={18} aria-hidden />{t.wiki.overview}</Button>
+        <Button variant="ghost" onClick={() => setTab('map')}><ArrowLeftIcon size={18} aria-hidden />{t.wiki.map}</Button>
         {!wide && pageGraph}
-        <WikiPage wikiId={wiki.id} slug={slug} onNavigate={open} onOpenDocument={onOpenDocument} onShowGraph={next => { setCenter(next); setTab('overview') }} sideGraph={wide ? pageGraph : undefined} />
+        <WikiPage wikiId={wiki.id} slug={slug} onNavigate={open} onOpenDocument={onOpenDocument} onShowGraph={next => { setCenter(next); setTab('map') }} sideGraph={wide ? pageGraph : undefined} />
       </div>}
     </div>
     {rebuilding && <Dialog title={t.wiki.rebuildTitle} onClose={() => setRebuilding(false)} dismissible={!busy}>

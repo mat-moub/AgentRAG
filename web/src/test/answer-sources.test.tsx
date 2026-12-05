@@ -41,7 +41,7 @@ describe('Sources of an answer', () => {
     expect(onSources).toHaveBeenCalledWith(sources)
   })
 
-  it('shows numbered chips in the answer and the cited passages below it, code with its lines', async () => {
+  it('shows numbered chips in the answer and the cited passages below it, folded to one row each', async () => {
     const user = userEvent.setup()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(stream(
       { type: 'started' }, { type: 'delta', text: answer },
@@ -53,22 +53,40 @@ describe('Sources of an answer', () => {
 
     const reply = await screen.findByLabelText('AgentRAG answer')
     expect(reply).not.toHaveTextContent('[Employee handbook.pdf · passage 3]')
-    const chips = within(reply).getAllByRole('button', { name: /^Source \d/ })
+    const chips = within(reply).getAllByRole('button', { name: /^Source \d: .*Show the passage$/ })
     expect(chips.map(chip => chip.textContent)).toEqual(['1', '1', '2'])
     expect(chips[0]).toHaveAccessibleName('Source 1: Employee handbook.pdf, passage 3. Show the passage')
 
     const cited = within(reply).getByRole('region', { name: 'Sources of this answer' })
     expect(within(cited).getByText('Employee handbook.pdf')).toBeInTheDocument()
-    expect(within(cited).getByText(handbook)).toBeInTheDocument()
-    expect(within(cited).getByText('Passage 3')).toBeInTheDocument()
-    // The code passage sits under its repository and path, with its line range and numbered lines.
     expect(within(cited).getByText('hr-portal · src/RemoteWorkPolicy.ts')).toBeInTheDocument()
-    expect(within(cited).getByText('Lines 40–42')).toBeInTheDocument()
-    expect(within(cited).getByText('export const maxRemoteDaysPerWeek = 3')).toHaveTextContent(/^40export const maxRemoteDaysPerWeek = 3$/)
+    // Each passage is one folded row: its number, its passage or line range and a one-line excerpt.
+    const prose = within(cited).getByRole('button', { name: 'Source 1: Passage 3' })
+    const code = within(cited).getByRole('button', { name: 'Source 2: Lines 40–42' })
+    expect(prose).toHaveAttribute('aria-expanded', 'false')
+    expect(code).toHaveAttribute('aria-expanded', 'false')
+    expect(prose).toHaveTextContent(handbook)
+    expect(code).toHaveTextContent('export const maxRemoteDaysPerWeek = 3')
+    expect(document.getElementById(prose.getAttribute('aria-controls')!)).not.toBeInTheDocument()
+    expect(within(cited).queryByText('canWorkRemotely', { exact: false })).not.toBeInTheDocument()
 
-    // A chip brings its passage into view and moves the focus to it.
-    await user.click(chips[2])
-    expect(within(cited).getByText('Lines 40–42').closest('[tabindex="-1"]')).toHaveFocus()
+    // Its row opens the passage on its whole text, and folds it again.
+    await user.click(prose)
+    expect(prose).toHaveAttribute('aria-expanded', 'true')
+    expect(document.getElementById(prose.getAttribute('aria-controls')!)).toHaveTextContent(handbook)
+    await user.click(prose)
+    expect(prose).toHaveAttribute('aria-expanded', 'false')
+
+    // A chip opens its passage, here the code with its numbered lines, and moves the focus to its row.
+    const codeChip = () => within(reply).getByRole('button', { name: /^Source 2: .*Show the passage$/ })
+    await user.click(codeChip())
+    expect(code).toHaveAttribute('aria-expanded', 'true')
+    expect(code).toHaveFocus()
+    expect(within(cited).getByText('export const maxRemoteDaysPerWeek = 3', { selector: 'pre span' })).toHaveTextContent(/^40export const maxRemoteDaysPerWeek = 3$/)
+    expect(within(cited).getByText('export function canWorkRemotely() {')).toBeInTheDocument()
+    // A second click on a chip keeps its passage open.
+    await user.click(codeChip())
+    expect(code).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('keeps the answer as written when nothing it cites could be shown', async () => {

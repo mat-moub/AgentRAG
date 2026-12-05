@@ -48,6 +48,25 @@ public class ChatStreamingTests
     }
 
     [Fact]
+    public async Task Stream_SendsEachToolCall_WhenItStartsAndWithItsOutcome_BeforeTheAnswer()
+    {
+        using var client = new ToolCallingClient();
+        using var body = new ObservingStream();
+        await Controller(client, body).Stream(new("Question"), CancellationToken.None);
+
+        var events = ReadEvents(body);
+        var steps = events.Where(e => e.Type == "step").Select(e => e.Step!).ToList();
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(new ChatStep("call-1", "grep_passages", "running", Query: "x"), steps[0]);
+        // The one-character pattern is refused by the tool, without reaching the documents.
+        Assert.Equal("failed", steps[1].Status);
+        Assert.Equal("call-1", steps[1].Id);
+        Assert.True(events.FindIndex(e => e.Type == "step") < events.FindIndex(e => e.Type == "delta"));
+        Assert.Equal("completed", events[^1].Type);
+        Assert.Equal("Nothing found.", string.Concat(events.Where(e => e.Type == "delta").Select(e => e.Text)));
+    }
+
+    [Fact]
     public async Task Stream_FailureAfterText_EmitsSafeErrorAndNoCompletion()
     {
         using var client = new StreamingClient(fail: true);
@@ -170,6 +189,26 @@ public class ChatStreamingTests
             await base.WriteAsync(buffer, cancellationToken);
             if (Encoding.UTF8.GetString(buffer.Span).Contains("\"delta\"")) FirstDelta.TrySetResult();
         }
+    }
+
+    // Calls grep_passages first, then answers once the tool result is in the conversation.
+    private sealed class ToolCallingClient : IChatClient
+    {
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            if (messages.Any(m => m.Contents.OfType<FunctionResultContent>().Any()))
+                yield return new(ChatRole.Assistant, "Nothing found.") { MessageId = "answer" };
+            else
+                yield return new(ChatRole.Assistant, [new FunctionCallContent("call-1", "grep_passages", new Dictionary<string, object?> { ["pattern"] = "x" })]) { MessageId = "call" };
+        }
+
+        public Task<Microsoft.Extensions.AI.ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+        public void Dispose() { }
     }
 
     private sealed class StreamingClient(bool fail = false, bool includeMetadata = false) : IChatClient

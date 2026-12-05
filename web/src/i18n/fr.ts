@@ -5,6 +5,7 @@ const p = (n: number, one: string, other: string) => n < 2 ? one : other
 
 export const fr: Messages = {
   common: {
+    legend: 'Légende',
     cancel: 'Annuler',
     lines: (from: number, to: number) => `Lignes ${from} à ${to}`,
     close: 'Fermer',
@@ -134,10 +135,6 @@ export const fr: Messages = {
       { title: 'Lire avant de citer', text: 'Les quelques passages autour de la réponse sont lus avant toute citation.' },
     ],
     sample: {
-      title: 'Essayez sur des documents d’exemple',
-      queries: 'Recherches suggérées',
-      all: 'Tous les passages',
-      note: 'Données d’exemple : 72 passages de trois documents fictifs, dessinés comme dans Explorer. Choisissez une recherche pour voir changer les scores, les badges et la carte.',
       documents: ['Guide du salarié', 'Politique de protection des données', 'Guide de l’API'],
       passages: [
         [
@@ -290,6 +287,23 @@ export const fr: Messages = {
     disclaimer: 'Les réponses viennent de vos documents. Vérifiez toujours les sources.',
     sourcesTitle: 'Sources de cette réponse',
     citation: (number: number, title: string, passage: number) => `Source ${number} : ${title}, passage ${passage}. Afficher le passage`,
+    sourceToggle: (number: number, label: string) => `Source ${number} : ${label}`,
+    steps: {
+      title: 'Étapes de recherche',
+      count: (n: number) => `${n} étape${n > 1 ? 's' : ''}`,
+      grep: 'Recherche exacte',
+      search: 'Recherche',
+      exhaustive: 'Recherche approfondie',
+      read: 'Lecture',
+      wikiSearch: 'Recherche dans le wiki',
+      wikiPage: 'Page du wiki',
+      passages: (from: number, to: number) => from === to ? `passage ${from}` : `passages ${from} à ${to}`,
+      found: (n: number) => `${n} passage${n > 1 ? 's' : ''}`,
+      pagesFound: (n: number) => `${n} page${n > 1 ? 's' : ''}`,
+      running: 'En cours',
+      done: 'Terminé',
+      failed: 'Échec',
+    },
   },
   explore: {
     title: 'Explorez vos connaissances',
@@ -592,6 +606,7 @@ export const fr: Messages = {
     withoutImplementation: (pages: string) => `Sans implémentation : ${pages}.`,
     orphanPages: (pages: string) => `Pages vers lesquelles rien ne pointe : ${pages}.`,
     modelUsage: (input: string, output: string) => `Utilisation du modèle : ${input} tokens en entrée et ${output} en sortie.`,
+    runDetails: 'Détails de l’exécution',
     alreadyExists: 'Ce dossier a déjà un wiki.',
     alreadyRefreshing: 'Le wiki est déjà en cours d’actualisation.',
     loading: 'Chargement du wiki…',
@@ -607,7 +622,7 @@ export const fr: Messages = {
     reconnect: 'Se reconnecter à l’exécution',
     cancelRun: 'Annuler l’exécution',
     sections: 'Sections du wiki',
-    overview: 'Vue d’ensemble',
+    map: 'Carte',
     page: 'Page',
     rebuildTitle: 'Reconstruire tout le wiki ?',
     rebuildText: 'Chaque page est réécrite à partir de toutes les sources. C’est plus long qu’une actualisation et cela consomme beaucoup plus de tokens. Les pages actuelles restent consultables pendant ce temps.',

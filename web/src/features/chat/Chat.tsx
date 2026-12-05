@@ -7,23 +7,31 @@ import { Brand } from '../../components/Brand'
 import { Button, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
+import { AgentSteps } from './AgentSteps'
+import { mergeStep } from './steps'
 import { AnswerSources, CitationChip } from './AnswerSources'
 import { linkCitations, sourceNumber } from './citations'
 
 // Answers open links in a new tab and show images as their alt text: model output never loads remote content.
-// A citation of one of the answer's sources becomes a chip that brings its passage into view.
-function answerComponents(answerId: number, sources: api.CitedSources | undefined): Components {
+// A citation of one of the answer's sources becomes a chip that opens its passage and brings it into view.
+function answerComponents(answerId: number, sources: api.CitedSources | undefined, onOpen: (number: number) => void): Components {
   return {
     a: ({ children, href }) => {
       const cited = sourceNumber(href)
-      if (cited) return <CitationChip answerId={answerId} passage={sources?.passages.find(p => p.number === Number(cited))} />
+      if (cited) return <CitationChip answerId={answerId} passage={sources?.passages.find(p => p.number === Number(cited))} onOpen={onOpen} />
       return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
     },
     img: ({ alt }) => <span>{alt}</span>,
   }
 }
 
-interface Message { id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; incomplete?: boolean; sources?: api.CitedSources }
+interface Message {
+  id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; incomplete?: boolean; sources?: api.CitedSources
+  /** The agent's tool calls while it answered. */
+  steps?: api.ChatStep[]
+  /** Numbers of the cited passages the user opened. */
+  openSources?: number[]
+}
 
 export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRevision, scopeLabel }: { documentCount: number; documentsReady: boolean; onAdd: () => void; folderId?: number; libraryRevision?: string; scopeLabel?: string }) {
   const { t } = useI18n()
@@ -74,7 +82,10 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
         if (!controller.signal.aborted)
           setMessages(current => current.map(message => message.id === replyId ? { ...message, text: message.text + delta } : message))
       }, {
-        signal: controller.signal, history, folderId, libraryRevision, onSources: sources => {
+        signal: controller.signal, history, folderId, libraryRevision, onStep: step => {
+          if (!controller.signal.aborted)
+            setMessages(current => current.map(message => message.id === replyId ? { ...message, steps: mergeStep(message.steps, step) } : message))
+        }, onSources: sources => {
           if (!controller.signal.aborted)
             setMessages(current => current.map(message => message.id === replyId ? { ...message, sources } : message))
         },
@@ -90,6 +101,15 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
     } finally { sending.current = false; if (!controller.signal.aborted) setBusy(false) }
   }
 
+  function toggleSource(answerId: number, number: number, open?: boolean) {
+    setMessages(current => current.map(message => {
+      if (message.id !== answerId) return message
+      const opened = message.openSources ?? []
+      const show = open ?? !opened.includes(number)
+      return { ...message, openSources: show ? [...new Set([...opened, number])] : opened.filter(n => n !== number) }
+    }))
+  }
+
   function submit(e: SubmitEvent<HTMLFormElement>) { e.preventDefault(); void send(input) }
 
   return <div className="flex min-h-0 flex-1 flex-col">
@@ -102,9 +122,9 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
           {!documentCount ? <div className="mt-7"><Button onClick={onAdd} disabled={!documentsReady}><PlusIcon size={18} aria-hidden />{t.chat.addFirst}</Button></div>
             : <div className="mt-8 max-w-md divide-y divide-line border-y border-line">{t.chat.suggestions.map(question => <button key={question} className="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left text-sm transition-colors hover:text-accent disabled:opacity-50" disabled={!ready} onClick={() => void send(question)}>{question}<ArrowRightIcon size={18} className="shrink-0" aria-hidden /></button>)}</div>}
         </div> : <div className="space-y-9 py-7 sm:space-y-10 sm:py-10" role="log" aria-label={t.chat.messages} aria-live="polite" aria-relevant="additions text">
-          {messages.filter(message => message.role === 'user' || message.text).map(message => <article key={message.id} aria-busy={message.streaming || undefined} aria-label={message.role === 'user' ? t.chat.yourQuestion : t.chat.answer} className="animate-enter">
+          {messages.filter(message => message.role === 'user' || message.text || message.steps?.length).map(message => <article key={message.id} aria-busy={message.streaming || undefined} aria-label={message.role === 'user' ? t.chat.yourQuestion : t.chat.answer} className="animate-enter">
             {message.role === 'user' ? <div className="ml-auto flex max-w-[95%] items-start gap-3 rounded-control bg-subtle px-4 py-3 sm:max-w-[90%]"><UserIcon size={20} className="mt-0.5 shrink-0 text-muted" aria-hidden /><p className="min-w-0 text-[15px] leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]">{message.text}</p></div>
-              : <div><div className="mb-4 flex items-center gap-3"><Brand compact /><span className="text-sm font-semibold">AgentRAG</span></div><div className="answer"><Markdown skipHtml components={answerComponents(message.id, message.sources)}>{linkCitations(message.text, message.sources)}</Markdown></div>{message.incomplete && <p className="mt-3 text-xs text-muted">{t.chat.incomplete}</p>}{message.sources && <AnswerSources answerId={message.id} sources={message.sources} />}</div>}
+              : <div><div className="mb-4 flex items-center gap-3"><Brand compact /><span className="text-sm font-semibold">AgentRAG</span></div>{message.steps?.length ? <AgentSteps steps={message.steps} researching={!!message.streaming && !message.text} /> : null}{message.text && <div className="answer"><Markdown skipHtml components={answerComponents(message.id, message.sources, number => toggleSource(message.id, number, true))}>{linkCitations(message.text, message.sources)}</Markdown></div>}{message.incomplete && <p className="mt-3 text-xs text-muted">{t.chat.incomplete}</p>}{message.sources && <AnswerSources answerId={message.id} sources={message.sources} open={message.openSources ?? []} onToggle={number => toggleSource(message.id, number)} />}</div>}
           </article>)}
         </div>}
         {busy && <p role="status" className="mb-6 flex items-center gap-2 text-sm text-muted"><CircleNotchIcon size={18} className="motion-safe:animate-spin" aria-hidden />{writing ? t.chat.writing : t.chat.searching}</p>}

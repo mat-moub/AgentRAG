@@ -43,13 +43,18 @@ export function CodePassageCard({ content, firstLine, label, className = '', id,
   content: string; firstLine: number; label?: ReactNode; className?: string; id?: string; style?: CSSProperties; large?: boolean
 }) {
   const { t } = useI18n()
+  return <div id={id} tabIndex={id ? -1 : undefined} style={style}
+    className={`thin-scroll overflow-x-auto rounded-control border-chart-teal bg-surface outline-offset-2 ${large ? 'border-l-[3px] py-4 pr-5 pl-4' : 'border-l-2 py-2 pr-3 pl-3'} ${className}`}>
+    <span className={`flex items-center gap-1.5 font-medium text-chart-deep-teal ${large ? 'text-xs' : 'text-[11px]'}`}>{label ?? t.common.lines(firstLine, firstLine + codeLines(content).length - 1)}</span>
+    <CodeLines content={content} firstLine={firstLine} className={large ? 'mt-2 text-[13px] leading-6' : 'mt-1 text-[11px] leading-5'} />
+  </div>
+}
+
+/** The numbered lines of a code passage, without a frame. */
+export function CodeLines({ content, firstLine, className = '' }: { content: string; firstLine: number; className?: string }) {
   // Each line is keyed by its number in the file: unique, and the same from one render to the next.
   const lines = codeLines(content).map((text, offset) => ({ number: firstLine + offset, text }))
   const width = `${String(lines.at(-1)?.number ?? firstLine).length + 0.5}ch`
-  return <div id={id} tabIndex={id ? -1 : undefined} style={style}
-    className={`thin-scroll overflow-x-auto rounded-control border-chart-teal bg-surface outline-offset-2 ${large ? 'border-l-[3px] py-4 pr-5 pl-4' : 'border-l-2 py-2 pr-3 pl-3'} ${className}`}>
-    <span className={`flex items-center gap-1.5 font-medium text-chart-deep-teal ${large ? 'text-xs' : 'text-[11px]'}`}>{label ?? t.common.lines(firstLine, lines.at(-1)?.number ?? firstLine)}</span>
-    <pre className={large ? 'mt-2 text-[13px] leading-6' : 'mt-1 text-[11px] leading-5'}><code>{lines.map(({ number, text }) =>
-      <span key={number} className="block whitespace-pre"><span className="mr-3 inline-block text-right text-muted select-none" style={{ width }}>{number}</span>{text}</span>)}</code></pre>
-  </div>
+  return <pre className={className}><code>{lines.map(({ number, text }) =>
+    <span key={number} className="block whitespace-pre"><span className="mr-3 inline-block text-right text-muted select-none" style={{ width }}>{number}</span>{text}</span>)}</code></pre>
 }

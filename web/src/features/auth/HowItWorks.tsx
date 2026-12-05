@@ -10,7 +10,7 @@ import { IconButton } from '../../components/ui'
 import { useI18n } from '../../i18n'
 import { PassageMap } from '../workspace/Explore'
 import { documentColors } from '../workspace/passageMap'
-import { canAnimate, useVisible } from './motion'
+import { canAnimate, useMediaQuery, useVisible } from './motion'
 import { SampleIngestion } from './SampleIngestion'
 import { samplePassages } from './samplePassages'
 import { sampleRepository } from './sampleWiki'
@@ -130,6 +130,12 @@ export function HowItWorks() {
     return () => window.clearInterval(timer)
   }, [playing])
   const Stage = stages[active]
+  // On wide screens the stage stands beside the steps; on narrow ones, right under the current step. It is rendered
+  // once either way, since its animations run on timers.
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const stage = <section aria-label={steps[active].title} className={`min-w-0 rounded-panel border border-line bg-canvas p-5 sm:p-7 ${wide ? 'min-h-[26rem]' : 'mt-2'}`}>
+    <Stage key={active} />
+  </section>
   return <div ref={ref} className="grid gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
     <div>
       {animated && <div className="mb-2 flex justify-end">
@@ -146,11 +152,10 @@ export function HowItWorks() {
             <span className={`mt-2 block text-sm leading-6 text-muted ${current ? '' : 'hidden lg:block lg:line-clamp-2'}`}>{step.text}</span>
             {current && animated && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-line"><span className="block h-full bg-accent transition-[width] duration-100 ease-linear" style={{ width: `${elapsed / durations[active] * 100}%` }} /></span>}
           </button>
+          {current && !wide && stage}
         </li> })}
       </ol>
     </div>
-    <section aria-label={steps[active].title} className="min-h-[26rem] min-w-0 rounded-panel border border-line bg-canvas p-5 sm:p-7">
-      <Stage key={active} />
-    </section>
+    {wide && stage}
   </div>
 }

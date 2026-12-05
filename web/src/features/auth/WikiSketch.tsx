@@ -1,4 +1,5 @@
 import type { WikiGraphEdge, WikiGraphNode } from '../../api'
+import { LegendPopover } from '../../components/LegendPopover'
 import { useI18n } from '../../i18n'
 import {
   drawnRadius, linkStyleOf, maxLabelLength, nodeAlpha, nodeRadius, nodeStyleOf, placeLabels, shapePath, truncateLabel,
@@ -106,7 +107,7 @@ export function WikiSketch() {
         : <path d={shapePath(style.shape, 8, 8, 6.5)} fill={colour} />}
     </svg>
   }
-  return <figure className="m-0">
+  return <figure className="relative m-0">
     <svg viewBox="0 0 800 480" className="h-auto w-full" role="img" aria-label={t.landing.how.wikiLabel(byId.get(centre)?.label ?? centre, nodes.length, implementations)}>
       {edges.map(edge => {
         const style = linkStyleOf(edge.kind)
@@ -148,13 +149,16 @@ export function WikiSketch() {
         </g>
       })}
     </svg>
-    <figcaption className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
-      <span className="inline-flex items-center gap-1">{['feature', 'rule', 'concept'].map(legendGlyph)}<span className="ml-1">{t.landing.how.legendDocs}</span></span>
-      <span className="inline-flex items-center gap-1">{['module', 'component', 'api', 'data-entity'].map(legendGlyph)}<span className="ml-1">{t.landing.how.legendCode}</span></span>
-      <span className="inline-flex items-center gap-1.5">
-        <svg viewBox="0 0 28 14" className="h-3.5 w-7 shrink-0" aria-hidden><line x1="1" y1="7" x2="20" y2="7" stroke="var(--color-ink)" strokeOpacity="0.7" strokeWidth="1.5" /><path d="M27 7L20 3.5L20 10.5Z" fill="var(--color-ink)" fillOpacity="0.7" /></svg>
-        {t.landing.how.legendImplements}
-      </span>
-    </figcaption>
+    {/* The legend waits behind a button in the corner, as on the real wiki, so the drawing keeps the room. */}
+    <LegendPopover label={t.common.legend} title={t.common.legend} className="top-0 right-0" panelClassName="w-72 max-h-80">
+      <ul className="space-y-2.5 text-xs text-muted">
+        <li className="flex items-start gap-2"><span className="flex shrink-0 gap-1 pt-0.5">{['feature', 'rule', 'concept'].map(legendGlyph)}</span>{t.landing.how.legendDocs}</li>
+        <li className="flex items-start gap-2"><span className="flex shrink-0 gap-1 pt-0.5">{['module', 'component', 'api', 'data-entity'].map(legendGlyph)}</span>{t.landing.how.legendCode}</li>
+        <li className="flex items-start gap-2">
+          <svg viewBox="0 0 28 14" className="mt-0.5 h-3.5 w-7 shrink-0" aria-hidden><line x1="1" y1="7" x2="20" y2="7" stroke="var(--color-ink)" strokeOpacity="0.7" strokeWidth="1.5" /><path d="M27 7L20 3.5L20 10.5Z" fill="var(--color-ink)" fillOpacity="0.7" /></svg>
+          {t.landing.how.legendImplements}
+        </li>
+      </ul>
+    </LegendPopover>
   </figure>
 }

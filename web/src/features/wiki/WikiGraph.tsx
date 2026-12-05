@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
 import { forceCollide, forceX, forceY } from 'd3-force'
+import { LegendPopover } from '../../components/LegendPopover'
 import { Button, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
@@ -52,14 +53,15 @@ function LinkGlyph({ kind, palette }: { kind: string; palette: Record<string, st
 }
 
 /**
- * A legend entry that filters the graph. The pill is drawn 32 px high so the legend stays compact, and its hit area
- * is stretched to 44 px. Off is told by a dashed outline, a faded glyph and a struck label, not by colour alone.
+ * A legend entry that filters the graph, drawn light like a line of a legend: small text and glyph, no outline while
+ * shown. Its hit area is stretched around it. Off is told by a dashed outline, a faded glyph and a struck label, not
+ * by colour alone.
  */
 function LegendToggle({ pressed, onToggle, glyph, children }: { pressed: boolean; onToggle: () => void; glyph: React.ReactNode; children: React.ReactNode }) {
   return <button type="button" aria-pressed={pressed} onClick={onToggle}
-    className={`relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border pr-3 pl-2 text-sm whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 hover:border-ink/40 ${pressed
-      ? 'border-line bg-surface text-ink'
-      : 'border-dashed border-ink/25 bg-transparent text-muted'}`}>
+    className={`relative inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs whitespace-nowrap transition-colors after:absolute after:-inset-1 hover:bg-subtle [&_svg]:max-h-4 [&_svg]:w-auto ${pressed
+      ? 'border-transparent text-ink'
+      : 'border-dashed border-ink/20 text-muted'}`}>
     <span className={`flex transition ${pressed ? '' : 'opacity-35 grayscale'}`}>{glyph}</span>
     <span className={pressed ? '' : 'line-through decoration-muted/60'}>{children}</span>
   </button>
@@ -67,9 +69,9 @@ function LegendToggle({ pressed, onToggle, glyph, children }: { pressed: boolean
 
 /** One row of the legend: a small caption, then its entries. */
 function LegendRow({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return <section aria-labelledby={id} className="grid gap-x-4 gap-y-2 sm:grid-cols-[7rem_1fr] sm:items-center">
-    <h3 id={id} className="text-xs font-semibold tracking-wide text-muted uppercase">{title}</h3>
-    <div className="flex flex-wrap gap-x-2 gap-y-3">{children}</div>
+  return <section aria-labelledby={id} className="space-y-1">
+    <h3 id={id} className="text-[11px] font-semibold tracking-wide text-muted uppercase">{title}</h3>
+    <div className="-ml-2 flex flex-wrap gap-x-0.5 gap-y-1">{children}</div>
   </section>
 }
 
@@ -268,6 +270,7 @@ export function WikiGraph({ wikiId, version, center, onCenterChange, onOpenPage,
     context.restore()
   }
 
+  const filtered = hidden.size > 0 || !sameSet(shownLinks, sample ? linkKindOrder : defaultLinkKinds)
   const nodeKinds = (list: readonly string[]) => list.map(kind => <LegendToggle key={kind} pressed={!hidden.has(kind)} onToggle={() => setHidden(current => toggled(current, kind))} glyph={<NodeGlyph kind={kind} palette={palette} />}>{kindName(kind)}</LegendToggle>)
   return <div className="space-y-4">
     {!compact && <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -282,7 +285,7 @@ export function WikiGraph({ wikiId, version, center, onCenterChange, onOpenPage,
     </div>}
     {error && <Notice>{error}</Notice>}
     {!compact && graph?.truncated && <p role="status" className="rounded-control bg-subtle p-3 text-sm leading-6 text-muted">{t.wiki.truncated}</p>}
-    <div className="overflow-hidden rounded-panel border border-line bg-surface">
+    <div className="relative overflow-hidden rounded-panel border border-line bg-surface">
       {/* The canvas sits out of the flow: its pixel width must follow the frame, never widen it (which would widen the page on phones). */}
       <div ref={frame} className={`relative min-w-0 ${compact ? 'h-56 lg:aspect-square lg:h-auto' : 'h-[28rem] lg:h-[34rem]'}`} role="img" aria-label={t.wiki.graphLabel}>
         {graph && !data.nodes.length ? <p className="p-5 text-sm text-muted">{t.wiki.nothingToDraw}</p> : <div className="absolute inset-0 overflow-hidden">
@@ -303,22 +306,27 @@ export function WikiGraph({ wikiId, version, center, onCenterChange, onOpenPage,
             onEngineStop={() => fg.current?.zoomToFit(400, fitPadding)}
             onNodeClick={node => { if (!isRawSourceKind(node.kind)) onOpenPage(node.id) }} /></div>}
       </div>
-      {!compact && <div className="space-y-4 border-t border-line bg-canvas/60 px-4 py-4 sm:px-5" role="group" aria-label={t.wiki.legend}>
+      {/* The legend and its filters wait behind a button in the corner, so the graph keeps the whole frame. A dot on the
+          button tells when filters hide part of the graph. */}
+      {!compact && <LegendPopover label={t.common.legend} title={t.wiki.legend} className="top-2 right-2" marked={filtered}
+        panelClassName="w-[25rem] max-w-[calc(100vw-4rem)] max-h-[24rem] lg:max-h-[30rem]">
+        <div className="space-y-3">
         <LegendRow id="legend-documentation" title={t.wiki.documentation}>
           {nodeKinds(['overview', ...functionalKinds, 'source'])}
-          {sources && ['document', 'code-file'].map(kind => <span key={kind} className="inline-flex h-8 items-center gap-1.5 px-1 text-sm text-muted"><NodeGlyph kind={kind} palette={palette} />{kindName(kind)}</span>)}
+          {sources && ['document', 'code-file'].map(kind => <span key={kind} className="inline-flex h-7 items-center gap-1.5 px-2 text-xs text-muted [&_svg]:max-h-4 [&_svg]:w-auto"><NodeGlyph kind={kind} palette={palette} />{kindName(kind)}</span>)}
         </LegendRow>
         <LegendRow id="legend-code" title={t.wiki.code}>{nodeKinds(codeKinds)}</LegendRow>
         <LegendRow id="legend-links" title={t.wiki.legendLinks}>
           {linkKindOrder.filter(kind => kind !== 'source' || sources).map(kind =>
             <LegendToggle key={kind} pressed={shownLinks.has(kind)} onToggle={() => setShownLinks(current => toggled(current, kind))} glyph={<LinkGlyph kind={kind} palette={palette} />}>{linkKindLabel(kind)}</LegendToggle>)}
         </LegendRow>
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-xs leading-5 text-muted sm:flex-nowrap sm:pl-32">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[11px] leading-4 text-muted">
           <p>{t.wiki.legendHelp}</p>
-          {(hidden.size > 0 || !sameSet(shownLinks, defaultLinkKinds)) && <button type="button" className="relative shrink-0 font-medium text-primary underline-offset-2 after:absolute after:-inset-3 hover:underline"
-            onClick={() => { setHidden(new Set()); setShownLinks(new Set(defaultLinkKinds)) }}>{t.wiki.resetFilters}</button>}
+          {filtered && <button type="button" className="relative shrink-0 font-medium text-primary underline-offset-2 after:absolute after:-inset-3 hover:underline"
+            onClick={() => { setHidden(new Set()); setShownLinks(new Set(sample ? linkKindOrder : defaultLinkKinds)) }}>{t.wiki.resetFilters}</button>}
         </div>
-      </div>}
+        </div>
+      </LegendPopover>}
     </div>
     {compact && <p className="text-xs leading-5 text-muted">{t.wiki.compactHelp}</p>}
   </div>

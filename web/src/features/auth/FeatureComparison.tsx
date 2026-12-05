@@ -1,5 +1,7 @@
-import { CheckCircleIcon, CircleHalfIcon, MinusIcon } from '@phosphor-icons/react'
+import { useId, useState } from 'react'
+import { CaretDownIcon, CheckCircleIcon, CircleHalfIcon, MinusIcon } from '@phosphor-icons/react'
 import { useI18n } from '../../i18n'
+import { useMediaQuery } from './motion'
 
 /** How well each approach does it, column by column: AgentRAG, word-for-word search, wiki alone, search by meaning. */
 type Support = 'yes' | 'partly' | 'no'
@@ -20,6 +22,27 @@ function Mark({ value, ours }: { value: Support; ours: boolean }) {
   return <span className="inline-flex text-muted/60"><MinusIcon size={18} aria-hidden /><span className="sr-only">{label}</span></span>
 }
 
+/**
+ * A heading and its detail. On wide screens both show; on narrow ones the detail is hidden and the heading becomes a
+ * button that shows it in place, since touch screens have no hover.
+ */
+function Detail({ title, detail, titleClassName = '', center = false }: { title: string; detail: string; titleClassName?: string; center?: boolean }) {
+  const wide = useMediaQuery('(min-width: 640px)')
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  if (wide) return <>
+    <span className={`block ${titleClassName}`}>{title}</span>
+    <span className="mt-0.5 block text-xs leading-5 font-normal text-muted">{detail}</span>
+  </>
+  return <>
+    <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}
+      className={`inline-flex min-h-8 items-start gap-1 text-left ${center ? 'justify-center text-center' : ''} ${titleClassName}`}>
+      <span>{title}</span><CaretDownIcon size={13} aria-hidden className={`mt-1 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+    </button>
+    <span id={id} hidden={!open} className="mt-0.5 block text-xs leading-5 font-normal text-muted">{detail}</span>
+  </>
+}
+
 /** What each way of searching can do: AgentRAG ticks every line because it combines them. */
 export function FeatureComparison() {
   const { t } = useI18n()
@@ -27,24 +50,22 @@ export function FeatureComparison() {
   const approaches = t.landing.approaches
   return <div>
     <div className="overflow-x-auto rounded-panel border border-line bg-surface">
-      <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+      <table className="w-full border-collapse text-left text-sm sm:min-w-[40rem]">
         <caption className="sr-only">{why.caption}</caption>
         <thead>
           <tr className="border-b border-line">
-            <th scope="col" className="w-[38%] px-5 py-4 text-xs font-medium text-muted">{why.featureHeader}</th>
-            {approaches.map((approach, index) => <th key={approach.name} scope="col" className={`px-3 py-4 text-center align-bottom ${index === 0 ? 'bg-accent/8' : ''}`}>
-              <span className={`block font-semibold ${index === 0 ? 'text-accent' : ''}`}>{approach.name}</span>
-              <span className="mt-0.5 block text-xs font-normal text-muted">{approach.how}</span>
+            <th scope="col" className="w-[38%] px-3 py-4 text-xs font-medium text-muted sm:px-5">{why.featureHeader}</th>
+            {approaches.map((approach, index) => <th key={approach.name} scope="col" className={`px-1.5 py-4 text-center align-bottom sm:px-3 ${index === 0 ? 'bg-accent/8' : ''}`}>
+              <Detail title={approach.name} detail={approach.how} center titleClassName={`text-xs font-semibold sm:text-sm ${index === 0 ? 'text-accent' : ''}`} />
             </th>)}
           </tr>
         </thead>
         <tbody>
           {why.features.map((feature, row) => <tr key={feature.title} className="border-b border-line/70 last:border-b-0">
-            <th scope="row" className="px-5 py-3.5 font-normal">
-              <span className="block font-medium">{feature.title}</span>
-              <span className="mt-0.5 block text-xs leading-5 text-muted">{feature.example}</span>
+            <th scope="row" className="px-3 py-3.5 font-normal sm:px-5">
+              <Detail title={feature.title} detail={feature.example} titleClassName="font-medium" />
             </th>
-            {support[row].map((value, column) => <td key={approaches[column].name} className={`px-3 py-3.5 text-center ${column === 0 ? 'bg-accent/8' : ''}`}><Mark value={value} ours={column === 0} /></td>)}
+            {support[row].map((value, column) => <td key={approaches[column].name} className={`px-1.5 py-3.5 text-center sm:px-3 ${column === 0 ? 'bg-accent/8' : ''}`}><Mark value={value} ours={column === 0} /></td>)}
           </tr>)}
         </tbody>
       </table>

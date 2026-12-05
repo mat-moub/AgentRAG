@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 export const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -40,4 +40,15 @@ export function useVisible<T extends Element>() {
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', onVisibility) }
   }, [])
   return [ref, onScreen && tabVisible] as const
+}
+
+/**
+ * Whether the media query matches, following its changes. False where matchMedia is missing, so a layout falls back
+ * to its narrow form.
+ */
+export function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    notify => { const media = window.matchMedia?.(query); media?.addEventListener('change', notify); return () => media?.removeEventListener('change', notify) },
+    () => window.matchMedia?.(query).matches ?? false,
+    () => false)
 }

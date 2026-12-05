@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CaretDownIcon, FilesIcon, FileTextIcon, InfoIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, FilesIcon, FileTextIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
+import { LegendPopover } from '../../components/LegendPopover'
 import { CodePassageCard, PassageCard, SourceHeader, SourceIcon } from '../../components/PassageCard'
 import { Button, Notice, Select } from '../../components/ui'
 import { errorMessage, explorePassages } from '../../api'
@@ -25,8 +26,6 @@ export function PassageMap({ passages, searched, selectedId, onSelect, colorOf, 
   colorOf: (documentId: number) => string; score: (passage: Passage) => string; className?: string; notes?: ReactNode; compact?: boolean
 }) {
   const { t } = useI18n()
-  const [pinned, setPinned] = useState(false)
-  const legendId = useId()
   const legend = [...new Map(passages.map(p => [p.documentId, p.title])).entries()].toSorted(([a], [b]) => a - b)
   const selectedDocument = passages.find(p => p.id === selectedId)?.documentId
   const xs = passages.map(p => p.x), ys = passages.map(p => p.y)
@@ -35,7 +34,7 @@ export function PassageMap({ passages, searched, selectedId, onSelect, colorOf, 
     {passages.map(p => <button key={p.id} type="button" onClick={() => onSelect(p.id)} aria-label={t.explore.pointLabel(p.title, p.index + 1, !searched || p.score == null ? null : score(p), !!searched && p.exact)} aria-pressed={selectedId === p.id} style={{ left: `${8 + (p.x - minX) / (maxX - minX || 1) * 84}%`, bottom: `${8 + (p.y - minY) / (maxY - minY || 1) * 84}%` }} className={`group absolute flex size-7 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full hover:z-20 focus:z-20 ${selectedId === p.id ? 'z-10 ring-2 ring-ink ring-offset-1 ring-offset-surface' : ''}`}><span aria-hidden className={`flex size-4 items-center justify-center rounded-full transition-shadow ${searched && p.exact ? 'ring-1 ring-ink ring-offset-1 ring-offset-surface' : ''}`}><span className="size-2.5 rounded-full transition-opacity duration-500 motion-reduce:transition-none" style={{ backgroundColor: colorOf(p.documentId), opacity: similarityOpacity(searched ? p.score : null) }} /></span><span aria-hidden className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-ink px-2 py-1 text-xs text-surface shadow-sm group-hover:block group-focus-visible:block">{!searched || p.score == null ? t.explore.searchToSee : score(p)}</span></button>)}
   </div>
   const key = <>
-    <div id={compact ? undefined : legendId} className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted ${compact ? 'flex-col items-start' : ''}`} aria-label={compact ? undefined : t.explore.legend}>
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted ${compact ? 'flex-col items-start' : ''}`} aria-label={compact ? undefined : t.explore.legend}>
       {legend.map(([id, title]) => <span key={id} className={`inline-flex min-w-0 items-center gap-2 ${id === selectedDocument ? 'font-medium text-ink' : ''}`}><span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorOf(id) }} /><span className="break-words">{title}</span></span>)}
       <span>{t.explore.selectedPassage}</span>{searched && <span>{t.explore.exactPhrase}</span>}
     </div>
@@ -43,20 +42,10 @@ export function PassageMap({ passages, searched, selectedId, onSelect, colorOf, 
     {notes}
   </>
   if (!compact) return <>{map}{key}</>
-  // The legend opens above the map, over the excerpt, so the map itself stays free to click. Hovering or focusing the
-  // Legend button shows it; a click keeps it open until clicked again or Escape.
+  // The legend opens above the map, over the excerpt, so the map itself stays free to click.
   return <div className="relative">
     {map}
-    <div className="group/legend absolute top-1.5 right-1.5 z-30">
-      <button type="button" aria-expanded={pinned} aria-controls={legendId} onClick={() => setPinned(value => !value)}
-        onKeyDown={e => { if (e.key === 'Escape') setPinned(false) }}
-        className={`flex min-h-8 items-center gap-1.5 rounded-control border px-2.5 text-xs font-medium shadow-sm transition-colors ${pinned ? 'border-ink bg-ink text-surface' : 'border-line bg-surface/90 text-muted hover:text-ink'}`}>
-        <InfoIcon size={14} aria-hidden />{t.explore.legendButton(legend.length)}</button>
-      {/* Padding rather than a margin under the panel, so the pointer keeps the hover on its way from the button. */}
-      <div id={legendId} role="region" aria-label={t.explore.legend} className={`absolute right-0 bottom-full w-80 max-w-[calc(100vw-3rem)] pb-2 ${pinned ? 'block' : 'hidden group-focus-within/legend:block group-hover/legend:block'}`}>
-        <div className="thin-scroll max-h-80 overflow-y-auto rounded-control border border-line bg-surface p-4 shadow-lg">{key}</div>
-      </div>
-    </div>
+    <LegendPopover label={t.explore.legendButton(legend.length)} title={t.explore.legend} up className="top-1.5 right-1.5">{key}</LegendPopover>
   </div>
 }
 

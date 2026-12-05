@@ -72,6 +72,9 @@ describe('Landing page', () => {
     stage = screen.getByRole('region', { name: 'Write the wiki' })
     expect(within(stage).getByRole('img', { name: /^Example wiki around the Remote work page: 19 pages, .* joined by \d+ implementation links\.$/ })).toBeInTheDocument()
     expect(within(stage).getByText('RemoteWorkPolicy.ts')).toBeInTheDocument()
+    // Its legend waits behind the Legend button in the corner of the drawing.
+    expect(within(stage).getByRole('button', { name: 'Legend' })).toBeInTheDocument()
+    expect(within(stage).getByRole('region', { name: 'Legend' })).toHaveTextContent('The code implements the rule')
   })
 
   it('gives each audience a practical case of the example, with its question, answer and sources', () => {
@@ -97,24 +100,29 @@ describe('Landing page', () => {
     for (let column = 1; column < 4; column++) expect(columns.some(cells => cells[column] !== 'Yes')).toBe(true)
   })
 
-  it('runs a search on the sample documents: scores, badges and the excerpt follow the chosen search', async () => {
+  it('on a phone, shows each step’s stage under it and the comparison details on demand', async () => {
+    // A narrow screen: no media query matches.
+    vi.mocked(window.matchMedia).mockImplementation(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList)
     render(<Login onDone={vi.fn()} />)
 
-    const searches = screen.getByRole('group', { name: 'Suggested searches' })
-    expect(within(searches).getByRole('button', { name: 'All passages' })).toHaveAttribute('aria-pressed', 'true')
+    const steps = [...screen.getByRole('list', { name: 'The four steps' }).children] as HTMLElement[]
+    expect(within(steps[0]).getByRole('region', { name: 'Add your sources' })).toBeInTheDocument()
+    await userEvent.click(within(steps[1]).getByRole('button', { name: /Cut into short passages/ }))
+    expect(within(steps[1]).getByRole('region', { name: 'Cut into short passages' })).toBeInTheDocument()
+    expect(within(steps[0]).queryByRole('region')).not.toBeInTheDocument()
 
-    await userEvent.click(within(searches).getByRole('button', { name: 'remote work' }))
-
-    expect(screen.getByRole('heading', { level: 4, name: 'Results for “remote work”' })).toBeInTheDocument()
-    expect(screen.getByText('72 passages · 8 exact phrase matches · sorted by similarity')).toBeInTheDocument()
-    const results = within(screen.getByRole('region', { name: 'Passage results' })).getAllByRole('button')
-    expect(results).toHaveLength(6)
-    expect(results[0]).toHaveTextContent('Exact phrase')
-    expect(results[0]).toHaveAttribute('aria-pressed', 'true')
-
-    await userEvent.click(results[2])
-    expect(results[2]).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('Selected excerpt').parentElement).toHaveTextContent(results[2].querySelector('p')!.textContent!)
+    // The comparison keeps its titles; a tap shows the example of a line or what a column does.
+    const table = screen.getByRole('table', { name: 'Features of four ways of searching your documents, compared' })
+    const feature = en.landing.why.features[0]
+    const line = within(table).getByRole('button', { name: feature.title })
+    expect(within(table).getByText(feature.example)).not.toBeVisible()
+    await userEvent.click(line)
+    expect(line).toHaveAttribute('aria-expanded', 'true')
+    expect(within(table).getByText(feature.example)).toBeVisible()
+    const column = within(table).getByRole('button', { name: en.landing.approaches[1].name })
+    expect(within(table).getByText(en.landing.approaches[1].how)).not.toBeVisible()
+    await userEvent.click(column)
+    expect(within(table).getByText(en.landing.approaches[1].how)).toBeVisible()
   })
 
   it('scores the sample passages like Explore: deterministic, exact when the text holds the words', () => {
