@@ -32,7 +32,7 @@ describe('Sign-in availability', () => {
   })
 
   it('explains a failed session check and restores Google after retrying', async () => {
-    vi.mocked(api.loadSession).mockRejectedValueOnce(new Error('AgentRAG is temporarily unavailable. Please try again shortly.'))
+    vi.mocked(api.loadSession).mockRejectedValueOnce(new Error('Terrier Hub is temporarily unavailable. Please try again shortly.'))
       .mockResolvedValueOnce({ authenticated: false, googleEnabled: true, googleLinked: false, csrfToken: 'csrf' })
     const user = userEvent.setup()
     render(<App />)

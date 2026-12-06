@@ -82,7 +82,7 @@
   <data name="Google sign-in was cancelled or failed. Please try again." xml:space="preserve"><value>Google sign-in was cancelled or failed. Please try again.</value></data>
   <data name="Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form." xml:space="preserve"><value>Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form.</value></data>
   <data name="Google sign-in is not configured." xml:space="preserve"><value>Google sign-in is not configured.</value></data>
-  <data name="Check your AgentRAG credentials. Two-factor accounts cannot use this form." xml:space="preserve"><value>Check your AgentRAG credentials. Two-factor accounts cannot use this form.</value></data>
+  <data name="Check your Terrier Hub credentials. Two-factor accounts cannot use this form." xml:space="preserve"><value>Check your Terrier Hub credentials. Two-factor accounts cannot use this form.</value></data>
   <data name="Please confirm your password again before linking Google." xml:space="preserve"><value>Please confirm your password again before linking Google.</value></data>
   <data name="This Google account could not be associated. It may already belong to another account." xml:space="preserve"><value>This Google account could not be associated. It may already belong to another account.</value></data>
   <data name="An account already uses this email. Sign in below to associate it." xml:space="preserve"><value>An account already uses this email. Sign in below to associate it.</value></data>

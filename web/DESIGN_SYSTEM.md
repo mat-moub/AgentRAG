@@ -10,7 +10,7 @@ DM Sans is the interface font (`font-sans`); Newsreader is reserved for introduc
 
 ## Components
 
-Import shared primitives from `src/components/ui.tsx`: `Button` (primary, secondary, ghost, danger), `IconButton` (requires a label), `Field` (connected label and optional hint), `Notice` (error alert), and `Dialog` (native focus management). Button classes are merged with `tailwind-merge`, so local utility overrides replace defaults reliably. Use `Brand` for the logo and wordmark. Icons come from [Phosphor](https://github.com/phosphor-icons/react), in regular weight.
+Import shared primitives from `src/components/ui.tsx`: `Button` (primary, secondary, ghost, danger), `IconButton` (requires a label), `Field` (connected label and optional hint), `Notice` (error alert), and `Dialog` (native focus management). Button classes are merged with `tailwind-merge`, so local utility overrides replace defaults reliably. Use `Brand` for the logo and wordmark, and `Mascot` for the decorative Terrier scenes (see Branding). Icons come from [Phosphor](https://github.com/phosphor-icons/react), in regular weight.
 
 ```tsx
 <Field label="Document title" value={title} onChange={onChange} />
@@ -27,7 +27,9 @@ Preserve labels, focus rings, reduced-motion support, status messages and keyboa
 
 ## Branding
 
-`public/brand/mark.png` is the original transparent INDEX logo mark. `public/brand/icon-round.png` is its circular application icon, also exported as `favicon-32.png`, `favicon-64.png`, and `apple-touch-icon.png`. The dark symbol sits on a white disk with transparent corners, so the icon remains readable on light and dark backgrounds without a square backing. The icon was edited with ImageGen and exported with a clean circular alpha mask. There are no external asset requests at runtime. Replace these files and the `Brand` wordmark to rebrand a fork.
+The brand is Terrier, a wire fox terrier mascot, drawn as a flat illustration in the palette below. The reference is `design/terrier-hub-icon-preview.png`, the app icon: the head on the primary tile. The masters are transparent PNG files in `design/mascot`, generated from that reference with GPT Image so that the character stays the same: `head.png` (the mark) and one file per scene (`hero`, `dig`, `read`, `connect`, `sniff`). `scripts/export_brand.py` (Python and Pillow) exports every asset from them, so never edit an export by hand: replace a master and run the script again. The exports are `public/brand/mark.png` (the mark: the whole head on a light terracotta disc, so that its ivory ears stand out from the canvas without weighing on the page; shown by `Brand` and the Razor pages), `brand/icon.png` (512 px app icon: MCP server, plugins, README), `apple-touch-icon.png` (180 px full tile), `favicon.ico` (16, 32 and 48 px, round on the primary terracotta, the face without its collar so that it stays readable) with `favicon-32.png`, and `public/images/mascot/*.webp`, the scenes shown by the `Mascot` component. The script also copies the assets the API needs to its `wwwroot`, and the app icon to the plugin `assets` folders.
+
+Use `Mascot` for empty states, introductions and waiting screens, beside text that carries the meaning: the image is decorative. Its soft primary disc keeps the ivory coat visible on the canvas; never place it on a busy background. One scene per screen, at most: `hero` on the sign-in page, `sniff` or `dig` in an empty conversation (with or without documents), `read` for the wiki, `connect` for connecting an AI assistant. There are no external asset requests at runtime.
 
 ## Warm palette
 

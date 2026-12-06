@@ -1,6 +1,6 @@
-# AgentRAG for Claude Code
+# Terrier Hub for Claude Code
 
-Claude Code plugin that connects to the AgentRAG MCP server (`https://agentrag.runasp.net/mcp`)
+Claude Code plugin that connects to the Terrier Hub MCP server (`https://agentrag.runasp.net/mcp`)
 and adds five skills: `/agentrag:context`, `/agentrag:ask`, `/agentrag:search`, `/agentrag:story` and `/agentrag:documents`.
 All tools are read-only and respect your folder permissions. No secrets are stored.
 
@@ -9,7 +9,7 @@ claude plugin marketplace add ./plugins/claude-code
 claude plugin install agentrag@agentrag-claude
 ```
 
-Then run `/mcp`, choose **agentrag** and complete the OAuth sign-in (Google or your AgentRAG account).
+Then run `/mcp`, choose **agentrag** and complete the OAuth sign-in (Google or your Terrier Hub account).
 
 Try it in a new session: `/agentrag:documents`, `/agentrag:search <query>`, `/agentrag:ask <question>`.
 

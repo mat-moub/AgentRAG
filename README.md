@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="web/public/brand/icon-round.png" alt="AgentRAG logo" width="96">
+  <img src="web/public/brand/icon.png" alt="Terrier Hub logo" width="96">
 </p>
 
-<h1 align="center">AgentRAG</h1>
+<h1 align="center">Terrier Hub</h1>
 
 <p align="center">The right answer, with its source. Ask your documents a question in plain words and get an answer that shows exactly where it comes from.</p>
 
@@ -20,7 +20,7 @@ Organize documents in nested folders and share a subtree with registered users u
 
 Ask questions about your documents and get answers with traceable sources.
 
-<p align="center"><img src="assets/screenshots/conversation.png" alt="AgentRAG conversation" width="400"></p>
+<p align="center"><img src="assets/screenshots/conversation.png" alt="Terrier Hub conversation" width="400"></p>
 
 ### Passage exploration
 

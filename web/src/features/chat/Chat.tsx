@@ -4,6 +4,7 @@ import { ArrowRightIcon, ArrowUpIcon, CircleNotchIcon, FileTextIcon, PlusIcon, U
 import Markdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import { Brand } from '../../components/Brand'
+import { Mascot } from '../../components/Mascot'
 import { Button, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
@@ -116,6 +117,7 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-10" role="region" aria-label={t.chat.region} tabIndex={0}>
       <div className="mx-auto flex min-h-full max-w-2xl flex-col">
         {messages.length === 0 ? <div className="flex flex-1 flex-col justify-center py-10 sm:py-16">
+          <Mascot scene={documentsReady && !documentCount ? 'dig' : 'sniff'} className="mb-5 w-24 sm:mb-6 sm:w-36" />
           <p className="eyebrow mb-5">{t.chat.eyebrow}</p>
           <h1 className="font-display text-[clamp(2.4rem,7vw,3.5rem)] leading-[1.08] tracking-[-0.025em]">{t.chat.title}<br />{t.chat.titleLine2}</h1>
           <p className="mt-5 max-w-md text-[15px] leading-7 text-muted">{!documentsReady ? t.chat.loadingDocuments : documentCount ? t.chat.askInYourWords : t.chat.startWithDocument}</p>
@@ -124,7 +126,7 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
         </div> : <div className="space-y-9 py-7 sm:space-y-10 sm:py-10" role="log" aria-label={t.chat.messages} aria-live="polite" aria-relevant="additions text">
           {messages.filter(message => message.role === 'user' || message.text || message.steps?.length).map(message => <article key={message.id} aria-busy={message.streaming || undefined} aria-label={message.role === 'user' ? t.chat.yourQuestion : t.chat.answer} className="animate-enter">
             {message.role === 'user' ? <div className="ml-auto flex max-w-[95%] items-start gap-3 rounded-control bg-subtle px-4 py-3 sm:max-w-[90%]"><UserIcon size={20} className="mt-0.5 shrink-0 text-muted" aria-hidden /><p className="min-w-0 text-[15px] leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]">{message.text}</p></div>
-              : <div><div className="mb-4 flex items-center gap-3"><Brand compact /><span className="text-sm font-semibold">AgentRAG</span></div>{message.steps?.length ? <AgentSteps steps={message.steps} researching={!!message.streaming && !message.text} /> : null}{message.text && <div className="answer"><Markdown skipHtml components={answerComponents(message.id, message.sources, number => toggleSource(message.id, number, true))}>{linkCitations(message.text, message.sources)}</Markdown></div>}{message.incomplete && <p className="mt-3 text-xs text-muted">{t.chat.incomplete}</p>}{message.sources && <AnswerSources answerId={message.id} sources={message.sources} open={message.openSources ?? []} onToggle={number => toggleSource(message.id, number)} />}</div>}
+              : <div><div className="mb-4 flex items-center gap-3"><Brand compact /><span className="text-sm font-semibold">Terrier</span></div>{message.steps?.length ? <AgentSteps steps={message.steps} researching={!!message.streaming && !message.text} /> : null}{message.text && <div className="answer"><Markdown skipHtml components={answerComponents(message.id, message.sources, number => toggleSource(message.id, number, true))}>{linkCitations(message.text, message.sources)}</Markdown></div>}{message.incomplete && <p className="mt-3 text-xs text-muted">{t.chat.incomplete}</p>}{message.sources && <AnswerSources answerId={message.id} sources={message.sources} open={message.openSources ?? []} onToggle={number => toggleSource(message.id, number)} />}</div>}
           </article>)}
         </div>}
         {busy && <p role="status" className="mb-6 flex items-center gap-2 text-sm text-muted"><CircleNotchIcon size={18} className="motion-safe:animate-spin" aria-hidden />{writing ? t.chat.writing : t.chat.searching}</p>}

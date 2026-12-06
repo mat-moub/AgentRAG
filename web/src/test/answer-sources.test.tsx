@@ -51,7 +51,7 @@ describe('Sources of an answer', () => {
     await user.type(screen.getByRole('textbox', { name: 'Ask a question about your documents' }), 'How many remote days?')
     await user.click(screen.getByRole('button', { name: 'Send question' }))
 
-    const reply = await screen.findByLabelText('AgentRAG answer')
+    const reply = await screen.findByLabelText('Terrier answer')
     expect(reply).not.toHaveTextContent('[Employee handbook.pdf · passage 3]')
     const chips = within(reply).getAllByRole('button', { name: /^Source \d: .*Show the passage$/ })
     expect(chips.map(chip => chip.textContent)).toEqual(['1', '1', '2'])
@@ -96,7 +96,7 @@ describe('Sources of an answer', () => {
     await user.type(screen.getByRole('textbox', { name: 'Ask a question about your documents' }), 'Question')
     await user.click(screen.getByRole('button', { name: 'Send question' }))
 
-    const reply = await screen.findByLabelText('AgentRAG answer')
+    const reply = await screen.findByLabelText('Terrier answer')
     expect(reply).toHaveTextContent('See [Guide · passage 1].')
     expect(within(reply).queryByRole('region', { name: 'Sources of this answer' })).not.toBeInTheDocument()
   })

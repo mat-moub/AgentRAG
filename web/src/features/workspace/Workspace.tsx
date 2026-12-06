@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { UIEvent } from 'react'
 import { BookOpenTextIcon, ChatCircleTextIcon, FileTextIcon, FilesIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { Brand } from '../../components/Brand'
+import { Mascot } from '../../components/Mascot'
 import { SiteInformationLinks } from '../../components/SiteFooter'
 import { Button, Dialog, IconButton } from '../../components/ui'
 import { FolderSelect } from '../../components/FolderSelect'
@@ -133,7 +134,7 @@ export function Workspace({ onLogout, googleEnabled = false, googleLinked = fals
         <div className={view === 'chat' ? 'flex min-h-0 flex-1 animate-enter flex-col' : 'hidden'}><Chat key={researchKey} documentCount={searchable.length} documentsReady={!library.loading && !library.error} onAdd={() => add(scope?.canWrite ? scope.id : null)} folderId={effectiveScopeId} libraryRevision={library.revision} scopeLabel={scopeLabel} /></div>
         {exploreOpened && !library.error && !library.loading && <div className={view === 'explore' ? 'flex min-h-0 flex-1 animate-enter flex-col' : 'hidden'}><Explore key={researchKey} documents={searchable} folderId={effectiveScopeId} scopeLabel={scopeLabel} /></div>}
         {wikiOpened && !library.error && !library.loading && <div className={view === 'wiki' ? 'flex min-h-0 flex-1 animate-enter flex-col' : 'hidden'}>
-          {scope ? <WikiHome key={scope.id} folder={scope} onOpenDocument={openDocumentById} /> : <p role="status" className="p-5 text-sm text-muted sm:px-10">{t.workspace.chooseFolderForWiki}</p>}
+          {scope ? <WikiHome key={scope.id} folder={scope} onOpenDocument={openDocumentById} /> : <div className="flex flex-1 flex-col items-center justify-center gap-5 p-5 text-center sm:px-10"><Mascot scene="read" className="w-36 sm:w-44" /><p role="status" className="max-w-sm text-sm leading-6 text-muted">{t.workspace.chooseFolderForWiki}</p></div>}
         </div>}
       </>}
     </main>

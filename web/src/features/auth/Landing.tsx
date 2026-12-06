@@ -6,6 +6,7 @@ import {
 } from '@phosphor-icons/react'
 import { mcpServerUrl, publicPageUrl } from '../../api'
 import { CopyField } from '../../components/CopyField'
+import { Mascot } from '../../components/Mascot'
 import { useI18n } from '../../i18n'
 import { FeatureComparison } from './FeatureComparison'
 import { HeroStory } from './HeroStory'
@@ -166,7 +167,7 @@ function AudienceShowcase() {
 }
 
 /**
- * A question and the answer AgentRAG gives, as a short conversation: the question in the asker's colour (`solid`),
+ * A question and the answer Terrier Hub gives, as a short conversation: the question in the asker's colour (`solid`),
  * then the answer and its sources, coloured by kind, one after the other.
  */
 function Conversation({ item, solid, className = '' }: { item: { question: string; answer: string; sources: readonly string[] }; solid: string; className?: string }) {
@@ -176,7 +177,7 @@ function Conversation({ item, solid, className = '' }: { item: { question: strin
       <span className="sr-only">{t.landing.asks} </span>{item.question}
     </p>
     <div className="rise-in flex items-start gap-3" style={{ animationDelay: '350ms' }}>
-      <img src={`${import.meta.env.BASE_URL}brand/icon-round.png`} alt="" width="32" height="32" className="mt-1 hidden size-8 shrink-0 rounded-full object-contain sm:block" />
+      <img src={`${import.meta.env.BASE_URL}brand/mark.png`} alt="" width="36" height="36" className="mt-0.5 hidden size-9 shrink-0 object-contain sm:block" />
       <div className="min-w-0 flex-1 rounded-panel rounded-tl-sm border border-line bg-surface p-4 shadow-sm">
         <p className="text-[15px] leading-7"><span className="sr-only">{t.landing.answers} </span>{item.answer}</p>
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t.landing.sources}>
@@ -200,13 +201,14 @@ function ConnectAssistant() {
   const { t } = useI18n()
   return <div className="grid gap-6 rounded-panel border border-line bg-surface p-5 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-10">
     <div className="flex gap-4">
-      {/* The assistants it connects to, as two overlapping badges; the text names them. */}
-      <span aria-hidden className="flex shrink-0 -space-x-2.5 self-start">
-        {['claude', 'openai'].map(logo => <span key={logo} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface shadow-sm">
-          <img src={`${import.meta.env.BASE_URL}logos/${logo}.svg`} alt="" width="22" height="22" className="size-[22px]" />
-        </span>)}
-      </span>
+      <Mascot scene="connect" className="hidden w-20 shrink-0 self-center sm:block" />
       <div>
+        {/* The assistants it connects to, as two overlapping badges; the text names them. */}
+        <span aria-hidden className="mb-3 flex -space-x-2.5">
+          {['claude', 'openai'].map(logo => <span key={logo} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface shadow-sm">
+            <img src={`${import.meta.env.BASE_URL}logos/${logo}.svg`} alt="" width="22" height="22" className="size-[22px]" />
+          </span>)}
+        </span>
         <h3 className="text-lg font-semibold">{t.landing.connectTitle}</h3>
         <p className="mt-1 text-sm leading-6 text-muted">{t.landing.connectText}</p>
       </div>
@@ -222,7 +224,7 @@ function ConnectAssistant() {
 }
 
 /**
- * The sections shown under the sign-in form, on one example from start to end: what AgentRAG does (the animated hero,
+ * The sections shown under the sign-in form, on one example from start to end: what Terrier Hub does (the animated hero,
  * then search from the big picture to the exact line), how (four steps), for whom (practical cases) and why (what each
  * way of searching can do).
  */

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { ArrowRightIcon, EyeIcon, EyeSlashIcon } from '@phosphor-icons/react'
 import { Brand } from '../../components/Brand'
+import { Mascot } from '../../components/Mascot'
 import { LanguageSelect } from '../../components/LanguageSelect'
 import { useI18n } from '../../i18n'
 import { SiteFooter } from '../../components/SiteFooter'
@@ -48,6 +49,7 @@ export function Login({ onDone, googleEnabled = false, sessionError = '', onRetr
     </header>
     <main id="main" className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-12 sm:px-10 sm:py-16 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-16">
       <section className="mx-auto mb-10 w-full max-w-sm lg:mb-0 lg:max-w-none" aria-labelledby="intro-title">
+        <Mascot scene="hero" className="mb-6 w-28 motion-safe:animate-enter sm:w-36" />
         <p className="eyebrow mb-5 motion-safe:animate-enter">{t.login.eyebrow}</p>
         <h1 id="intro-title" className="hero-title font-display text-[clamp(2.65rem,8vw,4.4rem)] leading-[1.03] tracking-[-0.035em]">{t.login.heroTitle}<br /><span className="text-accent">{t.login.heroAccent}</span></h1>
         <p className="mt-5 max-w-sm text-[15px] leading-7 text-muted sm:text-base">{t.login.heroText}</p>

@@ -26,7 +26,7 @@ public class McpTests
         services.AddRagMcp();
         var info = services.BuildServiceProvider().GetRequiredService<IOptions<ModelContextProtocol.Server.McpServerOptions>>().Value.ServerInfo!;
         var icon = Assert.Single(info.Icons!);
-        Assert.Equal("https://agentrag.example/brand/icon-round.png", icon.Source);
+        Assert.Equal("https://agentrag.example/brand/icon.png", icon.Source);
         Assert.Equal("image/png", icon.MimeType);
         Assert.Equal("https://agentrag.example/", info.WebsiteUrl);
     }

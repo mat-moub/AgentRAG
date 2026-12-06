@@ -39,7 +39,7 @@ function normalize(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
 }
 
-/** AgentRAG single select. The native popover top layer also works inside modal dialogs. */
+/** Terrier Hub single select. The native popover top layer also works inside modal dialogs. */
 export function Select({ id, name, label, value, options, onValueChange, disabled = false, searchable = false,
   searchPlaceholder: searchPlaceholderProp, emptyMessage: emptyMessageProp, placeholder: placeholderProp,
   className, autoFocus, 'aria-describedby': describedBy }: SelectProps) {

@@ -28,7 +28,7 @@ describe('Landing page', () => {
     expect(screen.queryByText(/benchmark/i)).not.toBeInTheDocument()
     expect(document.querySelectorAll('.reveal:not(.reveal-in)')).toHaveLength(0)
     // The hero tells its story in its last pose when it cannot animate (reduced motion here), and offers no pause.
-    expect(screen.getByRole('img', { name: /a document is added to AgentRAG/ })).toHaveTextContent('How many days a week can I work from home?')
+    expect(screen.getByRole('img', { name: /a document is added to Terrier Hub/ })).toHaveTextContent('How many days a week can I work from home?')
     expect(screen.queryByRole('button', { name: 'Pause the animation' })).not.toBeInTheDocument()
     // Get started leads to the public guide that explains how to connect an AI assistant through MCP.
     const getStarted = screen.getByRole('link', { name: /^Get started\s*\(opens in a new tab\)$/ })
@@ -119,12 +119,12 @@ describe('Landing page', () => {
     expect(screen.getAllByRole('status').some(status => status.textContent === 'Copied')).toBe(true)
   })
 
-  it('compares the features of each way of searching: AgentRAG ticks every line, the others do not', () => {
+  it('compares the features of each way of searching: Terrier Hub ticks every line, the others do not', () => {
     render(<Login onDone={vi.fn()} />)
 
     const table = screen.getByRole('table', { name: 'Features of four ways of searching your documents, compared' })
     const headers = within(table).getAllByRole('columnheader').map(header => header.textContent)
-    expect(headers[1]).toMatch(/^AgentRAG/)
+    expect(headers[1]).toMatch(/^Terrier Hub/)
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(6)
     const columns = rows.map(row => within(row).getAllByRole('cell').map(cell => cell.textContent))

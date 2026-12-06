@@ -5,6 +5,7 @@ import {
   FileTextIcon, GitBranchIcon, GraphIcon, MagnifyingGlassIcon, PlugsConnectedIcon, XCircleIcon,
 } from '@phosphor-icons/react'
 import { Button, Field, Notice } from '../../components/ui'
+import { Mascot } from '../../components/Mascot'
 import type * as api from '../../api'
 import { useI18n } from '../../i18n'
 
@@ -139,11 +140,14 @@ export function WikiIntro({ folder, wiki, busy, error, onCreate, onBuild }: {
             <li className="flex gap-2"><CheckCircleIcon size={20} aria-hidden className="mt-0.5 shrink-0 text-primary" />{t.wikiIntro.benefits[2]}</li>
           </ul>
         </div>
-        <div className="space-y-4 rounded-panel border border-line bg-surface p-5">
-          <p className="font-semibold">{wiki ? t.wikiIntro.readyTitle : t.wikiIntro.createTitle}</p>
-          {wiki && canAct && <p className="text-sm leading-6 text-muted">{t.wikiIntro.readyText}</p>}
-          {error && <Notice>{error}</Notice>}
-          {action}
+        <div>
+          <Mascot scene="read" className="relative z-10 mx-auto -mb-3 w-36 sm:w-40" />
+          <div className="space-y-4 rounded-panel border border-line bg-surface p-5">
+            <p className="font-semibold">{wiki ? t.wikiIntro.readyTitle : t.wikiIntro.createTitle}</p>
+            {wiki && canAct && <p className="text-sm leading-6 text-muted">{t.wikiIntro.readyText}</p>}
+            {error && <Notice>{error}</Notice>}
+            {action}
+          </div>
         </div>
       </header>
 

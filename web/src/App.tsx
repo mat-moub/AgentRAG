@@ -24,7 +24,10 @@ export default function App() {
     window.addEventListener('agentrag:unauthorized', expired)
     return () => { active = false; window.removeEventListener('agentrag:unauthorized', expired) }
   }, [sessionAttempt])
-  if (!ready) return <p role="status" className="p-6">{t.app.loadingSession}</p>
+  if (!ready) return <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6">
+    <img src={`${import.meta.env.BASE_URL}brand/mark.png`} alt="" aria-hidden="true" width="64" height="64" className="size-16 object-contain motion-safe:animate-pulse" />
+    <p role="status" className="text-sm text-muted">{t.app.loadingSession}</p>
+  </div>
   return <>{error && <Notice>{error}</Notice>}{loggedIn
     ? <Workspace googleEnabled={session?.googleEnabled} googleLinked={session?.googleLinked} onLogout={() => {
       api.logout().then(() => { setError(''); setLoggedIn(false) }).catch(e => setError(api.errorMessage(e)))

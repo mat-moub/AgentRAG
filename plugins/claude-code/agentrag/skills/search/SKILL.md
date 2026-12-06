@@ -1,10 +1,10 @@
 ---
-description: Find a document, passage or piece of code in your AgentRAG library. Checks the wikis first, then reads the sources they cite, outlines code files, and falls back to a literal grep, the vector index and an exhaustive vector search. Use to find or quote what a document or the code says.
+description: Find a document, passage or piece of code in your Terrier Hub library. Checks the wikis first, then reads the sources they cite, outlines code files, and falls back to a literal grep, the vector index and an exhaustive vector search. Use to find or quote what a document or the code says.
 argument-hint: <term, phrase or question> [folderId]
 allowed-tools: mcp__plugin_agentrag_agentrag__list_wikis, mcp__plugin_agentrag_agentrag__wiki_search, mcp__plugin_agentrag_agentrag__wiki_read_page, mcp__plugin_agentrag_agentrag__wiki_trace, mcp__plugin_agentrag_agentrag__outline_document, mcp__plugin_agentrag_agentrag__grep_passages, mcp__plugin_agentrag_agentrag__search_knowledge_base, mcp__plugin_agentrag_agentrag__search_exhaustive, mcp__plugin_agentrag_agentrag__read_passages, mcp__plugin_agentrag_agentrag__list_documents, mcp__plugin_agentrag_agentrag__list_repositories
 ---
 
-Find `$ARGUMENTS` in the user's AgentRAG knowledge base.
+Find `$ARGUMENTS` in the user's Terrier Hub knowledge base.
 
 Go from the wiki down to the sources, read as little as possible, and stop as soon as the sources you
 have read answer. About six calls answer most requests.

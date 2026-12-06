@@ -32,7 +32,7 @@ public class OAuthTests
     [Theory]
     [InlineData("/about", "The right answer, with its source.")]
     [InlineData("/connect", "Connect your AI assistant")]
-    [InlineData("/support", "AgentRAG support")]
+    [InlineData("/support", "Terrier Hub support")]
     [InlineData("/privacy", "Privacy policy")]
     [InlineData("/terms", "Terms of service")]
     public async Task PublicPages_RenderWithoutSigningIn_WithSiteNavigation(string path, string heading)
@@ -292,7 +292,7 @@ public class OAuthTests
         }
         var page = await host.Browser.GetAsync("/account/link");
         var wrong = await host.FormAsync("/account/link", page, new() { ["email"] = "alice@example.com", ["password"] = "incorrect" });
-        Assert.Contains("Check your AgentRAG credentials", await wrong.Content.ReadAsStringAsync());
+        Assert.Contains("Check your Terrier Hub credentials", await wrong.Content.ReadAsStringAsync());
         var challenge = await host.FormAsync("/account/link", wrong, new() { ["email"] = "alice@example.com", ["password"] = Password });
         var rejected = await host.CompleteGoogleAsync(challenge);
         Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);

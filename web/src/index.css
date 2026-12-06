@@ -147,6 +147,13 @@
   .field {
     @apply w-full rounded-control border border-line bg-surface px-3.5 py-3 text-base text-ink placeholder:text-muted/70 transition-colors hover:border-muted/60 focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-accent disabled:opacity-60;
   }
+  /* Terrier, the mascot: its ivory coat sits on a soft terracotta disc, so that it stands out from the canvas. */
+  .mascot { position: relative; display: block; isolation: isolate; }
+  .mascot::before {
+    content: ''; position: absolute; inset: 16% 2% 0; z-index: -1; border-radius: 9999px;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--color-primary) 18%, transparent) 55%, color-mix(in oklab, var(--color-primary) 4%, transparent) 92%, transparent);
+  }
+  .mascot img { display: block; width: 100%; height: auto; }
   .eyebrow { @apply text-[11px] font-medium tracking-[0.16em] text-muted uppercase; }
   .answer { @apply text-[15px] leading-7 break-words sm:text-base sm:leading-8; overflow-wrap: anywhere; }
   .answer > * + * { margin-top: 1rem; }

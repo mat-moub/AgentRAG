@@ -14,14 +14,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"]</title>
-    <link rel="icon" href="~/brand/icon-round.png" />
+    <link rel="icon" href="~/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" href="~/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" />
     <link rel="stylesheet" href="~/css/public-pages.css" asp-append-version="true" />
     <script src="~/js/copy-code.js" asp-append-version="true" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main">@T["Public.SkipToContent"]</a>
     <header class="site-header">
-        <a class="brand" href="@Settings.SiteUrl" aria-label="@T["Public.Home"].Value"><img src="~/brand/icon-round.png" alt="" width="36" height="36" /><span>AgentRAG</span></a>
+        <a class="brand" href="@Settings.SiteUrl" aria-label="@T["Public.Home"].Value"><img src="~/brand/mark.png" alt="" width="40" height="40" /><span>Terrier Hub</span></a>
         <span class="tagline">@T["Public.Tagline"]</span>
         <a class="sign-in" href="@Settings.SiteUrl">@T["Public.SignIn"] <span aria-hidden="true">→</span></a>
     </header>

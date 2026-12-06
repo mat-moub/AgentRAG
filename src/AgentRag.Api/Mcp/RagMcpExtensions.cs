@@ -13,7 +13,7 @@ public static class RagMcpExtensions
         services.AddHttpContextAccessor();
         services.AddMcpServer(options =>
         {
-            options.ServerInfo = new Implementation { Name = "AgentRAG", Version = "1.0.0" };
+            options.ServerInfo = new Implementation { Name = "Terrier Hub", Version = "1.0.0" };
             options.ServerInstructions = """
                 Tools access only the documents and folders the user can read. Go from compiled context down to the sources, read as little as possible, and stop as soon as the sources you have read answer:
                 Step 0 - Inventory: list_wikis gives each wiki's folderId and freshness (stalePages, pendingSources); for a code question add list_repositories (each repository's folderId and synchronised commit). Use list_documents only to find a document or file by name.
@@ -35,7 +35,7 @@ public static class RagMcpExtensions
             options.ServerInfo!.WebsiteUrl = settings.SiteUrl;
             options.ServerInfo.Icons =
             [
-                new Icon { Source = origin + "/brand/icon-round.png", MimeType = "image/png", Sizes = ["256x256"] }
+                new Icon { Source = origin + "/brand/icon.png", MimeType = "image/png", Sizes = ["512x512"] }
             ];
         });
         return services;
