@@ -24,9 +24,12 @@ export function Workspace({ onLogout, googleEnabled = false, googleLinked = fals
   const library = useLibrary()
   const [view, setView] = useState<'chat' | 'explore' | 'wiki' | 'document'>('chat')
   const previousView = useRef<'chat' | 'explore' | 'wiki'>('chat')
-  const [compact, setCompact] = useState(false)
-  const scrolled = useRef(new WeakMap<HTMLElement, number>())
+  // The view whose scroll hid the brand bar: switching to another view brings the bar back.
+  const [compactView, setCompactView] = useState<typeof view | null>(null)
+  const compact = compactView === view
   const toggledAt = useRef(0)
+  const recheck = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(recheck.current), [])
   const [exploreOpened, setExploreOpened] = useState(false)
   const [wikiOpened, setWikiOpened] = useState(false)
   const [panel, setPanel] = useState<'documents' | 'add' | 'information' | null>(null)
@@ -96,19 +99,27 @@ export function Workspace({ onLogout, googleEnabled = false, googleLinked = fals
   }
   const tree = <LibraryTree state={library} selectedId={selectedId} onSelect={setSelectedId} onAction={manage} onAdd={add} onOpen={open} />
   const researchKey = `${effectiveScopeId ?? 'all'}:${library.resetCount}:${scopeUnavailable}`
-  // On phones the brand bar slides away while a view scrolls down and returns on the way up; the view tabs and source picker stay docked.
+  // On phones the brand bar shows only while the view is scrolled to its top; the view tabs and source picker stay docked.
   function followScroll(event: UIEvent<HTMLElement>) {
     if (!window.matchMedia('(max-width: 1023px)').matches) return
     const target = event.target as HTMLElement
-    const previous = scrolled.current.get(target) ?? 0
-    const top = target.scrollTop ?? 0
-    scrolled.current.set(target, top)
-    // Resizing the viewport moves the scroll position by itself: ignore that while the bar is animating, or it would flicker.
-    if (Date.now() - toggledAt.current < 350) return
-    const next = top <= 8 ? false : top - previous > 6 ? true : previous - top > 6 ? false : null
-    if (next === null || next === compact) return
-    toggledAt.current = Date.now()
-    setCompact(next)
+    const shownView = view
+    const settle = () => {
+      const top = target.scrollTop ?? 0
+      // A gap between the two thresholds keeps the bar from flickering around the top.
+      const next = top <= 8 ? false : top > 24 ? true : null
+      if (next === null) return
+      // Resizing the viewport moves the scroll position by itself: wait for the bar to finish animating, then look again.
+      const wait = 350 - (Date.now() - toggledAt.current)
+      window.clearTimeout(recheck.current)
+      if (wait > 0) { recheck.current = window.setTimeout(settle, wait); return }
+      setCompactView(current => {
+        if ((current === shownView) === next) return current
+        toggledAt.current = Date.now()
+        return next ? shownView : null
+      })
+    }
+    settle()
   }
   return <div onScrollCapture={followScroll} className="grid h-dvh min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden lg:grid-cols-[18rem_minmax(0,1fr)]">
     <a href="#research" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-canvas focus:p-3">{t.workspace.skip}</a>
