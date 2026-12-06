@@ -15,7 +15,7 @@ export type MascotScene = keyof typeof scenes
 
 export function Mascot({ scene, className = '' }: { scene: MascotScene; className?: string }) {
   const { width, height } = scenes[scene]
-  return <span aria-hidden="true" className={`mascot ${className}`}>
-    <img src={`${import.meta.env.BASE_URL}images/mascot/${scene}.webp`} alt="" width={width} height={height} loading="lazy" decoding="async" />
+  return <span aria-hidden="true" className={`mascot relative block ${className}`}>
+    <img src={`${import.meta.env.BASE_URL}images/mascot/${scene}.webp`} alt="" width={width} height={height} loading="lazy" decoding="async" className="block h-auto w-full" />
   </span>
 }

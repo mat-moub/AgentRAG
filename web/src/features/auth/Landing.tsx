@@ -201,7 +201,7 @@ function ConnectAssistant() {
   const { t } = useI18n()
   return <div className="grid gap-6 rounded-panel border border-line bg-surface p-5 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-10">
     <div className="flex gap-4">
-      <Mascot scene="connect" className="hidden w-20 shrink-0 self-center sm:block" />
+      <Mascot scene="connect" className="w-20 shrink-0 self-center max-sm:hidden" />
       <div>
         {/* The assistants it connects to, as two overlapping badges; the text names them. */}
         <span aria-hidden className="mb-3 flex -space-x-2.5">
