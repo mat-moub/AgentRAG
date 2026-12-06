@@ -34,7 +34,7 @@ a:hover { color: var(--accent); }
 .skip-link:focus { top: 8px; left: 8px; padding: 12px; background: var(--canvas); z-index: 1; }
 .site-header { margin: 0 24px; padding: 20px 0; display: flex; align-items: center; gap: 24px; border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 23px; font-weight: 600; letter-spacing: -.055em; }
-.brand-mark { width: 36px; height: 36px; background-color: currentColor; mask: url('/brand/terrier-mark.svg') center / contain no-repeat; }
+.brand img { width: 40px; height: 40px; object-fit: contain; }
 .tagline { margin-left: auto; color: var(--muted); font-size: 12px; letter-spacing: .025em; }
 .sign-in { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; font-weight: 600; }
 .public-main { width: 100%; max-width: 1152px; margin: 0 auto; padding: 48px 24px 64px; flex: 1; }
@@ -86,3 +86,7 @@ h2 { margin: 32px 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -.0
   .page-nav { flex-direction: column; gap: 4px; border: 0; margin: 0; padding: 0; }
   .page-content { border-left: 1px solid var(--line); padding-left: 48px; }
 }
+/* Terrier, the mascot, beside the page title: decorative (empty alt), on a soft terracotta disc that keeps its ivory
+   coat visible on the canvas. The images come from scripts/export_brand.py. */
+.page-mascot { float: right; width: 104px; height: auto; margin: 0 0 16px 20px; padding: 10px 6px 0; border-radius: 9999px 9999px 40% 40%; background: radial-gradient(closest-side, rgb(184 75 22 / .16) 55%, rgb(184 75 22 / .04) 92%, transparent); }
+@media (min-width: 640px) { .page-mascot { width: 148px; margin-left: 32px; } }

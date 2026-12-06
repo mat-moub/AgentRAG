@@ -35,7 +35,7 @@ public static class RagMcpExtensions
             options.ServerInfo!.WebsiteUrl = settings.SiteUrl;
             options.ServerInfo.Icons =
             [
-                new Icon { Source = origin + "/brand/icon-round.png", MimeType = "image/png", Sizes = ["256x256"] }
+                new Icon { Source = origin + "/brand/icon.png", MimeType = "image/png", Sizes = ["512x512"] }
             ];
         });
         return services;

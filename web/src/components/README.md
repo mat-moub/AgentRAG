@@ -44,3 +44,18 @@ import { FolderSelect } from './FolderSelect'
   onValueChange={setFolderId}
 />
 ```
+
+## Brand and Mascot
+
+`Brand` shows the head of Terrier, the mascot, and the Terrier Hub wordmark; `compact` keeps only the head (chat
+answers, small headers). `Mascot` shows Terrier in one of its scenes (`hero`, `dig`, `read`, `connect`, `sniff`) on
+a soft primary disc. It is decorative and hidden from assistive technology, so put it beside text that carries the
+meaning, and size it with a width utility:
+
+```tsx
+import { Mascot } from './Mascot'
+
+<Mascot scene="read" className="w-36 sm:w-44" />
+```
+
+The images come from `scripts/export_brand.py`; see the Branding section of `DESIGN_SYSTEM.md`.

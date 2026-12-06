@@ -42,7 +42,7 @@ Style: quiet and editorial — prefer whitespace and dividers over cards and sha
 - `Notice` — error alert. `Dialog` — native `<dialog>` with focus management, `dismissible`, `wide`.
 - `Select` — controlled single select with keyboard navigation, typeahead, optional search, popover top
   layer; use it instead of native `<select>`. `FolderSelect` wraps it for folder destinations and scope.
-- `Brand` (Terrier Hub mark + wordmark), `ProgressRing`, `SiteFooter`. Icons: Phosphor, regular weight.
+- `Brand` (Terrier head + wordmark), `Mascot` (decorative Terrier scene), `ProgressRing`, `SiteFooter`. Icons: Phosphor, regular weight.
 
 Create a new shared primitive only when a pattern is used in two or more features; otherwise keep it in the
 feature folder. Document new primitives in `components/README.md`.
@@ -67,7 +67,8 @@ feature folder. Document new primitives in `components/README.md`.
 
 ## Branding a fork
 
-The reference logo is `public/brand/terrier-line.svg` (one line, `currentColor`). Never edit the other brand files:
-change the reference, then run `scripts/Export-Brand.ps1`, which exports the interface mark, favicons, round icon
-(MCP, plugins, README) and copies them to the API `wwwroot`. Then update the `Brand` wordmark and edit tokens
-in `index.css`. Keep the API's `wwwroot/brand` and Razor `public-pages.css` consistent with the SPA.
+The brand is Terrier, the mascot. Its masters are the transparent PNG files in `design/mascot` (`head.png` and
+one file per scene), generated from the app icon `design/terrier-hub-icon-preview.png`. Never edit the exported
+files: replace a master, then run `scripts/export_brand.py` (Python and Pillow), which exports the mark
+(`brand/terrier-head.png`), favicons, app icon (MCP, plugins, README) and the `Mascot` scenes, and copies them to
+the API `wwwroot`. Then update the `Brand` wordmark and edit tokens in `index.css`. Keep the API's `wwwroot/brand` and Razor `public-pages.css` consistent with the SPA.

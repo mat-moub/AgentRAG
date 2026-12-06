@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f8f7f4" />
     <title>@(ViewData["Title"] ?? T["Layout.DefaultTitle"].Value)</title>
-    <link rel="icon" href="~/brand/icon-round.png" />
+    <link rel="icon" href="~/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" href="~/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="~/apple-touch-icon.png" />
     <style>
         @@font-face { font-family: 'DM Sans'; src: url('/fonts/dm-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 100 1000; font-display: swap; }
         @@font-face { font-family: 'Newsreader'; src: url('/fonts/newsreader-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
@@ -27,7 +29,7 @@
         .site-header { margin: 0 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
         .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 23px; font-weight: 600; letter-spacing: -.055em; }
         .brand:hover { color: inherit; }
-        .brand img { border-radius: 50%; }
+        .brand img { width: 40px; height: 40px; object-fit: contain; }
         main { flex: 1; width: 100%; max-width: 480px; margin: 0 auto; padding: 56px 24px 64px; animation: enter 180ms ease-out; }
         @@keyframes enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
         .panel { padding: 32px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
@@ -60,7 +62,7 @@
     </style>
 </head>
 <body>
-    <header class="site-header"><span class="brand"><img src="~/brand/icon-round.png" alt="" width="36" height="36" /><span>Terrier Hub</span></span></header>
+    <header class="site-header"><span class="brand"><img src="~/brand/terrier-head.png" alt="" width="40" height="40" /><span>Terrier Hub</span></span></header>
     <main><div class="panel">@if (ViewData["Error"] is string error) { <p class="error" role="alert">@error</p> }@RenderBody()</div></main>
     <footer class="site-footer"><nav aria-label="@T["Layout.SiteInformation"].Value"><a href="/about">@T["Nav.About"]</a><a href="/support">@T["Nav.Support"]</a><a href="/privacy">@T["Nav.Privacy"]</a><a href="/terms">@T["Nav.Terms"]</a></nav></footer>
 </body>

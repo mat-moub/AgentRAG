@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/public/brand/icon-round.png" alt="Terrier Hub logo" width="96">
+  <img src="web/public/brand/icon.png" alt="Terrier Hub logo" width="96">
 </p>
 
 <h1 align="center">Terrier Hub</h1>

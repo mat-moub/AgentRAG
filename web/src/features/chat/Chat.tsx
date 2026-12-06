@@ -4,6 +4,7 @@ import { ArrowRightIcon, ArrowUpIcon, CircleNotchIcon, FileTextIcon, PlusIcon, U
 import Markdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import { Brand } from '../../components/Brand'
+import { Mascot } from '../../components/Mascot'
 import { Button, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
@@ -116,6 +117,7 @@ export function Chat({ documentCount, documentsReady, onAdd, folderId, libraryRe
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-10" role="region" aria-label={t.chat.region} tabIndex={0}>
       <div className="mx-auto flex min-h-full max-w-2xl flex-col">
         {messages.length === 0 ? <div className="flex flex-1 flex-col justify-center py-10 sm:py-16">
+          <Mascot scene={documentsReady && !documentCount ? 'dig' : 'sniff'} className="mb-5 w-24 sm:mb-6 sm:w-36" />
           <p className="eyebrow mb-5">{t.chat.eyebrow}</p>
           <h1 className="font-display text-[clamp(2.4rem,7vw,3.5rem)] leading-[1.08] tracking-[-0.025em]">{t.chat.title}<br />{t.chat.titleLine2}</h1>
           <p className="mt-5 max-w-md text-[15px] leading-7 text-muted">{!documentsReady ? t.chat.loadingDocuments : documentCount ? t.chat.askInYourWords : t.chat.startWithDocument}</p>
