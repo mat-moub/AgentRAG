@@ -43,27 +43,34 @@ function Detail({ title, detail, titleClassName = '', center = false }: { title:
   </>
 }
 
+/**
+ * Keeps the feature column in view while the approaches scroll under it, on narrow screens only. A shadow draws its
+ * edge, since collapsed borders do not follow a sticky cell.
+ */
+const stickyColumn = 'sticky left-0 z-10 bg-surface shadow-[inset_-1px_0_0_var(--color-line)] sm:static sm:z-auto sm:bg-transparent sm:shadow-none'
+
 /** What each way of searching can do: Terrier Hub ticks every line because it combines them. */
 export function FeatureComparison() {
   const { t, locale } = useI18n()
   const why = t.landing.why
   const approaches = t.landing.approaches
   return <div>
-    {/* Positioned, so that the hidden labels of the marks stay inside the scrolling frame. */}
-    <div className="relative overflow-x-auto rounded-panel border border-line bg-surface">
-      <table lang={locale} className="w-full table-fixed border-collapse text-left text-sm sm:min-w-[40rem] sm:table-auto">
+    {/* Positioned, so that the hidden labels of the marks stay inside the scrolling frame. On narrow screens the
+        feature column stays put with two approaches beside it; the others are a horizontal scroll away. */}
+    <div className="relative snap-x snap-mandatory scroll-pl-[40%] overflow-x-auto rounded-panel border border-line bg-surface sm:snap-none sm:scroll-pl-0">
+      <table lang={locale} className="w-[160%] table-fixed border-collapse text-left text-sm sm:w-full sm:min-w-[40rem] sm:table-auto">
         <caption className="sr-only">{why.caption}</caption>
         <thead>
           <tr className="border-b border-line">
-            <th scope="col" className="w-[38%] px-3 py-4 text-xs font-medium text-muted sm:px-5">{why.featureHeader}</th>
-            {approaches.map((approach, index) => <th key={approach.name} scope="col" className={`px-1.5 py-4 text-center align-bottom sm:px-3 ${index === 0 ? 'bg-accent/8' : ''}`}>
+            <th scope="col" className={`${stickyColumn} w-[25%] px-3 py-4 text-xs font-medium text-muted sm:w-[38%] sm:px-5`}>{why.featureHeader}</th>
+            {approaches.map((approach, index) => <th key={approach.name} scope="col" className={`w-[18.75%] snap-start px-1.5 py-4 text-center align-bottom sm:w-auto sm:px-3 ${index === 0 ? 'bg-accent/8' : ''}`}>
               <Detail title={approach.name} detail={approach.how} center titleClassName={`text-[11px] leading-4 font-semibold hyphens-auto [overflow-wrap:anywhere] sm:text-sm sm:leading-5 sm:hyphens-none ${index === 0 ? 'text-accent' : ''}`} />
             </th>)}
           </tr>
         </thead>
         <tbody>
           {why.features.map((feature, row) => <tr key={feature.title} className="border-b border-line/70 last:border-b-0">
-            <th scope="row" className="px-3 py-3.5 font-normal sm:px-5">
+            <th scope="row" className={`${stickyColumn} px-3 py-3.5 font-normal sm:px-5`}>
               <Detail title={feature.title} detail={feature.example} titleClassName="font-medium" />
             </th>
             {support[row].map((value, column) => <td key={approaches[column].name} className={`px-1.5 py-3.5 text-center sm:px-3 ${column === 0 ? 'bg-accent/8' : ''}`}><Mark value={value} ours={column === 0} /></td>)}
