@@ -60,7 +60,7 @@ public class LocalizationTests
         await using var host = await Host.StartAsync();
         var html = await host.PageAsync("/support", acceptLanguage: "fr", cookie: "es");
         Assert.Contains("<html lang=\"es\">", html);
-        Assert.Contains("Soporte de AgentRAG", html);
+        Assert.Contains("Soporte de Terrier Hub", html);
     }
 
     [Fact]

@@ -82,7 +82,7 @@
   <data name="Google sign-in was cancelled or failed. Please try again." xml:space="preserve"><value>La connexion avec Google a été annulée ou a échoué. Veuillez réessayer.</value></data>
   <data name="Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form." xml:space="preserve"><value>Connexion impossible. Vérifiez vos identifiants. Les comptes qui exigent une authentification à deux facteurs ne peuvent pas utiliser ce formulaire.</value></data>
   <data name="Google sign-in is not configured." xml:space="preserve"><value>La connexion avec Google n'est pas configurée.</value></data>
-  <data name="Check your AgentRAG credentials. Two-factor accounts cannot use this form." xml:space="preserve"><value>Vérifiez vos identifiants AgentRAG. Les comptes à deux facteurs ne peuvent pas utiliser ce formulaire.</value></data>
+  <data name="Check your Terrier Hub credentials. Two-factor accounts cannot use this form." xml:space="preserve"><value>Vérifiez vos identifiants Terrier Hub. Les comptes à deux facteurs ne peuvent pas utiliser ce formulaire.</value></data>
   <data name="Please confirm your password again before linking Google." xml:space="preserve"><value>Confirmez à nouveau votre mot de passe avant d'associer Google.</value></data>
   <data name="This Google account could not be associated. It may already belong to another account." xml:space="preserve"><value>Ce compte Google n'a pas pu être associé. Il appartient peut-être déjà à un autre compte.</value></data>
   <data name="An account already uses this email. Sign in below to associate it." xml:space="preserve"><value>Un compte utilise déjà cet e-mail. Connectez-vous ci-dessous pour l'associer.</value></data>

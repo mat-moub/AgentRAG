@@ -5,7 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <!-- Texts of the Razor pages. HTML is allowed (IHtmlLocalizer); {0} arguments are encoded. -->
-  <data name="Layout.DefaultTitle" xml:space="preserve"><value>AgentRAG — Accès au compte</value></data>
+  <data name="Layout.DefaultTitle" xml:space="preserve"><value>Terrier Hub — Accès au compte</value></data>
   <data name="Layout.SiteInformation" xml:space="preserve"><value>Informations sur le site</value></data>
   <data name="Nav.Connect" xml:space="preserve"><value>Connecter votre assistant IA</value></data>
   <data name="Nav.About" xml:space="preserve"><value>À propos</value></data>
@@ -13,15 +13,15 @@
   <data name="Nav.Privacy" xml:space="preserve"><value>Politique de confidentialité</value></data>
   <data name="Nav.Terms" xml:space="preserve"><value>Conditions d'utilisation</value></data>
   <data name="Public.SkipToContent" xml:space="preserve"><value>Aller au contenu</value></data>
-  <data name="Public.Home" xml:space="preserve"><value>Accueil AgentRAG</value></data>
+  <data name="Public.Home" xml:space="preserve"><value>Accueil Terrier Hub</value></data>
   <data name="Public.Tagline" xml:space="preserve"><value>La bonne réponse, avec sa source.</value></data>
   <data name="Public.SignIn" xml:space="preserve"><value>Se connecter</value></data>
-  <data name="Public.AboutEyebrow" xml:space="preserve"><value>À propos d'AgentRAG</value></data>
+  <data name="Public.AboutEyebrow" xml:space="preserve"><value>À propos de Terrier Hub</value></data>
   <data name="Public.FooterNav" xml:space="preserve"><value>Pied de page</value></data>
   <data name="Public.OpenSource" xml:space="preserve"><value>Open source.</value></data>
-  <data name="Account.Email" xml:space="preserve"><value>E-mail AgentRAG</value></data>
-  <data name="Account.Password" xml:space="preserve"><value>Mot de passe AgentRAG</value></data>
-  <data name="Login.Title" xml:space="preserve"><value>Se connecter à AgentRAG</value></data>
+  <data name="Account.Email" xml:space="preserve"><value>E-mail Terrier Hub</value></data>
+  <data name="Account.Password" xml:space="preserve"><value>Mot de passe Terrier Hub</value></data>
+  <data name="Login.Title" xml:space="preserve"><value>Se connecter à Terrier Hub</value></data>
   <data name="Login.Intro" xml:space="preserve"><value>Utilisez le compte auquel appartiennent vos documents.</value></data>
   <data name="Login.ContinueWithGoogle" xml:space="preserve"><value>Continuer avec Google</value></data>
   <data name="Login.Password" xml:space="preserve"><value>Mot de passe</value></data>
@@ -29,82 +29,82 @@
   <data name="GoogleNew.Title" xml:space="preserve"><value>Connecter votre compte Google</value></data>
   <data name="GoogleNew.GoogleAccount" xml:space="preserve"><value><![CDATA[Compte Google : <strong>{0}</strong>]]></value></data>
   <data name="GoogleNew.ExistingTitle" xml:space="preserve"><value>Vous avez déjà des documents ?</value></data>
-  <data name="GoogleNew.ExistingIntro" xml:space="preserve"><value>Connectez-vous à votre compte AgentRAG existant pour en garder l'accès.</value></data>
+  <data name="GoogleNew.ExistingIntro" xml:space="preserve"><value>Connectez-vous à votre compte Terrier Hub existant pour en garder l'accès.</value></data>
   <data name="GoogleNew.Associate" xml:space="preserve"><value>Associer à mon compte existant</value></data>
-  <data name="GoogleNew.NewTitle" xml:space="preserve"><value>Nouveau sur AgentRAG ?</value></data>
+  <data name="GoogleNew.NewTitle" xml:space="preserve"><value>Nouveau sur Terrier Hub ?</value></data>
   <data name="GoogleNew.NewIntro" xml:space="preserve"><value>Créez un compte avec une base de connaissances vide.</value></data>
   <data name="GoogleNew.Create" xml:space="preserve"><value>Créer un nouveau compte avec Google</value></data>
   <data name="Link.Title" xml:space="preserve"><value>Associer votre compte Google</value></data>
-  <data name="Link.Intro" xml:space="preserve"><value>Confirmez votre mot de passe AgentRAG, puis choisissez votre compte Google. Vos documents existants resteront dans ce compte.</value></data>
+  <data name="Link.Intro" xml:space="preserve"><value>Confirmez votre mot de passe Terrier Hub, puis choisissez votre compte Google. Vos documents existants resteront dans ce compte.</value></data>
   <data name="Link.Submit" xml:space="preserve"><value>Confirmer et choisir le compte Google</value></data>
   <data name="Consent.Eyebrow" xml:space="preserve"><value>Connecter une application</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Autoriser l'accès à vos documents ?</value></data>
-  <data name="Consent.Request" xml:space="preserve"><value><![CDATA[<strong>{0}</strong> souhaite se connecter à AgentRAG en tant que <strong>{1}</strong>.]]></value></data>
-  <data name="Consent.Scope" xml:space="preserve"><value>Elle pourra lister vos documents, rechercher dans leur contenu et poser des questions à leur sujet. Les requêtes peuvent envoyer des passages pertinents au modèle configuré dans AgentRAG.</value></data>
+  <data name="Consent.Request" xml:space="preserve"><value><![CDATA[<strong>{0}</strong> souhaite se connecter à Terrier Hub en tant que <strong>{1}</strong>.]]></value></data>
+  <data name="Consent.Scope" xml:space="preserve"><value>Elle pourra lister vos documents, rechercher dans leur contenu et poser des questions à leur sujet. Les requêtes peuvent envoyer des passages pertinents au modèle configuré dans Terrier Hub.</value></data>
   <data name="Consent.Warning" xml:space="preserve"><value>Le nom du client est fourni par l'application qui demande l'accès. Ne continuez que si vous êtes à l'origine de cette connexion.</value></data>
   <data name="Consent.Allow" xml:space="preserve"><value>Autoriser l'accès</value></data>
   <data name="Consent.Decline" xml:space="preserve"><value>Refuser</value></data>
-  <data name="About.Title" xml:space="preserve"><value>AgentRAG — La bonne réponse, avec sa source</value></data>
+  <data name="About.Title" xml:space="preserve"><value>Terrier Hub — La bonne réponse, avec sa source</value></data>
   <data name="About.Heading" xml:space="preserve"><value>La bonne réponse, avec sa source.</value></data>
-  <data name="About.Intro" xml:space="preserve"><value>Posez une question à vos documents avec vos propres mots et obtenez une réponse qui montre exactement d'où elle vient. AgentRAG lit les documents et le code que vous ajoutez à votre bibliothèque, rédige un wiki qui les résume et cite les passages sur lesquels il s'appuie.</value></data>
-  <data name="About.Plugin" xml:space="preserve"><value>Le plugin AgentRAG connecte ChatGPT et Codex à votre compte via OAuth. Ses outils listent les documents, recherchent des passages et répondent aux questions. Ils n'accèdent qu'à la base de connaissances de l'utilisateur authentifié et n'effectuent que des opérations de lecture. L'import et la gestion des documents se font sur le site AgentRAG.</value></data>
+  <data name="About.Intro" xml:space="preserve"><value>Posez une question à vos documents avec vos propres mots et obtenez une réponse qui montre exactement d'où elle vient. Terrier Hub lit les documents et le code que vous ajoutez à votre bibliothèque, rédige un wiki qui les résume et cite les passages sur lesquels il s'appuie.</value></data>
+  <data name="About.Plugin" xml:space="preserve"><value>Le plugin Terrier Hub connecte ChatGPT et Codex à votre compte via OAuth. Ses outils listent les documents, recherchent des passages et répondent aux questions. Ils n'accèdent qu'à la base de connaissances de l'utilisateur authentifié et n'effectuent que des opérations de lecture. L'import et la gestion des documents se font sur le site Terrier Hub.</value></data>
   <data name="About.Accuracy" xml:space="preserve"><value>Les réponses sont générées par un modèle d'IA et peuvent être incomplètes ou inexactes. Lisez les sources citées avant de vous fier à une réponse.</value></data>
-  <data name="About.Publisher" xml:space="preserve"><value><![CDATA[Publié et exploité par <strong>Mathieu MOUBRI</strong>. AgentRAG ne propose aucun achat et ne traite aucun paiement.]]></value></data>
-  <data name="Connect.Title" xml:space="preserve"><value>AgentRAG — Connecter votre assistant IA</value></data>
+  <data name="About.Publisher" xml:space="preserve"><value><![CDATA[Publié et exploité par <strong>Mathieu MOUBRI</strong>. Terrier Hub ne propose aucun achat et ne traite aucun paiement.]]></value></data>
+  <data name="Connect.Title" xml:space="preserve"><value>Terrier Hub — Connecter votre assistant IA</value></data>
   <data name="Connect.Heading" xml:space="preserve"><value>Connecter votre assistant IA</value></data>
-  <data name="Connect.Intro" xml:space="preserve"><value>Connectez Claude, Codex ou un autre assistant IA à AgentRAG. Il peut alors rechercher dans vos documents, lire vos wikis et répondre avec ses sources, uniquement dans les dossiers que votre compte peut lire. Il ne fait que lire : il ne modifie jamais rien.</value></data>
+  <data name="Connect.Intro" xml:space="preserve"><value>Connectez Claude, Codex ou un autre assistant IA à Terrier Hub. Il peut alors rechercher dans vos documents, lire vos wikis et répondre avec ses sources, uniquement dans les dossiers que votre compte peut lire. Il ne fait que lire : il ne modifie jamais rien.</value></data>
   <data name="Copy.Button" xml:space="preserve"><value>Copier</value></data>
   <data name="Copy.Done" xml:space="preserve"><value>Copié</value></data>
   <data name="Copy.Failed" xml:space="preserve"><value>Copie impossible. Sélectionnez le texte et copiez-le.</value></data>
   <data name="Connect.Mcp" xml:space="preserve"><value>Votre assistant se connecte via MCP (Model Context Protocol), un standard qui permet aux assistants IA d'utiliser d'autres outils. Adresse du serveur :</value></data>
-  <data name="Connect.Account" xml:space="preserve"><value>Il vous faut un compte AgentRAG. La connexion utilise OAuth : votre mot de passe est saisi sur AgentRAG, jamais dans l'assistant.</value></data>
+  <data name="Connect.Account" xml:space="preserve"><value>Il vous faut un compte Terrier Hub. La connexion utilise OAuth : votre mot de passe est saisi sur Terrier Hub, jamais dans l'assistant.</value></data>
   <data name="Connect.ClaudeHeading" xml:space="preserve"><value>Claude (application de bureau et web)</value></data>
   <data name="Connect.Step1" xml:space="preserve"><value><![CDATA[Dans la zone de message, ouvrez le menu <strong>+</strong>, puis <strong>Connectors</strong> › <strong>Browse connectors</strong>.]]></value></data>
   <data name="Connect.Step1Alt" xml:space="preserve"><value>Menu de la zone de message de Claude, Connectors ouvert et Browse connectors en surbrillance.</value></data>
   <data name="Connect.Step2" xml:space="preserve"><value><![CDATA[Choisissez <strong>Add</strong> › <strong>Add custom connector</strong>.]]></value></data>
   <data name="Connect.Step2Alt" xml:space="preserve"><value>Menu Add avec l'option Add custom connector.</value></data>
-  <data name="Connect.Step3" xml:space="preserve"><value><![CDATA[Nommez le connecteur <strong>AgentRag</strong>, collez l'adresse du serveur <code>{0}</code> et sélectionnez <strong>Continue</strong>.]]></value></data>
-  <data name="Connect.Step3Alt" xml:space="preserve"><value>Formulaire de connecteur personnalisé avec le nom AgentRag et l'adresse du serveur MCP.</value></data>
+  <data name="Connect.Step3" xml:space="preserve"><value><![CDATA[Nommez le connecteur <strong>Terrier Hub</strong>, collez l'adresse du serveur <code>{0}</code> et sélectionnez <strong>Continue</strong>.]]></value></data>
+  <data name="Connect.Step3Alt" xml:space="preserve"><value>Formulaire de connecteur personnalisé avec le nom Terrier Hub et l'adresse du serveur MCP.</value></data>
   <data name="Connect.Step4" xml:space="preserve"><value><![CDATA[Gardez les options détectées : <strong>Sign in now</strong> pour l'authentification et <strong>Register automatically</strong> pour le client OAuth, puis confirmez.]]></value></data>
   <data name="Connect.Step4Alt" xml:space="preserve"><value>Boîte de dialogue d'ajout de connecteur avec Sign in now et Register automatically sélectionnés.</value></data>
-  <data name="Connect.Step5" xml:space="preserve"><value>Une fenêtre de navigateur s'ouvre sur AgentRAG. Connectez-vous avec Google ou avec votre e-mail et votre mot de passe AgentRAG, puis autorisez Claude à lire votre base de connaissances.</value></data>
-  <data name="Connect.Step5Alt" xml:space="preserve"><value>Page de connexion à AgentRAG avec Continuer avec Google, les champs e-mail et mot de passe AgentRAG et un bouton Se connecter.</value></data>
-  <data name="Connect.Step6" xml:space="preserve"><value><![CDATA[De retour dans Claude, vérifiez que <strong>AgentRag</strong> est activé dans le menu des connecteurs de la conversation. Posez une question sur vos documents : Claude appelle les outils AgentRAG et cite ses sources.]]></value></data>
-  <data name="Connect.Step6Alt" xml:space="preserve"><value>Menu des connecteurs avec le connecteur AgentRag activé.</value></data>
+  <data name="Connect.Step5" xml:space="preserve"><value>Une fenêtre de navigateur s'ouvre sur Terrier Hub. Connectez-vous avec Google ou avec votre e-mail et votre mot de passe Terrier Hub, puis autorisez Claude à lire votre base de connaissances.</value></data>
+  <data name="Connect.Step5Alt" xml:space="preserve"><value>Page de connexion à Terrier Hub avec Continuer avec Google, les champs e-mail et mot de passe Terrier Hub et un bouton Se connecter.</value></data>
+  <data name="Connect.Step6" xml:space="preserve"><value><![CDATA[De retour dans Claude, vérifiez que <strong>Terrier Hub</strong> est activé dans le menu des connecteurs de la conversation. Posez une question sur vos documents : Claude appelle les outils Terrier Hub et cite ses sources.]]></value></data>
+  <data name="Connect.Step6Alt" xml:space="preserve"><value>Menu des connecteurs avec le connecteur Terrier Hub activé.</value></data>
   <data name="Connect.CodeHeading" xml:space="preserve"><value>Claude Code</value></data>
-  <data name="Connect.CodeIntro" xml:space="preserve"><value><![CDATA[Ajoutez le serveur depuis un terminal, puis lancez <code>/mcp</code> dans Claude Code et choisissez <strong>AgentRag</strong> pour vous connecter :]]></value></data>
+  <data name="Connect.CodeIntro" xml:space="preserve"><value><![CDATA[Ajoutez le serveur depuis un terminal, puis lancez <code>/mcp</code> dans Claude Code et choisissez <strong>agentrag</strong> pour vous connecter :]]></value></data>
   <data name="Connect.OtherHeading" xml:space="preserve"><value>Autres clients MCP</value></data>
   <data name="Connect.OtherIntro" xml:space="preserve"><value><![CDATA[Tout client compatible avec Streamable HTTP et OAuth peut se connecter avec la même adresse de serveur. Si une connexion ou un appel d'outil échoue, consultez la page <a href="/support">Assistance</a>.]]></value></data>
-  <data name="Privacy.Title" xml:space="preserve"><value>AgentRAG — Projet de politique de confidentialité</value></data>
+  <data name="Privacy.Title" xml:space="preserve"><value>Terrier Hub — Projet de politique de confidentialité</value></data>
   <data name="Privacy.Heading" xml:space="preserve"><value>Politique de confidentialité</value></data>
   <data name="Privacy.Draft" xml:space="preserve"><value>Projet en attente de validation par l'éditeur. Les durées de conservation des journaux d'hébergement, des sauvegardes et du nettoyage doivent être confirmées avant la publication de cette politique.</value></data>
-  <data name="Privacy.Operator" xml:space="preserve"><value><![CDATA[AgentRAG est exploité par Mathieu MOUBRI. Contact : <a href="mailto:mathieu.moubri@gmail.com">mathieu.moubri@gmail.com</a>.]]></value></data>
+  <data name="Privacy.Operator" xml:space="preserve"><value><![CDATA[Terrier Hub est exploité par Mathieu MOUBRI. Contact : <a href="mailto:mathieu.moubri@gmail.com">mathieu.moubri@gmail.com</a>.]]></value></data>
   <data name="Privacy.InformationHeading" xml:space="preserve"><value>Données traitées</value></data>
   <data name="Privacy.Information" xml:space="preserve"><value>E-mail et identifiants du compte ; profil/identifiant de connexion Google lorsque cette option est choisie ; titres et textes des documents, passages et embeddings ; questions et contexte de conversation pertinent ; autorisations/jetons OAuth ; et informations techniques de requête/d'erreur nécessaires au fonctionnement du service.</value></data>
   <data name="Privacy.PurposeHeading" xml:space="preserve"><value>Finalités et destinataires</value></data>
   <data name="Privacy.Purpose" xml:space="preserve"><value>Les données servent à vous authentifier, à maintenir votre base de connaissances, à retrouver des passages, à générer des réponses et des citations, et à analyser les incidents. Le site et la base de données PostgreSQL sont hébergés par MonsterASP.NET en Europe. Azure AI Foundry, en Suède, traite les entrées du modèle et des embeddings, y compris les questions et le contenu pertinent des documents. Google traite la connexion Google. Le client que vous connectez, y compris ChatGPT ou Codex, reçoit les résultats d'outils demandés et traite son propre historique de conversation selon ses propres politiques.</value></data>
   <data name="Privacy.RetentionHeading" xml:space="preserve"><value>Conservation et suppression</value></data>
-  <data name="Privacy.Retention" xml:space="preserve"><value>Les données du compte sont conservées tant que votre compte existe. Les documents, passages et embeddings sont conservés jusqu'à ce que vous supprimiez un document ou que votre compte soit supprimé. La suppression d'un document retire ses passages de la base de données active. Les conversations ne sont pas enregistrées dans la base de données d'AgentRAG. Les jetons d'accès OAuth durent une heure ; les jetons d'actualisation durent 30 jours, avec rotation et révocation. Les enregistrements OAuth expirés peuvent subsister jusqu'au nettoyage.</value></data>
+  <data name="Privacy.Retention" xml:space="preserve"><value>Les données du compte sont conservées tant que votre compte existe. Les documents, passages et embeddings sont conservés jusqu'à ce que vous supprimiez un document ou que votre compte soit supprimé. La suppression d'un document retire ses passages de la base de données active. Les conversations ne sont pas enregistrées dans la base de données de Terrier Hub. Les jetons d'accès OAuth durent une heure ; les jetons d'actualisation durent 30 jours, avec rotation et révocation. Les enregistrements OAuth expirés peuvent subsister jusqu'au nettoyage.</value></data>
   <data name="Privacy.Backups" xml:space="preserve"><value>Les sauvegardes des prestataires, les copies de reprise après sinistre et les journaux d'infrastructure ont leur propre durée de conservation. Leurs durées exactes pour ce déploiement sont en cours de vérification ; aucune suppression immédiate de toutes les copies des prestataires n'est garantie.</value></data>
   <data name="Privacy.ChoicesHeading" xml:space="preserve"><value>Vos choix</value></data>
   <data name="Privacy.Choices" xml:space="preserve"><value>Supprimez des documents sur le site, déconnectez des clients, révoquez l'accès Google dans votre compte Google, ou contactez l'éditeur pour toute demande de suppression du compte, d'accès ou de rectification. Une vérification d'identité peut être demandée. Les droits prévus par la loi applicable sont préservés.</value></data>
-  <data name="Support.Title" xml:space="preserve"><value>AgentRAG — Assistance</value></data>
-  <data name="Support.Heading" xml:space="preserve"><value>Assistance AgentRAG</value></data>
+  <data name="Support.Title" xml:space="preserve"><value>Terrier Hub — Assistance</value></data>
+  <data name="Support.Heading" xml:space="preserve"><value>Assistance Terrier Hub</value></data>
   <data name="Support.Contact" xml:space="preserve"><value><![CDATA[Contactez <strong>Mathieu MOUBRI</strong> à <a href="mailto:mathieu.moubri@gmail.com">mathieu.moubri@gmail.com</a> pour obtenir de l'aide, demander la suppression de votre compte ou poser une question sur vos données personnelles.]]></value></data>
   <data name="Support.HelpHeading" xml:space="preserve"><value>Demander de l'aide</value></data>
-  <data name="Support.Help" xml:space="preserve"><value>Décrivez le problème, quand il s'est produit et l'adresse e-mail de votre compte AgentRAG. Joignez une capture d'écran caviardée si elle est utile. N'envoyez ni mots de passe, ni jetons OAuth, ni clés d'API, ni contenu de documents confidentiels.</value></data>
+  <data name="Support.Help" xml:space="preserve"><value>Décrivez le problème, quand il s'est produit et l'adresse e-mail de votre compte Terrier Hub. Joignez une capture d'écran caviardée si elle est utile. N'envoyez ni mots de passe, ni jetons OAuth, ni clés d'API, ni contenu de documents confidentiels.</value></data>
   <data name="Support.SignInHeading" xml:space="preserve"><value>Connexion</value></data>
-  <data name="Support.SignIn" xml:space="preserve"><value>Utilisez Continuer avec Google ou votre e-mail et votre mot de passe AgentRAG existants. Associer Google à un compte existant conserve ses documents dans ce compte. Créer un compte distinct démarre une base de connaissances vide.</value></data>
+  <data name="Support.SignIn" xml:space="preserve"><value>Utilisez Continuer avec Google ou votre e-mail et votre mot de passe Terrier Hub existants. Associer Google à un compte existant conserve ses documents dans ce compte. Créer un compte distinct démarre une base de connaissances vide.</value></data>
   <data name="Support.AccountHeading" xml:space="preserve"><value>Vos documents et votre compte</value></data>
   <data name="Support.Account" xml:space="preserve"><value>Vous pouvez supprimer chaque document sur le site. Pour demander la suppression de votre compte, écrivez à l'adresse d'assistance depuis l'e-mail associé à votre compte. Nous pourrons avoir besoin de vérifier votre identité avant d'agir.</value></data>
-  <data name="Terms.Title" xml:space="preserve"><value>AgentRAG — Projet de conditions d'utilisation</value></data>
+  <data name="Terms.Title" xml:space="preserve"><value>Terrier Hub — Projet de conditions d'utilisation</value></data>
   <data name="Terms.Heading" xml:space="preserve"><value>Conditions d'utilisation</value></data>
   <data name="Terms.Draft" xml:space="preserve"><value>Projet en attente de validation par l'éditeur et d'harmonisation avec la politique de confidentialité définitive.</value></data>
-  <data name="Terms.Operator" xml:space="preserve"><value><![CDATA[AgentRAG est exploité par Mathieu MOUBRI (<a href="mailto:mathieu.moubri@gmail.com">mathieu.moubri@gmail.com</a>). Le service fournit l'indexation de documents, la recherche sémantique et des réponses générées par IA. Il ne propose ni achats, ni abonnements payants, ni paiements.]]></value></data>
+  <data name="Terms.Operator" xml:space="preserve"><value><![CDATA[Terrier Hub est exploité par Mathieu MOUBRI (<a href="mailto:mathieu.moubri@gmail.com">mathieu.moubri@gmail.com</a>). Le service fournit l'indexation de documents, la recherche sémantique et des réponses générées par IA. Il ne propose ni achats, ni abonnements payants, ni paiements.]]></value></data>
   <data name="Terms.UseHeading" xml:space="preserve"><value>Utilisation du service</value></data>
   <data name="Terms.Use" xml:space="preserve"><value>Vous êtes responsable de votre compte, des droits sur les documents que vous importez et d'un usage conforme à la loi. N'importez pas de secrets d'authentification, ne tentez pas d'accéder sans autorisation à un autre compte et ne contournez pas les contrôles du service. Le plugin ne lit que la base de connaissances de l'utilisateur authentifié. L'import et la suppression de documents sont des fonctions du site.</value></data>
   <data name="Terms.AnswersHeading" xml:space="preserve"><value>Réponses générées</value></data>
-  <data name="Terms.Answers" xml:space="preserve"><value>Les réponses peuvent être inexactes, incomplètes ou obsolètes. Vérifiez les documents sources avant de vous y fier. AgentRAG ne fournit aucun conseil professionnel juridique, médical ou financier.</value></data>
+  <data name="Terms.Answers" xml:space="preserve"><value>Les réponses peuvent être inexactes, incomplètes ou obsolètes. Vérifiez les documents sources avant de vous y fier. Terrier Hub ne fournit aucun conseil professionnel juridique, médical ou financier.</value></data>
   <data name="Terms.ContentHeading" xml:space="preserve"><value>Contenu et fonctionnement</value></data>
   <data name="Terms.Content" xml:space="preserve"><value>Vous conservez vos droits sur le contenu importé. La fourniture du service nécessite un stockage et des traitements, y compris l'envoi des données nécessaires aux prestataires décrits dans la politique de confidentialité. La disponibilité dépend des prestataires d'hébergement, d'authentification et de modèles. La maintenance, les interruptions et les limites des prestataires peuvent affecter l'accès. Ces conditions n'écartent pas les droits qui ne peuvent légalement être exclus.</value></data>
   <data name="Terms.AccountHeading" xml:space="preserve"><value>Compte et assistance</value></data>

@@ -1,10 +1,10 @@
 ---
-description: Load the context of a subject from your AgentRAG wikis (compiled, interlinked pages on features, rules, concepts and code), then verify it in the sources. Use to understand a feature, a rule or a module before working on it, or to move between the documentation and the code.
+description: Load the context of a subject from your Terrier Hub wikis (compiled, interlinked pages on features, rules, concepts and code), then verify it in the sources. Use to understand a feature, a rule or a module before working on it, or to move between the documentation and the code.
 argument-hint: <subject> [folderId]
 allowed-tools: mcp__plugin_agentrag_agentrag__list_wikis, mcp__plugin_agentrag_agentrag__wiki_index, mcp__plugin_agentrag_agentrag__wiki_search, mcp__plugin_agentrag_agentrag__wiki_read_page, mcp__plugin_agentrag_agentrag__wiki_graph, mcp__plugin_agentrag_agentrag__wiki_trace, mcp__plugin_agentrag_agentrag__outline_document, mcp__plugin_agentrag_agentrag__grep_passages, mcp__plugin_agentrag_agentrag__search_knowledge_base, mcp__plugin_agentrag_agentrag__read_passages, mcp__plugin_agentrag_agentrag__list_documents, mcp__plugin_agentrag_agentrag__list_repositories
 ---
 
-Load the context of `$ARGUMENTS` from the user's AgentRAG wikis. A wiki is a set of interlinked
+Load the context of `$ARGUMENTS` from the user's Terrier Hub wikis. A wiki is a set of interlinked
 pages written by a model from a folder's documents and connected Git repositories:
 
 - functional pages: features, concepts, rules;

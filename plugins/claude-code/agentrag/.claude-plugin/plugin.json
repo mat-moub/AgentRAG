@@ -1,8 +1,8 @@
 {
   "name": "agentrag",
   "version": "0.5.0",
-  "description": "Load context from your AgentRAG wikis, find passages in your documents by grep, vector index or exhaustive vector search, and ask grounded questions with source citations.",
-  "author": { "name": "AgentRAG" },
+  "description": "Load context from your Terrier Hub wikis, find passages in your documents by grep, vector index or exhaustive vector search, and ask grounded questions with source citations.",
+  "author": { "name": "Terrier Hub" },
   "license": "MIT",
   "keywords": ["rag", "documents", "search", "citations", "wiki", "mcp"]
 }

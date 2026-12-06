@@ -3,7 +3,7 @@ import { CaretDownIcon, CheckCircleIcon, CircleHalfIcon, MinusIcon } from '@phos
 import { useI18n } from '../../i18n'
 import { useMediaQuery } from './motion'
 
-/** How well each approach does it, column by column: AgentRAG, word-for-word search, wiki alone, search by meaning. */
+/** How well each approach does it, column by column: Terrier Hub, word-for-word search, wiki alone, search by meaning. */
 type Support = 'yes' | 'partly' | 'no'
 const support: Support[][] = [
   ['yes', 'yes', 'no', 'no'], // exact words
@@ -43,7 +43,7 @@ function Detail({ title, detail, titleClassName = '', center = false }: { title:
   </>
 }
 
-/** What each way of searching can do: AgentRAG ticks every line because it combines them. */
+/** What each way of searching can do: Terrier Hub ticks every line because it combines them. */
 export function FeatureComparison() {
   const { t } = useI18n()
   const why = t.landing.why

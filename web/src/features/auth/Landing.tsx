@@ -166,7 +166,7 @@ function AudienceShowcase() {
 }
 
 /**
- * A question and the answer AgentRAG gives, as a short conversation: the question in the asker's colour (`solid`),
+ * A question and the answer Terrier Hub gives, as a short conversation: the question in the asker's colour (`solid`),
  * then the answer and its sources, coloured by kind, one after the other.
  */
 function Conversation({ item, solid, className = '' }: { item: { question: string; answer: string; sources: readonly string[] }; solid: string; className?: string }) {
@@ -222,7 +222,7 @@ function ConnectAssistant() {
 }
 
 /**
- * The sections shown under the sign-in form, on one example from start to end: what AgentRAG does (the animated hero,
+ * The sections shown under the sign-in form, on one example from start to end: what Terrier Hub does (the animated hero,
  * then search from the big picture to the exact line), how (four steps), for whom (practical cases) and why (what each
  * way of searching can do).
  */

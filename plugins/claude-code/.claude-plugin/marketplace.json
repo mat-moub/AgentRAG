@@ -1,12 +1,12 @@
 {
   "name": "agentrag-claude",
-  "owner": { "name": "AgentRAG" },
-  "metadata": { "description": "Claude Code plugins for AgentRAG." },
+  "owner": { "name": "Terrier Hub" },
+  "metadata": { "description": "Claude Code plugins for Terrier Hub." },
   "plugins": [
     {
       "name": "agentrag",
       "source": "./agentrag",
-      "description": "Ask your AgentRAG documents a question and get an answer with its sources.",
+      "description": "Ask your Terrier Hub documents a question and get an answer with its sources.",
       "category": "productivity"
     }
   ]

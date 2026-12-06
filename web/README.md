@@ -25,7 +25,7 @@ The tests use mocked API responses; they do not need PostgreSQL with pgvector or
 
 ## Customize a fork
 
-Start with [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md). Edit the semantic theme in `src/index.css`, shared primitives in `src/components/`, and feature modules in `src/features/`. Replace `public/brand/mark.png` and the favicon files to rebrand. There is no runtime dependency on a CDN, remote font provider or design service.
+Start with [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md). Edit the semantic theme in `src/index.css`, shared primitives in `src/components/`, and feature modules in `src/features/`. To rebrand, replace the reference logo `public/brand/terrier-line.svg` and run `scripts/Export-Brand.ps1`, which exports the mark, favicons and icons. There is no runtime dependency on a CDN, remote font provider or design service.
 
 The API client stays in `src/api.ts`. Chat messages are session-local and disappear on reload or sign-out. The backend currently returns an answer string with document-title citations; the UI renders Markdown without executing HTML or loading remote images. Source titles are not fabricated into clickable excerpts.
 

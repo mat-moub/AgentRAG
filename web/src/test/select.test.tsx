@@ -25,7 +25,7 @@ function Controlled({ searchable = false, onChange = ignoreChange }: { searchabl
   return <Select label="Destination" name="destination" value={value} options={options} searchable={searchable} onValueChange={next => { setValue(next); onChange(next) }} />
 }
 
-describe('AgentRAG Select', () => {
+describe('Terrier Hub Select', () => {
   it('opens the list, exposes selection and commits a clicked option without submitting its form', async () => {
     const user = userEvent.setup()
     const submitted = vi.fn(e => e.preventDefault())

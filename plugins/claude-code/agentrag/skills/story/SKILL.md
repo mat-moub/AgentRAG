@@ -1,10 +1,10 @@
 ---
-description: Draft a user story from a need, grounded in your AgentRAG product documentation and connected code repositories. Use when a product owner wants a story, acceptance criteria or a functional note that matches what the product and code actually do.
+description: Draft a user story from a need, grounded in your Terrier Hub product documentation and connected code repositories. Use when a product owner wants a story, acceptance criteria or a functional note that matches what the product and code actually do.
 argument-hint: <need or feature idea> [folderId]
 allowed-tools: mcp__plugin_agentrag_agentrag__list_wikis, mcp__plugin_agentrag_agentrag__wiki_index, mcp__plugin_agentrag_agentrag__wiki_search, mcp__plugin_agentrag_agentrag__wiki_read_page, mcp__plugin_agentrag_agentrag__wiki_graph, mcp__plugin_agentrag_agentrag__wiki_trace, mcp__plugin_agentrag_agentrag__outline_document, mcp__plugin_agentrag_agentrag__grep_passages, mcp__plugin_agentrag_agentrag__search_knowledge_base, mcp__plugin_agentrag_agentrag__search_exhaustive, mcp__plugin_agentrag_agentrag__read_passages, mcp__plugin_agentrag_agentrag__list_documents, mcp__plugin_agentrag_agentrag__list_repositories
 ---
 
-Draft a user story for `$ARGUMENTS` from the user's AgentRAG library. Write for a product
+Draft a user story for `$ARGUMENTS` from the user's Terrier Hub library. Write for a product
 owner: plain language, no code in the story itself.
 
 0. **Wiki first.** Call `list_wikis`. If a wiki covers the subject, use `wiki_search` and
