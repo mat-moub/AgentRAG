@@ -70,5 +70,5 @@ feature folder. Document new primitives in `components/README.md`.
 The brand is Terrier, the mascot. Its masters are the transparent PNG files in `design/mascot` (`head.png` and
 one file per scene), generated from the app icon `design/terrier-hub-icon-preview.png`. Never edit the exported
 files: replace a master, then run `scripts/export_brand.py` (Python and Pillow), which exports the mark
-(`brand/terrier-head.png`), favicons, app icon (MCP, plugins, README) and the `Mascot` scenes, and copies them to
+(`brand/mark.png`), favicons, app icon (MCP, plugins, README) and the `Mascot` scenes, and copies them to
 the API `wwwroot`. Then update the `Brand` wordmark and edit tokens in `index.css`. Keep the API's `wwwroot/brand` and Razor `public-pages.css` consistent with the SPA.

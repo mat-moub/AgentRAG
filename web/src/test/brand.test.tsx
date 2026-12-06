@@ -8,7 +8,7 @@ describe('Brand and Mascot', () => {
     const { container } = render(<Brand />)
     expect(screen.getByLabelText('Terrier Hub')).toHaveTextContent('Terrier Hub')
     const head = container.querySelector('img')!
-    expect(head).toHaveAttribute('src', '/brand/terrier-head.png')
+    expect(head).toHaveAttribute('src', '/brand/mark.png')
     expect(head).toHaveAttribute('alt', '')
     expect(head).toHaveAttribute('aria-hidden', 'true')
   })

@@ -177,7 +177,7 @@ function Conversation({ item, solid, className = '' }: { item: { question: strin
       <span className="sr-only">{t.landing.asks} </span>{item.question}
     </p>
     <div className="rise-in flex items-start gap-3" style={{ animationDelay: '350ms' }}>
-      <img src={`${import.meta.env.BASE_URL}brand/terrier-head.png`} alt="" width="36" height="36" className="mt-0.5 hidden size-9 shrink-0 object-contain sm:block" />
+      <img src={`${import.meta.env.BASE_URL}brand/mark.png`} alt="" width="36" height="36" className="mt-0.5 hidden size-9 shrink-0 object-contain sm:block" />
       <div className="min-w-0 flex-1 rounded-panel rounded-tl-sm border border-line bg-surface p-4 shadow-sm">
         <p className="text-[15px] leading-7"><span className="sr-only">{t.landing.answers} </span>{item.answer}</p>
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t.landing.sources}>
@@ -202,14 +202,13 @@ function ConnectAssistant() {
   return <div className="grid gap-6 rounded-panel border border-line bg-surface p-5 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-10">
     <div className="flex gap-4">
       <Mascot scene="connect" className="hidden w-20 shrink-0 self-center sm:block" />
-      {/* The assistants it connects to, as two overlapping badges on small screens; wider
-          screens show Terrier holding its plug instead. The text names them. */}
-      <span aria-hidden className="flex shrink-0 -space-x-2.5 self-start sm:hidden">
-        {['claude', 'openai'].map(logo => <span key={logo} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface shadow-sm">
-          <img src={`${import.meta.env.BASE_URL}logos/${logo}.svg`} alt="" width="22" height="22" className="size-[22px]" />
-        </span>)}
-      </span>
       <div>
+        {/* The assistants it connects to, as two overlapping badges; the text names them. */}
+        <span aria-hidden className="mb-3 flex -space-x-2.5">
+          {['claude', 'openai'].map(logo => <span key={logo} className="flex size-11 items-center justify-center rounded-full border border-line bg-surface shadow-sm">
+            <img src={`${import.meta.env.BASE_URL}logos/${logo}.svg`} alt="" width="22" height="22" className="size-[22px]" />
+          </span>)}
+        </span>
         <h3 className="text-lg font-semibold">{t.landing.connectTitle}</h3>
         <p className="mt-1 text-sm leading-6 text-muted">{t.landing.connectText}</p>
       </div>
