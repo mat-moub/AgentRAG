@@ -53,6 +53,9 @@
   <data name="Connect.Title" xml:space="preserve"><value>AgentRAG — Conectar su asistente de IA</value></data>
   <data name="Connect.Heading" xml:space="preserve"><value>Conectar su asistente de IA</value></data>
   <data name="Connect.Intro" xml:space="preserve"><value>Conecte Claude, Codex u otro asistente de IA a AgentRAG. Podrá buscar en sus documentos, leer sus wikis y responder con sus fuentes, solo en las carpetas que su cuenta puede leer. Solo lee: nunca modifica nada.</value></data>
+  <data name="Copy.Button" xml:space="preserve"><value>Copiar</value></data>
+  <data name="Copy.Done" xml:space="preserve"><value>Copiado</value></data>
+  <data name="Copy.Failed" xml:space="preserve"><value>No se pudo copiar. Seleccione el texto y cópielo.</value></data>
   <data name="Connect.Mcp" xml:space="preserve"><value>Su asistente se conecta mediante MCP (Model Context Protocol), un estándar que permite a los asistentes de IA usar otras herramientas. Dirección del servidor:</value></data>
   <data name="Connect.Account" xml:space="preserve"><value>Necesita una cuenta de AgentRAG. El inicio de sesión usa OAuth: su contraseña se introduce en AgentRAG, nunca en el asistente.</value></data>
   <data name="Connect.ClaudeHeading" xml:space="preserve"><value>Claude (escritorio y web)</value></data>

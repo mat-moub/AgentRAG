@@ -103,6 +103,18 @@ public class LocalizationTests
     }
 
     [Fact]
+    public async Task ConnectPage_OffersToCopyTheServerAddressAndTheCommand_InTheVisitorsLanguage()
+    {
+        await using var host = await Host.StartAsync();
+        var html = await host.PageAsync("/connect", acceptLanguage: "fr");
+        Assert.Contains("<script src=\"/js/copy-code.js?v=", html);
+        Assert.Contains("data-copy=\"http://127.0.0.1:5000/mcp\"", html);
+        Assert.Contains("data-copy=\"claude mcp add --transport http agentrag http://127.0.0.1:5000/mcp\"", html);
+        Assert.Contains("aria-label=\"Copier\"", html);
+        Assert.Contains("data-copied=\"Copié\"", html);
+    }
+
+    [Fact]
     public async Task LibraryError_IsTranslated_AndKeepsAStableCode()
     {
         await using var host = await Host.StartAsync();

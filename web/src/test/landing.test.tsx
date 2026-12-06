@@ -77,14 +77,46 @@ describe('Landing page', () => {
     expect(within(stage).getByRole('region', { name: 'Legend' })).toHaveTextContent('The code implements the rule')
   })
 
-  it('gives each audience a practical case of the example, with its question, answer and sources', () => {
+  it('gives each audience a practical case of the example, one reader at a time, with its question, answer and sources', async () => {
     render(<Login onDone={vi.fn()} />)
 
-    const cases = within(screen.getByRole('region', { name: 'One library, every way of asking.' })).getAllByRole('list', { name: 'Sources' })
-    expect(cases).toHaveLength(4)
-    expect(screen.getByText('Where is the three-day limit enforced?')).toBeInTheDocument()
-    expect(within(cases[0]).getByText('RemoteWorkPolicy.ts:40')).toBeInTheDocument()
-    expect(within(cases[3]).getAllByRole('listitem').map(item => item.textContent)).toEqual(['API guide · passages 1 and 3', 'TokenService.ts', 'RateLimiter.ts'])
+    const readers = within(screen.getByRole('tablist', { name: 'Choose a reader' })).getAllByRole('tab')
+    expect(readers.map(tab => tab.getAttribute('aria-label'))).toEqual(['Product owners', 'Developers', 'Support teams', 'Legal and business teams'])
+    expect(readers[0]).toHaveAttribute('aria-selected', 'true')
+    let panel = screen.getByRole('tabpanel', { name: 'Product owners' })
+    expect(within(panel).getByText('Draft a story for booking a remote day from the calendar.')).toBeInTheDocument()
+    expect(within(panel).getByRole('list', { name: 'Sources' })).toHaveTextContent('Wiki · Remote work')
+
+    // A tap on a reader brings their case to the front; the arrow keys go from one reader to the next, round.
+    await userEvent.click(readers[2])
+    expect(readers[2]).toHaveAttribute('aria-selected', 'true')
+    expect(readers[0]).toHaveAttribute('aria-selected', 'false')
+    panel = screen.getByRole('tabpanel', { name: 'Support teams' })
+    expect(within(within(panel).getByRole('list', { name: 'Sources' })).getAllByRole('listitem').map(item => item.textContent))
+      .toEqual(['API guide · passage 3', 'RateLimiter.ts'])
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(readers[1]).toHaveFocus()
+    expect(within(screen.getByRole('tabpanel', { name: 'Developers' })).getByText('RemoteWorkPolicy.ts:40')).toBeInTheDocument()
+    await userEvent.keyboard('{End}')
+    expect(screen.getByRole('tabpanel', { name: 'Legal and business teams' })).toBeInTheDocument()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(readers[0]).toHaveAttribute('aria-selected', 'true')
+    // There is no play or stop button: picking a reader stops the showcase for good.
+    expect(screen.queryByRole('button', { name: /play|stop/i })).not.toBeInTheDocument()
+  })
+
+  it('gives the MCP address to paste into an AI assistant, copied in one click', async () => {
+    const user = userEvent.setup()
+    render(<Login onDone={vi.fn()} />)
+
+    const address = screen.getByRole('textbox', { name: 'MCP server address' }) as HTMLInputElement
+    expect(address).toHaveAttribute('readonly')
+    expect(address.value).toMatch(/^https?:\/\/.+\/mcp$/)
+    const write = vi.spyOn(navigator.clipboard, 'writeText')
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(write).toHaveBeenCalledWith(address.value)
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    expect(screen.getAllByRole('status').some(status => status.textContent === 'Copied')).toBe(true)
   })
 
   it('compares the features of each way of searching: AgentRAG ticks every line, the others do not', () => {

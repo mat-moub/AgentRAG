@@ -57,6 +57,18 @@ h2 { margin: 32px 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -.0
 .site-footer p { margin: 0; }
 .page-content code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 13px; color: var(--ink); background: #efeee9; padding: 2px 6px; border-radius: 4px; }
 .page-content .code-block code { display: block; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+/* Code to copy: the copy button sits inside the frame, on the right; a tick replaces it once copied. The frame holds
+   the code, which scrolls on its own, beside the button: a long line's scroll bar stays under the code, and the button
+   on the line of text. */
+.copy-code { margin: 0 0 20px; }
+.copy-code-field { display: flex; align-items: flex-start; border: 1px solid var(--line); border-radius: 6px; background: #efeee9; }
+.page-content .copy-code code { flex: 1; min-width: 0; display: block; padding: 13px 8px 13px 16px; overflow-x: auto; white-space: pre; line-height: 1.5; background: transparent; border-radius: 6px 0 0 6px; }
+.copy-button { flex: none; margin: 6px 6px 0 0; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; }
+.copy-button:hover { color: var(--ink); background: #e4e3dc; }
+.copy-button .icon-check, .copy-code.copied .copy-button .icon-copy { display: none; }
+.copy-code.copied .copy-button .icon-check { display: block; color: var(--accent); }
+.copy-status { display: block; min-height: 20px; margin-top: 4px; font-size: 12px; line-height: 20px; font-weight: 600; color: var(--accent); }
+.copy-code.copy-failed .copy-status { color: #a3332b; font-weight: 400; }
 .steps { margin: 0 0 20px; padding-left: 24px; color: var(--muted); }
 .steps li { margin-bottom: 28px; padding-left: 4px; }
 .steps li::marker { color: var(--ink); font-weight: 600; }

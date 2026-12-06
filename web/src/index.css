@@ -94,6 +94,14 @@
     .wiki-sketch-node { transform-box: fill-box; transform-origin: center; animation: wiki-sketch-node 480ms cubic-bezier(0.2, 0.7, 0.3, 1.25) both; }
     .wiki-sketch-fade { animation: how-fade 600ms ease-out both; }
     .wiki-sketch-draw { stroke-dasharray: 1; animation: wiki-sketch-draw 900ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+    /* The bar under the reader in front fills while the audiences go by themselves; its end moves to the next one. */
+    .audience-progress { animation: audience-progress 8s linear both; }
+  }
+  /* It waits while the showcase is hovered, and while it is off screen. */
+  .audience-showcase:hover .audience-progress, .audience-progress.paused { animation-play-state: paused; }
+  @keyframes audience-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
   }
   @keyframes hero-rise {
     from { opacity: 0; transform: translateY(18px); }

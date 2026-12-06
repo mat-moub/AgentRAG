@@ -87,24 +87,30 @@ function PassagesStage() {
   </div>
 }
 
-/** Step 3: the real indexing card at work, and the passages placed on the map by meaning. */
+/**
+ * Step 3: the real indexing card at work, then the passages placed on the map by meaning. The card has the whole
+ * width, so its ring, its figures and its steps stay side by side as in the app.
+ */
 function IndexStage() {
   const { t } = useI18n()
   const passages = useMemo<Passage[]>(() => samplePassages(t.landing.sample, ''), [t.landing.sample])
   const colorOf = (documentId: number) => documentColors[(documentId - 1) % documentColors.length]
-  return <div className="grid gap-5 xl:grid-cols-2">
-    <Item delay={0} className="min-w-0"><SampleIngestion /></Item>
-    <Item delay={700} className="min-w-0">
-      <p className="eyebrow">{t.explore.mapTitle}</p>
-      <PassageMap passages={passages} searched="" selectedId={null} onSelect={() => {}} colorOf={colorOf} score={passage => t.explore.passage(passage.index + 1)} className="how-map my-3 h-52" />
-      <p className="mt-3 text-xs leading-5 text-muted">{t.landing.followText}</p>
+  return <div className="space-y-6">
+    <Item delay={0}><SampleIngestion /></Item>
+    <Item delay={700} className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:items-end">
+      <div className="min-w-0">
+        <p className="eyebrow">{t.explore.mapTitle}</p>
+        <PassageMap passages={passages} searched="" selectedId={null} onSelect={() => {}} colorOf={colorOf} score={passage => t.explore.passage(passage.index + 1)} className="how-map mt-3 h-44" />
+      </div>
+      <p className="text-xs leading-5 text-muted sm:pb-1">{t.landing.followText}</p>
     </Item>
   </div>
 }
 
-/** Step 4: the wiki written from the documents and the code, page by page. */
+/** Step 4: the wiki written from the documents and the code, page by page; beside the steps, it fills the stage. */
 function WikiStage() {
-  return <Item delay={0}><WikiSketch /></Item>
+  const wide = useMediaQuery('(min-width: 1024px)')
+  return <Item delay={0} className="flex-1"><WikiSketch fill={wide} /></Item>
 }
 
 const stages = [SourcesStage, PassagesStage, IndexStage, WikiStage]
@@ -133,7 +139,9 @@ export function HowItWorks() {
   // On wide screens the stage stands beside the steps; on narrow ones, right under the current step. It is rendered
   // once either way, since its animations run on timers.
   const wide = useMediaQuery('(min-width: 1024px)')
-  const stage = <section aria-label={steps[active].title} className={`min-w-0 rounded-panel border border-line bg-canvas p-5 sm:p-7 ${wide ? 'min-h-[26rem]' : 'mt-2'}`}>
+  // The wiki is drawn on white, as on the real wiki page, in the same frame.
+  const stage = <section aria-label={steps[active].title}
+    className={`flex min-w-0 flex-col rounded-panel border border-line p-5 sm:p-7 ${active === 3 ? 'bg-surface' : 'bg-canvas'} ${wide ? 'min-h-[26rem]' : 'mt-2'}`}>
     <Stage key={active} />
   </section>
   return <div ref={ref} className="grid gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">

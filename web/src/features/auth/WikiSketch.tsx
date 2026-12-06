@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { WikiGraphEdge, WikiGraphNode } from '../../api'
 import { LegendPopover } from '../../components/LegendPopover'
 import { useI18n } from '../../i18n'
@@ -22,6 +23,8 @@ const places: Record<string, [x: number, y: number]> = {
   'remote-day': [640, 56], employee: [484, 66], 'src-remote-work': [684, 252],
 }
 const centre = 'remote-work'
+/** The height of the drawing at rest, for a width of 800. */
+const baseHeight = 480
 
 /** The order pages appear in: the feature, its rules and ideas, then the code, the module last. */
 const order = Object.keys(places)
@@ -35,7 +38,8 @@ const curvature = 0.12
 const layer = ['mentions', 'related', 'part-of', 'depends-on', 'implements']
 
 type Point = { x: number; y: number }
-const at = (id: string): Point => ({ x: places[id][0], y: places[id][1] })
+/** Where a page sits, its height stretched by `stretch` when the drawing fills a taller frame. */
+const at = (id: string, stretch = 1): Point => ({ x: places[id][0], y: places[id][1] * stretch })
 
 /** The control point of a link, bent as the real graph bends them (force-graph's linkCurvature). */
 function controlPoint(from: Point, to: Point): Point {
@@ -65,15 +69,15 @@ function arrowHead(p0: Point, c: Point, p1: Point, targetRadius: number, length:
   return `M${f(tip.x)} ${f(tip.y)}L${f(tail.x - uy * half)} ${f(tail.y + ux * half)}L${f(notch.x)} ${f(notch.y)}L${f(tail.x + uy * half)} ${f(tail.y - ux * half)}Z`
 }
 
-const labelTop = (node: WikiGraphNode) => places[node.id][1] + nodeRadius(node.kind, node.degree) * zoom + (node.id === centre ? 6 : 2.5)
+const labelTop = (node: WikiGraphNode, stretch: number) => at(node.id, stretch).y + nodeRadius(node.kind, node.degree) * zoom + (node.id === centre ? 6 : 2.5)
 
 /** Labels the real graph would keep: the centre first, then the most linked pages; one that would overlap is dropped. */
-function placedLabels(nodes: WikiGraphNode[]): Set<string> {
+function placedLabels(nodes: WikiGraphNode[], stretch: number): Set<string> {
   const ranked = [...nodes.filter(node => node.id === centre), ...nodes.filter(node => node.id !== centre).toSorted((a, b) => b.degree - a.degree)]
   const boxes: LabelBox[] = ranked.map(node => {
     // Width estimated from the length: about 0.52 em per character in DM Sans.
     const width = Array.from(truncateLabel(node.label)).length * fontSize * 0.52
-    return { id: node.id, left: places[node.id][0] - width / 2, top: labelTop(node), width, height: fontSize * 1.25 }
+    return { id: node.id, left: places[node.id][0] - width / 2, top: labelTop(node, stretch), width, height: fontSize * 1.25 }
   })
   return new Set(placeLabels(boxes, 2).map(box => box.id))
 }
@@ -83,16 +87,30 @@ const linkKey = (edge: WikiGraphEdge) => `${edge.source}-${edge.target}-${edge.k
 /**
  * The example wiki around remote work, drawn as the wiki graph draws it (same shapes, sizes by number of links,
  * curved links and arrow heads), page by page: documentation first, then the code, then the implementation links
- * that join them. The animation runs once when mounted; without motion everything is there.
+ * that join them. The animation runs once when mounted; without motion everything is there. With `fill`, the
+ * drawing takes the whole height of its frame: the pages spread out vertically, up to twice as tall, and the
+ * drawing is centred beyond that.
  */
-export function WikiSketch() {
+export function WikiSketch({ fill = false }: { fill?: boolean }) {
   const { t, locale } = useI18n()
+  const [frame, setFrame] = useState<HTMLElement | null>(null)
+  const [height, setHeight] = useState(baseHeight)
+  useEffect(() => {
+    if (!fill || !frame || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height: frameHeight } = entry.contentRect
+      if (width > 0) setHeight(Math.round(Math.min(baseHeight * 2, Math.max(baseHeight, frameHeight / width * 800))))
+    })
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [fill, frame])
+  const stretch = fill ? height / baseHeight : 1
   const wiki = sampleWiki(locale)
   const nodes = wiki.nodes.filter(node => node.id in places)
   const byId = new Map(nodes.map(node => [node.id, node]))
   const edges = wiki.edges.filter(edge => edge.source in places && edge.target in places)
     .toSorted((a, b) => layer.indexOf(a.kind) - layer.indexOf(b.kind))
-  const labelled = placedLabels(nodes)
+  const labelled = placedLabels(nodes, stretch)
   // Documentation links appear with the documentation, code links with the code, implementation links last.
   const edgeDelay = (edge: WikiGraphEdge) => edge.kind === 'implements'
     ? 3600 + Math.max(order.indexOf(edge.source), order.indexOf(edge.target)) * 45
@@ -107,11 +125,12 @@ export function WikiSketch() {
         : <path d={shapePath(style.shape, 8, 8, 6.5)} fill={colour} />}
     </svg>
   }
-  return <figure className="relative m-0">
-    <svg viewBox="0 0 800 480" className="h-auto w-full" role="img" aria-label={t.landing.how.wikiLabel(byId.get(centre)?.label ?? centre, nodes.length, implementations)}>
+  // Filling, the drawing lies over its frame so it never sets the frame's height itself.
+  return <figure ref={setFrame} className={`relative m-0 ${fill ? 'h-full min-h-[22rem]' : ''}`}>
+    <svg viewBox={`0 0 800 ${fill ? height : baseHeight}`} className={fill ? 'absolute inset-0 size-full' : 'h-auto w-full'} role="img" aria-label={t.landing.how.wikiLabel(byId.get(centre)?.label ?? centre, nodes.length, implementations)}>
       {edges.map(edge => {
         const style = linkStyleOf(edge.kind)
-        const [from, to] = [at(edge.source), at(edge.target)]
+        const [from, to] = [at(edge.source, stretch), at(edge.target, stretch)]
         const control = controlPoint(from, to)
         const implementsLink = edge.kind === 'implements'
         const colour = `var(${style.token})`
@@ -127,7 +146,7 @@ export function WikiSketch() {
       })}
       {nodes.map(node => {
         const style = nodeStyleOf(node.kind)
-        const [x, y] = places[node.id]
+        const { x, y } = at(node.id, stretch)
         const index = order.indexOf(node.id)
         const r = drawnRadius(node.kind, node.degree) * zoom
         const colour = `var(${style.token})`
@@ -142,7 +161,7 @@ export function WikiSketch() {
           </g>
           {/* The page the drawing is centred on wears the ink ring of the selected page. */}
           {node.id === centre && <path d={shapePath('circle', x, y, r + 4.5)} fill="none" stroke="var(--color-ink)" strokeWidth="2" />}
-          {labelled.has(node.id) && <text x={x} y={labelTop(node)} textAnchor="middle" dominantBaseline="hanging" fontSize={fontSize}
+          {labelled.has(node.id) && <text x={x} y={labelTop(node, stretch)} textAnchor="middle" dominantBaseline="hanging" fontSize={fontSize}
             className="fill-ink" stroke="var(--color-surface)" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke">
             {truncateLabel(node.label, maxLabelLength)}
           </text>}

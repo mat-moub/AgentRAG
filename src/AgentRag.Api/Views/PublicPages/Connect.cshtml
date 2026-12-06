@@ -3,7 +3,7 @@
 <h1>@T["Connect.Heading"]</h1>
 <p>@T["Connect.Intro"]</p>
 <p>@T["Connect.Mcp"]</p>
-<p class="code-block"><code>@Settings.Resource</code></p>
+<partial name="_CopyCode" model="Settings.Resource" />
 <p>@T["Connect.Account"]</p>
 
 <h2>@T["Connect.ClaudeHeading"]</h2>
@@ -36,7 +36,7 @@
 
 <h2>@T["Connect.CodeHeading"]</h2>
 <p>@T["Connect.CodeIntro"]</p>
-<p class="code-block"><code>claude mcp add --transport http agentrag @Settings.Resource</code></p>
+<partial name="_CopyCode" model="@($"claude mcp add --transport http agentrag {Settings.Resource}")" />
 
 <h2>@T["Connect.OtherHeading"]</h2>
 <p>@T["Connect.OtherIntro"]</p>

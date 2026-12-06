@@ -1,0 +1,18 @@
+@model string
+@* A piece of code or an address to paste elsewhere, with a copy button inside its frame, on the right
+   (wwwroot/js/copy-code.js). Under it, whether the copy worked. *@
+<div class="copy-code">
+    <div class="copy-code-field">
+        <code>@Model</code>
+        <button type="button" class="copy-button" data-copy="@Model" data-copied="@T["Copy.Done"].Value" data-failed="@T["Copy.Failed"].Value"
+                aria-label="@T["Copy.Button"].Value" title="@T["Copy.Button"].Value">
+            <svg class="icon-copy" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+            </svg>
+            <svg class="icon-check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="5 12.5 10 17 19 7" />
+            </svg>
+        </button>
+    </div>
+    <span class="copy-status" role="status"></span>
+</div>
