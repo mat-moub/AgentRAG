@@ -78,7 +78,7 @@ export function HeroStory() {
           </ul>
         </aside>
 
-        <div className="grid min-h-0 grid-rows-[3fr_2fr] gap-4 p-4 md:grid-cols-2 md:grid-rows-1 md:gap-6 md:p-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] min-h-0 grid-rows-[3fr_2fr] gap-4 p-4 md:grid-cols-2 md:grid-rows-1 md:gap-6 md:p-6">
           <div className="relative min-h-0">
             {/* The document page: its lines group into passages, then the passages leave for the map. */}
             <div className={`story-move absolute inset-0 rounded-control border border-line bg-canvas p-4 ${on(1, 4) ? 'opacity-100' : 'opacity-0'} ${on(1) ? '' : 'translate-y-4'}`}>

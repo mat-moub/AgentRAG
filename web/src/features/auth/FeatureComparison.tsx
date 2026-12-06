@@ -45,18 +45,19 @@ function Detail({ title, detail, titleClassName = '', center = false }: { title:
 
 /** What each way of searching can do: Terrier Hub ticks every line because it combines them. */
 export function FeatureComparison() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const why = t.landing.why
   const approaches = t.landing.approaches
   return <div>
-    <div className="overflow-x-auto rounded-panel border border-line bg-surface">
-      <table className="w-full border-collapse text-left text-sm sm:min-w-[40rem]">
+    {/* Positioned, so that the hidden labels of the marks stay inside the scrolling frame. */}
+    <div className="relative overflow-x-auto rounded-panel border border-line bg-surface">
+      <table lang={locale} className="w-full table-fixed border-collapse text-left text-sm sm:min-w-[40rem] sm:table-auto">
         <caption className="sr-only">{why.caption}</caption>
         <thead>
           <tr className="border-b border-line">
             <th scope="col" className="w-[38%] px-3 py-4 text-xs font-medium text-muted sm:px-5">{why.featureHeader}</th>
             {approaches.map((approach, index) => <th key={approach.name} scope="col" className={`px-1.5 py-4 text-center align-bottom sm:px-3 ${index === 0 ? 'bg-accent/8' : ''}`}>
-              <Detail title={approach.name} detail={approach.how} center titleClassName={`text-xs font-semibold sm:text-sm ${index === 0 ? 'text-accent' : ''}`} />
+              <Detail title={approach.name} detail={approach.how} center titleClassName={`text-[11px] leading-4 font-semibold hyphens-auto [overflow-wrap:anywhere] sm:text-sm sm:leading-5 sm:hyphens-none ${index === 0 ? 'text-accent' : ''}`} />
             </th>)}
           </tr>
         </thead>

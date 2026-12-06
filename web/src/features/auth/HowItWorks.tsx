@@ -73,7 +73,7 @@ function PassagesStage() {
   const { t } = useI18n()
   const how = t.landing.how
   const texts = t.landing.sample.passages[0].slice(0, 3)
-  return <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+  return <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
     <div className="min-w-0 space-y-2">
       <Item delay={0}><SourceHeader title={t.landing.story.fileName} /></Item>
       {texts.map((text, index) => <PassageCard key={text} label={t.explore.passage(index + 1)} className="rise-in" style={{ animationDelay: `${400 + index * 700}ms` }}>{text}</PassageCard>)}
@@ -97,7 +97,7 @@ function IndexStage() {
   const colorOf = (documentId: number) => documentColors[(documentId - 1) % documentColors.length]
   return <div className="space-y-6">
     <Item delay={0}><SampleIngestion /></Item>
-    <Item delay={700} className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:items-end">
+    <Item delay={700} className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:items-end">
       <div className="min-w-0">
         <p className="eyebrow">{t.explore.mapTitle}</p>
         <PassageMap passages={passages} searched="" selectedId={null} onSelect={() => {}} colorOf={colorOf} score={passage => t.explore.passage(passage.index + 1)} className="how-map mt-3 h-44" />
@@ -144,7 +144,7 @@ export function HowItWorks() {
     className={`flex min-w-0 flex-col rounded-panel border border-line p-5 sm:p-7 ${active === 3 ? 'bg-surface' : 'bg-canvas'} ${wide ? 'min-h-[26rem]' : 'mt-2'}`}>
     <Stage key={active} />
   </section>
-  return <div ref={ref} className="grid gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+  return <div ref={ref} className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
     <div>
       {animated && <div className="mb-2 flex justify-end">
         <IconButton label={paused ? t.landing.story.play : t.landing.story.pause} onClick={() => setPaused(value => !value)}>{paused ? <PlayIcon size={18} /> : <PauseIcon size={18} />}</IconButton>

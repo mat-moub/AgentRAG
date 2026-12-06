@@ -98,6 +98,7 @@ export const en = {
   },
   landing: {
     atWork: 'Terrier Hub at work',
+    atWorkTitle: 'From a document to a cited answer, in seconds.',
     heroAlt: 'Animation: a document is added to Terrier Hub, cut into passages that settle on a map by meaning, then a question gets an answer that cites its exact passages',
     story: {
       fileName: 'Employee handbook.pdf',

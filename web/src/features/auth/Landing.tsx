@@ -115,7 +115,7 @@ function AudienceShowcase() {
     pick((target + audiences.length) % audiences.length, true)
   }
 
-  return <div ref={ref} className="audience-showcase mt-10 grid gap-4 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-8">
+  return <div ref={ref} className="audience-showcase mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-8">
     <div role="tablist" aria-label={t.landing.audiencePicker} className="grid grid-cols-4 gap-1.5 sm:gap-2 lg:grid-cols-1 lg:content-start">
       {audiences.map((reader, index) => {
         const ReaderIcon = audienceIcons[index]
@@ -199,7 +199,7 @@ function Conversation({ item, solid, className = '' }: { item: { question: strin
  */
 function ConnectAssistant() {
   const { t } = useI18n()
-  return <div className="grid gap-6 rounded-panel border border-line bg-surface p-5 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-10">
+  return <div className="grid grid-cols-[minmax(0,1fr)] gap-6 rounded-panel border border-line bg-surface p-5 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-10">
     <div className="flex gap-4">
       <Mascot scene="connect" className="w-20 shrink-0 self-center max-sm:hidden" />
       <div>
@@ -231,9 +231,13 @@ function ConnectAssistant() {
 export function Landing() {
   const { t } = useI18n()
   return <div className="landing">
-    <section className="mx-auto w-full max-w-6xl px-6 pb-16 sm:px-10 lg:px-16" aria-label={t.landing.atWork}>
+    <section className="mx-auto w-full max-w-6xl px-6 pb-16 sm:px-10 lg:px-16" aria-labelledby="at-work-title">
+      <Reveal className="mb-8 max-w-2xl">
+        <p className="eyebrow mb-3">{t.landing.atWork}</p>
+        <h2 id="at-work-title" className="font-display text-3xl tracking-tight sm:text-4xl">{t.landing.atWorkTitle}</h2>
+      </Reveal>
       <Reveal><HeroStory /></Reveal>
-      <dl className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {highlights.map((item, index) => <Reveal key={item.value} delay={index * 90} className="border-t border-line pt-4">
           <dt className="font-display text-4xl tracking-tight text-accent tabular-nums"><CountUp value={item.value} prefix={item.prefix} suffix={item.suffix === 'call' ? t.landing.callSuffix : item.suffix} /></dt>
           <dd className="mt-2 text-sm font-medium">{t.landing.highlights[index].label}</dd>
@@ -250,7 +254,7 @@ export function Landing() {
           <h2 id="search-title" className="font-display text-3xl tracking-tight sm:text-4xl">{t.landing.searchTitle}</h2>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">{t.landing.searchText}</p>
         </Reveal>
-        <ol className="search-ladder mt-10 grid gap-4 lg:grid-cols-5">
+        <ol className="search-ladder mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-5">
           {t.landing.ladder.map((step, index) => { const Icon = ladderIcons[index]; return <li key={step.title}>
             <Reveal delay={index * 110} className="h-full rounded-panel border border-line bg-canvas p-5">
               <Icon size={22} className="text-accent" aria-hidden />
@@ -262,23 +266,23 @@ export function Landing() {
       </div>
     </section>
 
-    <section className="mx-auto w-full max-w-6xl px-6 py-16 sm:px-10 lg:px-16" aria-labelledby="indexing-title">
+    <section className="mx-auto w-full max-w-6xl px-6 py-16 sm:px-10 lg:px-16" aria-labelledby="audience-title">
       <Reveal>
-        <p className="eyebrow mb-3">{t.landing.indexingEyebrow}</p>
-        <h2 id="indexing-title" className="font-display text-3xl tracking-tight sm:text-4xl">{t.landing.indexingTitle}</h2>
-        <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">{t.landing.how.intro}</p>
+        <p className="eyebrow mb-3">{t.landing.audienceEyebrow}</p>
+        <h2 id="audience-title" className="font-display text-3xl tracking-tight sm:text-4xl">{t.landing.audienceTitle}</h2>
+        <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">{t.landing.audienceText}</p>
       </Reveal>
-      <Reveal delay={100} className="mt-10"><HowItWorks /></Reveal>
+      <Reveal delay={90}><AudienceShowcase /></Reveal>
     </section>
 
-    <section className="border-y border-line bg-surface" aria-labelledby="audience-title">
+    <section className="border-y border-line bg-surface" aria-labelledby="indexing-title">
       <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:px-10 lg:px-16">
         <Reveal>
-          <p className="eyebrow mb-3">{t.landing.audienceEyebrow}</p>
-          <h2 id="audience-title" className="font-display text-3xl tracking-tight sm:text-4xl">{t.landing.audienceTitle}</h2>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">{t.landing.audienceText}</p>
+          <p className="eyebrow mb-3">{t.landing.indexingEyebrow}</p>
+          <h2 id="indexing-title" className="font-display text-3xl tracking-tight sm:text-4xl">{t.landing.indexingTitle}</h2>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">{t.landing.how.intro}</p>
         </Reveal>
-        <Reveal delay={90}><AudienceShowcase /></Reveal>
+        <Reveal delay={100} className="mt-10"><HowItWorks /></Reveal>
       </div>
     </section>
 

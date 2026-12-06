@@ -98,6 +98,7 @@ export const fr: Messages = {
   },
   landing: {
     atWork: 'Terrier Hub en action',
+    atWorkTitle: 'D’un document à une réponse sourcée, en quelques secondes.',
     heroAlt: 'Animation : un document est ajouté à Terrier Hub, découpé en passages qui se placent sur une carte selon leur sens, puis une question reçoit une réponse qui cite ses passages exacts',
     story: {
       fileName: 'Guide du salarié.pdf',

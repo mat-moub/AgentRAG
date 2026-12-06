@@ -19,11 +19,11 @@ describe('Landing page', () => {
     expect(screen.getByLabelText('Email address')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
 
-    // What (the hero, then the searches), how (the four steps), for whom (the cases), why (the comparison).
+    // What (the hero, then the searches), for whom (the cases), how (the four steps), why (the comparison).
     const titles = screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
     expect(titles.slice(-4)).toEqual([
-      'From the big picture down to the exact line.', 'From a file to an answer you can trust, in four steps.',
-      'One library, every way of asking.', 'Every way of searching, in one tool.',
+      'From the big picture down to the exact line.', 'One library, every way of asking.',
+      'From a file to an answer you can trust, in four steps.', 'Every way of searching, in one tool.',
     ])
     expect(screen.queryByText(/benchmark/i)).not.toBeInTheDocument()
     expect(document.querySelectorAll('.reveal:not(.reveal-in)')).toHaveLength(0)
