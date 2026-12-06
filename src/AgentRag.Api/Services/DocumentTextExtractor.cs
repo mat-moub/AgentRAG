@@ -7,7 +7,7 @@ namespace AgentRag.Api.Services;
 public sealed class DocumentTextExtractor
 {
     public const long MaxFileBytes = 10 * 1024 * 1024;
-    public const int MaxTextCharacters = 2_000_000;
+    public const int MaxTextCharacters = 10_000_000;
 
     public async Task<string> ExtractAsync(IFormFile file, CancellationToken ct = default)
     {
@@ -84,6 +84,6 @@ public sealed class DocumentTextExtractor
     private static void EnsureTextLimit(int length)
     {
         if (length > MaxTextCharacters)
-            throw new InvalidDataException("The document contains too much text. Split it into smaller files (maximum 2 million characters).");
+            throw new InvalidDataException("The document contains too much text. Split it into smaller files (maximum 10 million characters).");
     }
 }

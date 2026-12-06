@@ -65,7 +65,8 @@ public class DocumentTextExtractorTests
     public async Task ExtractAsync_TooMuchText_RejectsDocument()
     {
         var file = File("big.txt", Encoding.UTF8.GetBytes(new string('a', DocumentTextExtractor.MaxTextCharacters + 1)));
-        await Assert.ThrowsAsync<InvalidDataException>(() => extractor.ExtractAsync(file));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => extractor.ExtractAsync(file));
+        Assert.Contains("10 million", error.Message);
     }
 
     [Fact]

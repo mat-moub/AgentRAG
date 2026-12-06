@@ -45,7 +45,7 @@
   <data name="This PDF contains no extractable text. Scanned PDFs need OCR before they can be added." xml:space="preserve"><value>Ce PDF ne contient aucun texte extractible. Les PDF numérisés doivent passer par l'OCR avant de pouvoir être ajoutés.</value></data>
   <data name="The selected file contains no text." xml:space="preserve"><value>Le fichier sélectionné ne contient aucun texte.</value></data>
   <data name="Unable to read this PDF. It may be damaged or password-protected." xml:space="preserve"><value>Impossible de lire ce PDF. Il est peut-être endommagé ou protégé par un mot de passe.</value></data>
-  <data name="The document contains too much text. Split it into smaller files (maximum 2 million characters)." xml:space="preserve"><value>Le document contient trop de texte. Divisez-le en fichiers plus petits (2 millions de caractères au maximum).</value></data>
+  <data name="The document contains too much text. Split it into smaller files (maximum 10 million characters)." xml:space="preserve"><value>Le document contient trop de texte. Divisez-le en fichiers plus petits (10 millions de caractères au maximum).</value></data>
   <data name="Message is required." xml:space="preserve"><value>Le message est obligatoire.</value></data>
   <data name="History must contain non-empty user or assistant messages." xml:space="preserve"><value>L'historique doit contenir des messages non vides de l'utilisateur ou de l'assistant.</value></data>
   <data name="The AI service is rate-limited. Please wait a minute and try again." xml:space="preserve"><value>Le service d'IA est limité. Patientez une minute et réessayez.</value></data>
