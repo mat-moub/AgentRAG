@@ -41,6 +41,7 @@ MCP client ─────/mcp──▶ RagMcpTools ─┘        │
 McpBridge (stdio) ─HTTP─┘                     ├──▶ EmbeddingService ──▶ IEmbeddingGenerator (OpenAI/Azure)
                                               ├──▶ RagAgentFactory ──▶ IChatClient (Responses API)
 WikiRunWorker (BackgroundService) ──▶ WikiBuilder ──▶ WikiModel / RagService tools
+DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of uploaded documents)
 ```
 
 - One process hosts the API, the MCP endpoint, the Razor auth pages and (in production) the built SPA
@@ -48,7 +49,8 @@ WikiRunWorker (BackgroundService) ──▶ WikiBuilder ──▶ WikiModel / Ra
 - Models are abstracted behind `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddingGenerator`); the agent
   uses Microsoft Agent Framework (`Microsoft.Agents.AI`). Swap providers in `Program.cs` only.
 - Long work streams NDJSON (`JsonEventStream`) with heartbeats every 10 s: ingestion, document content,
-  repository sync, chat, wiki run events. Wiki builds run in a background worker, not in a request.
+  repository sync, chat, wiki run events. Wiki builds and the embedding of uploaded documents run in background
+  workers, not in a request; both use the database as their queue and assume a single API instance.
 
 ## Cross-cutting rules (do not break)
 

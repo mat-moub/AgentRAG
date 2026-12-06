@@ -24,8 +24,10 @@ public class ExploreController(AppDbContext db, EmbeddingService embeddings) : C
         if (request.DocumentId is { } requestedDocument && !await documents.AnyAsync(d => d.Id == requestedDocument, ct))
             throw new LibraryException(404, "This document is unavailable in the selected sources.");
         var documentIds = await documents.Select(d => d.Id).ToArrayAsync(ct);
-        // The map plots embeddings, so passages of documents stored without indexing are left out.
-        var chunks = db.Chunks.AsNoTracking().Where(c => documentIds.Contains(c.DocumentId) && c.Document!.Indexed);
+        // The map plots embeddings, so passages of documents stored without indexing are left out, and so are the
+        // passages that the background indexing has not reached yet.
+        var chunks = db.Chunks.AsNoTracking().Where(c => documentIds.Contains(c.DocumentId) && c.Document!.Indexed
+            && (c.Document.IndexingStatus == DocumentIndexing.Ready || c.Index < c.Document.IndexedChunks));
         if (request.DocumentId is { } id) chunks = chunks.Where(c => c.DocumentId == id);
         var total = await chunks.CountAsync(ct);
         var sampleIds = PassageSampling.SelectAccessibleIds(db, request.DocumentId is { } selected ? [selected] : documentIds);

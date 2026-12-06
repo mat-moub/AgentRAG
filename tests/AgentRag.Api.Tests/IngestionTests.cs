@@ -55,6 +55,38 @@ public class IngestionTests
         Assert.Equal("guide", saved.Title);
         Assert.Equal("owner", saved.OwnerId);
         Assert.Equal("Text extracted from the uploaded document.", Assert.Single(saved.Chunks).Content);
+        // The vectors are left to the background worker.
+        Assert.Equal(DocumentIndexing.Pending, saved.IndexingStatus);
+        Assert.Empty(generator.BatchSizes);
+    }
+
+    [Fact]
+    public async Task IngestAsync_InBackground_SavesPassagesWithoutVectorsAndWakesWorker()
+    {
+        using var generator = new RecordingGenerator();
+        using var service = Service(generator);
+        using var db = new RecordingDbContext();
+        var queue = new DocumentIndexQueue();
+        var document = await new RagService(db, service, indexQueue: queue).IngestAsync("owner", "Guide", new string('a', 2400), null, background: true);
+
+        Assert.Empty(generator.BatchSizes);
+        Assert.Equal((DocumentIndexing.Pending, 0), (document.IndexingStatus, document.IndexedChunks));
+        Assert.Equal(new[] { 0, 1, 2, 3 }, document.Chunks.Select(c => c.Index));
+        Assert.All(document.Chunks, c => Assert.Null(c.Embedding));
+        Assert.Equal(1, db.Saves);
+        // The signal is pending: the worker's wait returns at once.
+        await queue.WaitAsync(TimeSpan.FromSeconds(30), default).WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task IngestAsync_InBackgroundWithoutIndexing_IsReadyAtOnce()
+    {
+        using var generator = new RecordingGenerator();
+        using var service = Service(generator);
+        using var db = new RecordingDbContext();
+        var document = await new RagService(db, service).IngestAsync("owner", "Guide", "Document text.", null, index: false, background: true);
+
+        Assert.Equal((DocumentIndexing.Ready, false), (document.IndexingStatus, document.Indexed));
     }
 
     [Fact]
@@ -151,6 +183,7 @@ public class IngestionTests
 
         Assert.Equal(new[] { 2, 2 }, generator.BatchSizes);
         Assert.Equal(new[] { 0, 1, 2, 3 }, document.Chunks.Select(c => c.Index));
+        Assert.Equal((DocumentIndexing.Ready, 4), (document.IndexingStatus, document.IndexedChunks));
         Assert.Equal("owner", document.OwnerId);
         Assert.Equal(1, db.Saves);
         Assert.Equal("chunking", progress[0].Stage);
@@ -223,16 +256,18 @@ public class IngestionTests
         Assert.Contains(events, e => e.Type == "progress" && e.Progress?.Stage == "saving");
         Assert.Equal("completed", events[^1].Type);
         Assert.Equal("Guide", events[^1].Document!.Title);
+        Assert.Equal(DocumentIndexing.Pending, events[^1].Document!.IndexingStatus);
         Assert.Equal("owner", db.ChangeTracker.Entries<KnowledgeDocument>().Single().Entity.OwnerId);
+        Assert.Empty(generator.BatchSizes);
     }
 
     [Fact]
-    public async Task Ingest_TwentyTwoMinuteEmbedding_FlushesHeartbeatsAndCompletes()
+    public async Task Ingest_TwentyTwoMinuteSave_FlushesHeartbeatsAndCompletes()
     {
         var clock = new FakeTimeProvider();
-        using var generator = new SlowGenerator(clock);
+        using var generator = new RecordingGenerator();
         using var service = Service(generator);
-        using var db = new RecordingDbContext();
+        using var db = new RecordingDbContext { SaveClock = clock };
         using var body = new HeartbeatStream();
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "owner")], "test"));
@@ -242,9 +277,9 @@ public class IngestionTests
             ControllerContext = new ControllerContext { HttpContext = context }
         };
         var ingestion = controller.Ingest(new("Long-running guide", "Document text."), CancellationToken.None);
-        await generator.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await db.SaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-        // More than twenty minutes without embedding progress: the HTTP stream must stay active.
+        // More than twenty minutes without progress while a very large document is saved: the HTTP stream must stay active.
         for (var tick = 0; tick < 121; tick++)
         {
             clock.Advance(TimeSpan.FromSeconds(10));
@@ -280,20 +315,17 @@ public class IngestionTests
     }
 
     [Fact]
-    public async Task Ingest_ExhaustedRateLimit_StreamsSafeErrorWithoutSaving()
+    public async Task Ingest_SaveFailure_StreamsSafeError()
     {
-        using var handler = new EmbeddingHandler(_ => RateLimited());
-        using var generator = CreateGenerator(handler);
-        using var service = Service(generator, retries: 1);
-        using var db = new RecordingDbContext();
+        using var generator = new RecordingGenerator();
+        using var service = Service(generator);
+        using var db = new RecordingDbContext { FailSave = true };
         var controller = Controller(db, service);
         await controller.Ingest(new("Guide", "A short document."), CancellationToken.None);
         var events = ReadEvents(controller);
-        Assert.Contains(events, e => e.Progress?.Stage == "rateLimited");
         Assert.Equal("error", events[^1].Type);
-        Assert.Contains("rate-limited", events[^1].Error);
+        Assert.DoesNotContain("Simulated", events[^1].Error);
         Assert.DoesNotContain(events, e => e.Type == "completed");
-        Assert.Equal(0, db.Saves);
     }
 
     private static DocumentsController Controller(RecordingDbContext db, EmbeddingService service)
@@ -363,21 +395,6 @@ public class IngestionTests
         public void Dispose() { }
     }
 
-    private sealed class SlowGenerator(TimeProvider clock) : IEmbeddingGenerator<string, Embedding<float>>
-    {
-        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values,
-            EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
-        {
-            var wait = Task.Delay(TimeSpan.FromMinutes(22), clock, cancellationToken);
-            Started.SetResult();
-            await wait;
-            return new(values.Select(_ => new Embedding<float>(new float[] { 1, 0, 0 })));
-        }
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-        public void Dispose() { }
-    }
-
     private sealed class HeartbeatStream : MemoryStream
     {
         public Channel<bool> Heartbeats { get; } = Channel.CreateUnbounded<bool>();
@@ -405,12 +422,21 @@ public class IngestionTests
         public int Saves { get; private set; }
         public int? TimeoutWhenSaving { get; private set; }
         public bool FailSave { get; init; }
-        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        /// <summary>When set, every save takes 22 minutes on this clock.</summary>
+        public TimeProvider? SaveClock { get; init; }
+        public TaskCompletionSource SaveStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             TimeoutWhenSaving = Database.GetCommandTimeout();
             if (FailSave) throw new InvalidOperationException("Simulated database failure");
-            return Task.FromResult(++Saves);
+            if (SaveClock is { } clock)
+            {
+                var wait = Task.Delay(TimeSpan.FromMinutes(22), clock, cancellationToken);
+                SaveStarted.TrySetResult();
+                await wait;
+            }
+            return ++Saves;
         }
     }
 }

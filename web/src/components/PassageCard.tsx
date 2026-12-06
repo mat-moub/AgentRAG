@@ -50,11 +50,14 @@ export function CodePassageCard({ content, firstLine, label, className = '', id,
   </div>
 }
 
-/** The numbered lines of a code passage, without a frame. */
-export function CodeLines({ content, firstLine, className = '' }: { content: string; firstLine: number; className?: string }) {
+/**
+ * The numbered lines of a code passage, without a frame. `minDigits` keeps the number column at least that wide, so
+ * consecutive blocks of one file line up.
+ */
+export function CodeLines({ content, firstLine, className = '', minDigits = 0 }: { content: string; firstLine: number; className?: string; minDigits?: number }) {
   // Each line is keyed by its number in the file: unique, and the same from one render to the next.
   const lines = codeLines(content).map((text, offset) => ({ number: firstLine + offset, text }))
-  const width = `${String(lines.at(-1)?.number ?? firstLine).length + 0.5}ch`
+  const width = `${Math.max(minDigits, String(lines.at(-1)?.number ?? firstLine).length) + 0.5}ch`
   return <pre className={className}><code>{lines.map(({ number, text }) =>
     <span key={number} className="block whitespace-pre"><span className="mr-3 inline-block text-right text-muted select-none" style={{ width }}>{number}</span>{text}</span>)}</code></pre>
 }

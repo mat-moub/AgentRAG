@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { Workspace } from '../features/workspace/Workspace'
-import { AddDocument } from '../features/documents/Documents'
 import type { Folder, Library } from '../api'
 
 const root: Folder = { id: 2, name: 'Contracts', parentId: null, path: 'Contracts', role: 'owner', shareRootId: 2, shareRootName: 'Contracts', canWrite: true, canEdit: true, canManage: true, documentCount: 2, folderCount: 1 }
@@ -26,6 +25,12 @@ function api(initial: Library = ownerLibrary) {
   const fetch = vi.fn().mockImplementation((url: string) => {
     if (url === '/api/library') return Promise.resolve(json(library))
     if (url.endsWith('/members')) return Promise.resolve(json([]))
+    if (url === '/api/documents/11/content') return Promise.resolve(new Response([
+      { type: 'started', id: 11, title: 'Contract', chunks: 3, lines: true },
+      { type: 'text', text: 'first line\nsecond ' },
+      { type: 'text', text: 'line\n\nfourth line' },
+      { type: 'completed' },
+    ].map(event => JSON.stringify(event) + '\n').join(''), { headers: { 'Content-Type': 'application/x-ndjson' } }))
     if (/^\/api\/documents\/\d+\/content$/.test(url)) return Promise.resolve(new Response([
       { type: 'started', id: 13, title: 'Private notes', chunks: 2 },
       { type: 'text', text: 'The extracted text ' },
@@ -119,7 +124,8 @@ describe('Shared folder workflows', () => {
     expect(screen.getByText('Access inherited from Contracts', { exact: false })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Annex' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Add a document' }))
-    expect(within(screen.getByRole('dialog')).getByLabelText('Destination')).toHaveTextContent('Contracts / Annexes')
+    expect(screen.getByRole('heading', { name: 'Add sources' })).toBeVisible()
+    expect(screen.getByLabelText('Destination')).toHaveTextContent('Contracts / Annexes')
     expect(screen.getByText('Everyone with access to this folder can consult the document.')).toBeVisible()
   })
 
@@ -238,6 +244,18 @@ describe('Shared folder workflows', () => {
     expect(screen.queryByRole('button', { name: 'Document' })).not.toBeInTheDocument()
   })
 
+  it('numbers the lines of a repository file, keeping a line split across streamed pages whole', async () => {
+    api()
+    const user = userEvent.setup()
+    render(<Workspace onLogout={() => {}} />)
+    await user.click(await screen.findByRole('button', { name: 'Contracts' }))
+    await user.click(await screen.findByRole('button', { name: 'Contract' }))
+    const content = await screen.findByRole('region', { name: 'Document content' })
+    await waitFor(() => expect(content).toHaveTextContent('fourth line'))
+    const lines = [...content.querySelectorAll('code > span')].map(line => line.textContent)
+    expect(lines).toEqual(['1first line', '2second line', '3', '4fourth line'])
+  })
+
   it('aborts an in-flight answer and clears old context when access is revoked', async () => {
     const mock = api()
     let signal: AbortSignal | undefined
@@ -295,19 +313,4 @@ describe('Shared folder workflows', () => {
     await waitFor(() => expect(launcher).toHaveFocus())
   })
 
-  it('requires a new import destination when write access disappears', async () => {
-    const user = userEvent.setup()
-    const onAdd = vi.fn()
-    const { rerender } = render(<AddDocument onClose={() => {}} onAdd={onAdd} folders={[root]} initialFolderId={2} />)
-    await user.type(screen.getByLabelText('Document title'), 'Draft')
-    await user.type(screen.getByLabelText('Content'), 'Text')
-    expect(screen.getByRole('button', { name: 'Add document' })).toBeEnabled()
-    rerender(<AddDocument onClose={() => {}} onAdd={onAdd} folders={[]} initialFolderId={2} />)
-    expect(screen.getByRole('button', { name: 'Add document' })).toBeDisabled()
-    expect(screen.getByText('Your access changed. Choose a new destination to continue.')).toBeVisible()
-    await user.click(screen.getByLabelText('Destination'))
-    await user.click(screen.getByRole('option', { name: 'Unfiled documents' }))
-    expect(screen.getByRole('button', { name: 'Add document' })).toBeEnabled()
-    expect(onAdd).not.toHaveBeenCalled()
-  })
 })

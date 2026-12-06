@@ -100,4 +100,7 @@
   <data name="Username '{0}' is invalid, can only contain letters or digits." xml:space="preserve"><value>El nombre de usuario «{0}» no es válido: solo puede contener letras o dígitos.</value></data>
   <data name="Invalid token." xml:space="preserve"><value>Token no válido.</value></data>
   <data name="Incorrect password." xml:space="preserve"><value>Contraseña incorrecta.</value></data>
+  <data name="The embedding service is busy. Indexing will resume automatically in a few minutes." xml:space="preserve"><value>El servicio de indexación está saturado. La indexación se reanudará automáticamente en unos minutos.</value></data>
+  <data name="Indexing failed. The document can be read and searched by its words; retry to make it searchable by meaning." xml:space="preserve"><value>La indexación ha fallado. El documento se puede leer y buscar por sus palabras; vuelva a intentarlo para que se encuentre por su significado.</value></data>
+  <data name="This document is not waiting for a new indexing attempt." xml:space="preserve"><value>Este documento no está esperando un nuevo intento de indexación.</value></data>
 </root>

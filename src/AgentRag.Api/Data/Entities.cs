@@ -20,6 +20,15 @@ public class KnowledgeDocument
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     /// <summary>False when the document's passages carry no embeddings: it can be read and grepped, not searched by similarity.</summary>
     public bool Indexed { get; set; } = true;
+    /// <summary>
+    /// Where the background embedding of an indexed document stands, one of <see cref="DocumentIndexing"/>: ready once every
+    /// passage has its vector, pending while the worker embeds them, failed when it gave up.
+    /// </summary>
+    public string IndexingStatus { get; set; } = DocumentIndexing.Ready;
+    /// <summary>Passages embedded so far, in passage order; the worker resumes from here after a restart.</summary>
+    public int IndexedChunks { get; set; }
+    /// <summary>Why indexing is waiting or failed, as an English message localized when returned.</summary>
+    public string? IndexingError { get; set; }
     /// <summary>Full extracted text; null for documents ingested before full text was stored.</summary>
     public DocumentText? Text { get; set; }
     public List<DocumentChunk> Chunks { get; set; } = [];
@@ -32,6 +41,14 @@ public class KnowledgeDocument
     public string? SourceSha { get; set; }
     /// <summary>Characters repeated between consecutive passages: 100 for prose, 0 for files split on line ends.</summary>
     public int PassageOverlap { get; set; } = 100;
+}
+
+/// <summary>Values of <see cref="KnowledgeDocument.IndexingStatus"/>.</summary>
+public static class DocumentIndexing
+{
+    public const string Ready = "ready";
+    public const string Pending = "pending";
+    public const string Failed = "failed";
 }
 
 /// <summary>A repository on a Git host (GitHub, Azure DevOps) whose text files are mirrored as documents of one folder.</summary>

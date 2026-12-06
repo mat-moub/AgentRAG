@@ -64,6 +64,9 @@ builder.Services.AddOptions<EmbeddingOptions>()
 builder.Services.AddSingleton<EmbeddingService>();
 builder.Services.AddScoped<RagService>();
 builder.Services.AddSingleton<DocumentTextExtractor>();
+// Uploaded documents are embedded by a background worker; like the wiki worker, it assumes a single API instance.
+builder.Services.AddSingleton<DocumentIndexQueue>();
+builder.Services.AddHostedService<DocumentIndexWorker>();
 
 // Repository tokens are encrypted with Data Protection. Its keys live in the database so that tokens stay
 // readable after a restart or a redeployment, which a host's local key folder does not guarantee.

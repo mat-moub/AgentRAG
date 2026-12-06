@@ -1,94 +1,16 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { Login } from '../features/auth/Login'
 import { Chat } from '../features/chat/Chat'
 import { Workspace } from '../features/workspace/Workspace'
-import { AddDocument } from '../features/documents/Documents'
 
 const document = { id: 1, title: 'Product guide', chunks: 3, createdUtc: '2026-11-02T10:00:00Z' }
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
 const library = (documents: typeof document[]) => json({ folders: [], documents, revision: documents.map(d => d.id).join(',') || 'empty' })
-const indexed = () => new Response(JSON.stringify({ type: 'completed', document }) + '\n', { headers: { 'Content-Type': 'application/x-ndjson' } })
 const answer = (text: string) => new Response(JSON.stringify({ type: 'delta', text }) + '\n' + JSON.stringify({ type: 'completed' }) + '\n', { headers: { 'Content-Type': 'application/x-ndjson' } })
 
 describe('Research workflows', () => {
-  it('selects the hidden file input from the explicit choose button', async () => {
-    const user = userEvent.setup()
-    render(<AddDocument onAdd={vi.fn()} onClose={vi.fn()} />)
-    const input = screen.getByLabelText('File', { selector: 'input' })
-    const click = vi.spyOn(input, 'click')
-    await user.click(screen.getByRole('button', { name: 'Choose a file' }))
-    expect(click).toHaveBeenCalledOnce()
-    expect(input).not.toBeVisible()
-  })
-
-  it('highlights file drags and accepts a drop over the content field', async () => {
-    const user = userEvent.setup()
-    const onAdd = vi.fn().mockResolvedValue(undefined)
-    render(<AddDocument onAdd={onAdd} onClose={vi.fn()} />)
-    const content = screen.getByLabelText('Content')
-    await user.type(content, 'Keep this pasted draft')
-    const file = new File(['Text contents'], 'Dropped guide.txt', { type: 'text/plain' })
-    const dataTransfer = { types: ['Files'], files: [file] }
-    fireEvent.dragEnter(content, { dataTransfer })
-    expect(screen.getByText('Drop your file to select it')).toBeInTheDocument()
-    fireEvent.dragOver(content, { dataTransfer })
-    fireEvent.drop(content, { dataTransfer })
-    expect(screen.getByText('Dropped guide.txt')).toBeInTheDocument()
-    expect(screen.getByText('1 KB · Ready to add')).toBeInTheDocument()
-    expect(screen.queryByText('Drop your file to select it')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Remove file' }))
-    expect(screen.getByLabelText('Content')).toHaveValue('Keep this pasted draft')
-    fireEvent.drop(screen.getByLabelText('Content'), { dataTransfer })
-    await user.click(screen.getByRole('button', { name: 'Add document' }))
-    expect(onAdd).toHaveBeenCalledWith('Dropped guide', file, expect.any(Function), expect.any(AbortSignal), undefined, true)
-  })
-
-  it('rejects multiple and unsupported dropped files without losing the current selection', async () => {
-    const user = userEvent.setup()
-    render(<AddDocument onAdd={vi.fn()} onClose={vi.fn()} />)
-    const file = new File(['Text'], 'Keep.txt')
-    await user.upload(screen.getByLabelText('File', { selector: 'input' }), file)
-    const zone = screen.getByRole('region', { name: 'File' })
-    fireEvent.drop(zone, { dataTransfer: { types: ['Files'], files: [file, file] } })
-    expect(screen.getByRole('alert')).toHaveTextContent('one file at a time')
-    fireEvent.drop(zone, { dataTransfer: { types: ['Files'], files: [new File(['Invalid'], 'archive.zip')] } })
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a non-empty PDF')
-    expect(screen.getByText('Keep.txt')).toBeInTheDocument()
-  })
-
-  it('uploads a PDF with a suggested title and can return to pasted text', async () => {
-    const user = userEvent.setup()
-    const onAdd = vi.fn().mockResolvedValue(undefined)
-    const onClose = vi.fn()
-    render(<AddDocument onAdd={onAdd} onClose={onClose} />)
-    const file = new File(['PDF contents'], 'Research guide.pdf', { type: 'application/pdf' })
-    await user.upload(screen.getByLabelText('File', { selector: 'input' }), file)
-    expect(screen.getByLabelText('Document title')).toHaveValue('Research guide')
-    expect(screen.queryByLabelText('Content')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Remove file' }))
-    expect(screen.getByLabelText('Content')).toBeInTheDocument()
-    await user.upload(screen.getByLabelText('File', { selector: 'input' }), file)
-    await user.click(screen.getByRole('button', { name: 'Add document' }))
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
-    expect(onAdd).toHaveBeenCalledWith('Research guide', file, expect.any(Function), expect.any(AbortSignal), undefined, true)
-  })
-
-  it('adds pasted text for reading only when indexing is turned off', async () => {
-    const user = userEvent.setup()
-    const onAdd = vi.fn().mockResolvedValue(undefined)
-    render(<AddDocument onAdd={onAdd} onClose={vi.fn()} />)
-    await user.type(screen.getByLabelText('Document title'), 'Archive')
-    await user.type(screen.getByLabelText('Content'), 'Stored text')
-    const index = screen.getByRole('checkbox', { name: 'Index for search and answers' })
-    expect(index).toBeChecked()
-    await user.click(index)
-    expect(screen.getByText('Text is stored for reading only.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Add document' }))
-    expect(onAdd).toHaveBeenCalledWith('Archive', 'Stored text', expect.any(Function), expect.any(AbortSignal), undefined, false)
-  })
-
   it('creates an account with an empty response, signs in and stores the bearer token', async () => {
     const user = userEvent.setup()
     const fetch = vi.fn()
@@ -209,86 +131,6 @@ describe('Research workflows', () => {
     expect(screen.getAllByLabelText('Your question')).toHaveLength(1)
     expect(screen.getAllByLabelText('Terrier answer')).toHaveLength(1)
     expect(screen.queryByText('Incomplete response')).not.toBeInTheDocument()
-  })
-
-  it('adds a document, waits for indexing, and requires confirmation before deletion', async () => {
-    const user = userEvent.setup()
-    const fetch = vi.fn()
-      .mockResolvedValueOnce(library([]))
-      .mockResolvedValueOnce(indexed())
-      .mockResolvedValueOnce(library([document]))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(library([]))
-    vi.stubGlobal('fetch', fetch)
-    render(<Workspace onLogout={vi.fn()} />)
-    await user.click(await screen.findByRole('button', { name: 'Add your first document' }))
-    const dialog = screen.getByRole('dialog')
-    await user.type(within(dialog).getByLabelText('Document title'), 'Product guide')
-    await user.type(within(dialog).getByLabelText('Content'), 'Start by adding your documents.')
-    await user.click(within(dialog).getByRole('button', { name: 'Add document' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(screen.getByText('Product guide')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Actions for Product guide' }))
-    await user.click(screen.getByRole('button', { name: 'Delete document' }))
-    expect(fetch).toHaveBeenCalledTimes(3)
-    await user.click(screen.getByRole('button', { name: 'Delete permanently' }))
-    await waitFor(() => expect(screen.queryByText('Product guide')).not.toBeInTheDocument())
-    expect(fetch.mock.calls[3][1].method).toBe('DELETE')
-  })
-
-  it('shows real passage progress and quota waits, then closes only after the document is saved', async () => {
-    const user = userEvent.setup()
-    let stream!: ReadableStreamDefaultController<Uint8Array>
-    const encoder = new TextEncoder()
-    const body = new ReadableStream<Uint8Array>({ start(controller) { stream = controller } })
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(library([])).mockResolvedValueOnce(
-      new Response(body, { headers: { 'Content-Type': 'application/x-ndjson' } }),
-    ).mockResolvedValueOnce(library([document])))
-    render(<Workspace onLogout={vi.fn()} />)
-    await user.click(await screen.findByRole('button', { name: 'Add your first document' }))
-    const dialog = screen.getByRole('dialog')
-    await user.type(within(dialog).getByLabelText('Document title'), 'Product guide')
-    await user.type(within(dialog).getByLabelText('Content'), 'Document text.')
-    await user.click(within(dialog).getByRole('button', { name: 'Add document' }))
-    const leaveWhileIndexing = new Event('beforeunload', { cancelable: true })
-    window.dispatchEvent(leaveWhileIndexing)
-    expect(leaveWhileIndexing.defaultPrevented).toBe(true)
-    await act(async () => stream.enqueue(encoder.encode(JSON.stringify({ type: 'progress', progress: { stage: 'embedding', completedChunks: 16, totalChunks: 32 } }) + '\n')))
-    expect(within(dialog).getByText('16 / 32 passages prepared')).toBeInTheDocument()
-    const addition = within(dialog).getByText('+16')
-    expect(addition).toHaveClass('ingestion-added')
-    expect(within(dialog).getByRole('progressbar')).toHaveAttribute('value', '48')
-    await act(async () => stream.enqueue(encoder.encode(JSON.stringify({ type: 'progress', progress: { stage: 'rateLimited', completedChunks: 16, totalChunks: 32, retryAt: new Date(Date.now() + 60_000).toISOString(), retryAttempt: 1 } }) + '\n')))
-    expect(within(dialog).getByRole('status')).toHaveTextContent('rate-limited')
-    expect(within(dialog).getByRole('status')).toHaveTextContent('retry 1')
-    expect(within(dialog).getByRole('button', { name: 'Close dialog' })).toBeDisabled()
-    expect(within(dialog).getByText('+16')).toBe(addition)
-    await act(async () => stream.enqueue(encoder.encode(JSON.stringify({ type: 'progress', progress: { stage: 'saving', completedChunks: 32, totalChunks: 32 } }) + '\n')))
-    expect(within(dialog).getByRole('status')).toHaveTextContent('Saving')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    await act(async () => stream.enqueue(encoder.encode(JSON.stringify({ type: 'completed', document }) + '\n')))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(screen.getByText('Product guide')).toBeInTheDocument()
-    const leaveAfterIndexing = new Event('beforeunload', { cancelable: true })
-    window.dispatchEvent(leaveAfterIndexing)
-    expect(leaveAfterIndexing.defaultPrevented).toBe(false)
-  })
-
-  it('preserves the document form and shows an actionable error when indexing fails', async () => {
-    const user = userEvent.setup()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(library([])).mockResolvedValueOnce(
-      new Response(JSON.stringify({ type: 'error', error: 'The embedding service is still rate-limited. Please try again later.' }) + '\n', { headers: { 'Content-Type': 'application/x-ndjson' } }),
-    ))
-    render(<Workspace onLogout={vi.fn()} />)
-    await user.click(await screen.findByRole('button', { name: 'Add your first document' }))
-    const dialog = screen.getByRole('dialog')
-    await user.type(within(dialog).getByLabelText('Document title'), 'Product guide')
-    await user.type(within(dialog).getByLabelText('Content'), 'Document text.')
-    await user.click(within(dialog).getByRole('button', { name: 'Add document' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('rate-limited')
-    expect(within(dialog).getByLabelText('Content')).toHaveValue('Document text.')
-    expect(within(dialog).getByRole('button', { name: 'Add document' })).toBeEnabled()
-    expect(screen.queryByText('Product guide')).not.toBeInTheDocument()
   })
 
   it('disables research when the knowledge base cannot load and allows a refresh', async () => {

@@ -99,19 +99,32 @@ export async function login(email: string, password: string) {
   localStorage.setItem('token', token)
 }
 
-export interface Doc { id: number; title: string; createdUtc: string; chunks: number; folderId?: number | null; canWrite?: boolean; addedBy?: string | null; indexed?: boolean }
+/**
+ * `indexingStatus` is `pending` while the server embeds the passages in the background: `indexedChunks` of `chunks` are
+ * already found by meaning, all of them by their words. `failed` waits for `retryIndexing`.
+ */
+export interface Doc {
+  id: number; title: string; createdUtc: string; chunks: number; folderId?: number | null; canWrite?: boolean; addedBy?: string | null; indexed?: boolean
+  indexingStatus?: 'ready' | 'pending' | 'failed'; indexedChunks?: number; indexingError?: string | null
+}
+/** Share of a document's passages already found by meaning, from 0 to 100. */
+export const indexingPercent = (document: Doc) => document.chunks > 0 ? Math.min(100, Math.floor(100 * (document.indexedChunks ?? 0) / document.chunks)) : 0
+/** "Indexing… 42%" or "Indexing failed" while a document is not fully searchable by meaning; undefined once it is. */
+export const indexingLabel = (document: Doc) => document.indexingStatus === 'pending' ? messages().sources.indexing(indexingPercent(document))
+  : document.indexingStatus === 'failed' ? messages().sources.indexingFailed : undefined
+export const retryIndexing = (id: number) => request<Doc>(`/api/documents/${id}/index`, { method: 'POST' })
 type DocumentContentEvent =
-  | { type: 'started'; id: number; title: string; chunks: number; indexed?: boolean }
+  | { type: 'started'; id: number; title: string; chunks: number; indexed?: boolean; lines?: boolean | null }
   | { type: 'text'; text: string }
   | { type: 'error'; error: string; accessChanged?: boolean }
   | { type: 'heartbeat' | 'completed' }
 
-export interface DocumentContentHandlers { onStart?: (info: { title: string; chunks: number; indexed: boolean }) => void; onText: (text: string) => void }
+export interface DocumentContentHandlers { onStart?: (info: { title: string; chunks: number; indexed: boolean; lines: boolean }) => void; onText: (text: string) => void }
 
 /** Streams a document's text page by page so large documents render progressively. */
 export async function streamDocumentContent(id: number, handlers: DocumentContentHandlers, signal?: AbortSignal): Promise<void> {
   for await (const event of streamEvents<DocumentContentEvent>(`/api/documents/${id}/content`, undefined, signal, 'GET')) {
-    if (event.type === 'started') handlers.onStart?.({ title: event.title, chunks: event.chunks, indexed: event.indexed !== false })
+    if (event.type === 'started') handlers.onStart?.({ title: event.title, chunks: event.chunks, indexed: event.indexed !== false, lines: event.lines === true })
     if (event.type === 'text') handlers.onText(event.text)
     if (event.type === 'error') {
       if (event.accessChanged) window.dispatchEvent(new Event('agentrag:access-changed'))

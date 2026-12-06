@@ -32,7 +32,7 @@ public record DocumentOutline(int DocumentId, string DocumentTitle, int TotalLin
 public record IngestionProgress(string Stage, int CompletedChunks, int TotalChunks, DateTimeOffset? RetryAt = null, int RetryAttempt = 0);
 
 public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<RagService>? logger = null,
-    IOptions<EmbeddingOptions>? ingestionOptions = null)
+    IOptions<EmbeddingOptions>? ingestionOptions = null, DocumentIndexQueue? indexQueue = null)
 {
     private readonly ILogger<RagService> log = logger ?? NullLogger<RagService>.Instance;
     public const int ChunkSize = 800;
@@ -113,8 +113,12 @@ public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<Ra
     public async Task<KnowledgeDocument> IngestAsync(string userId, string title, string text, CancellationToken ct = default)
         => await IngestAsync(userId, title, text, null, ct);
 
+    /// <param name="background">
+    /// True saves the passages without vectors and leaves the embedding to <see cref="DocumentIndexWorker"/>, so a large
+    /// document is added in seconds and indexed even after the browser is closed.
+    /// </param>
     public async Task<KnowledgeDocument> IngestAsync(string userId, string title, string text,
-        Action<IngestionProgress>? report, CancellationToken ct = default, int? folderId = null, bool index = true)
+        Action<IngestionProgress>? report, CancellationToken ct = default, int? folderId = null, bool index = true, bool background = false)
     {
         if (folderId is { } initialFolder) (await new LibraryAccess(db).LoadAsync(userId, ct)).Require(initialFolder, write: true);
         var watch = Stopwatch.StartNew();
@@ -131,9 +135,12 @@ public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<Ra
         // Every document gets passages so it can be grepped and read by passage; only indexed ones are embedded.
         var parts = Chunk(text);
         log.LogInformation("Document split into {ChunkCount} chunks; embedding batch size {BatchSize}", parts.Count, embeddings.BatchSize);
-        if (!index)
+        var deferred = index && background;
+        if (!index || deferred)
             for (var i = 0; i < parts.Count; i++) doc.Chunks.Add(new DocumentChunk { Index = i, Content = parts[i] });
-        for (var start = 0; index && start < parts.Count; start += embeddings.BatchSize)
+        if (deferred) doc.IndexingStatus = DocumentIndexing.Pending;
+        else doc.IndexedChunks = index ? parts.Count : 0;
+        for (var start = 0; index && !deferred && start < parts.Count; start += embeddings.BatchSize)
         {
             var batch = parts.Skip(start).Take(embeddings.BatchSize).ToArray();
             report?.Invoke(new("embedding", start, parts.Count));
@@ -170,6 +177,7 @@ public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<Ra
         }
         finally { if (relational) db.Database.SetCommandTimeout(previousTimeout); }
         log.LogInformation("Document {DocumentId} ingested: {ChunkCount} chunks in {ElapsedMs} ms", doc.Id, parts.Count, watch.ElapsedMilliseconds);
+        if (deferred) indexQueue?.Signal();
         return doc;
     }
 

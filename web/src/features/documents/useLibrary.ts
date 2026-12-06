@@ -38,21 +38,28 @@ export function useLibrary() {
     window.addEventListener('agentrag:access-changed', changed)
     window.addEventListener('focus', focused)
     document.addEventListener('visibilitychange', focused)
-    const timer = window.setInterval(focused, 30000)
     return () => {
-      window.clearTimeout(initial); window.clearInterval(timer); request.current?.abort()
+      window.clearTimeout(initial); request.current?.abort()
       window.removeEventListener('agentrag:access-changed', changed)
       window.removeEventListener('focus', focused)
       document.removeEventListener('visibilitychange', focused)
     }
   }, [invalidate, refresh])
+  // Background indexing shows its progress through the library: refresh more often while a document is being indexed.
+  const indexing = library.documents.some(document => document.indexingStatus === 'pending')
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh() }, indexing ? 5000 : 30000)
+    return () => window.clearInterval(timer)
+  }, [indexing, refresh])
   return {
     ...library, loading, error, refresh, resetCount,
     add: async (title: string, content: string | File, onProgress?: (progress: api.IngestionProgress) => void, signal?: AbortSignal, folderId?: number | null, index = true) => {
-      await api.addDoc(title, content, onProgress, signal, folderId, index)
+      const added = await api.addDoc(title, content, onProgress, signal, folderId, index)
       await refresh()
+      return added
     },
     remove: async (id: number) => { await api.deleteDoc(id); await refresh() },
+    retryIndexing: async (id: number) => { await api.retryIndexing(id); await refresh() },
   }
 }
 

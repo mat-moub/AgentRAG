@@ -51,6 +51,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         builder.Entity<KnowledgeDocument>(e =>
         {
             e.Property(d => d.Title).HasMaxLength(256);
+            e.Property(d => d.IndexingStatus).HasMaxLength(20).HasDefaultValue(DocumentIndexing.Ready);
+            e.Property(d => d.IndexingError).HasMaxLength(500);
+            // The indexing worker's queue: only documents still waiting for vectors are in this index.
+            e.HasIndex(d => d.IndexingStatus).HasFilter("\"IndexingStatus\" = 'pending'").HasDatabaseName("IX_Documents_IndexingPending");
             e.HasOne(d => d.Owner).WithMany().HasForeignKey(d => d.OwnerId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(d => d.Chunks).WithOne(c => c.Document).HasForeignKey(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(d => d.Folder).WithMany().HasForeignKey(d => d.FolderId).OnDelete(DeleteBehavior.Restrict);

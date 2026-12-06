@@ -190,6 +190,20 @@ namespace AgentRag.Api.Data.Migrations
                     b.Property<bool>("Indexed")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("IndexedChunks")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IndexingError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("IndexingStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("ready");
+
                     b.Property<string>("OwnerId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -215,6 +229,10 @@ namespace AgentRag.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FolderId");
+
+                    b.HasIndex("IndexingStatus")
+                        .HasDatabaseName("IX_Documents_IndexingPending")
+                        .HasFilter("\"IndexingStatus\" = 'pending'");
 
                     b.HasIndex("OwnerId");
 

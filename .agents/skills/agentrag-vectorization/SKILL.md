@@ -12,14 +12,22 @@ All of it lives in `src/AgentRag.Api/Services/` (`RagService`, `EmbeddingService
 
 ```
 upload / paste / repository file
-  └─ DocumentTextExtractor   PDF (PdfPig, page by page), TXT, MD, CSV; UTF-8 or UTF-16 BOM; 10 MB, 2M chars
+  └─ DocumentTextExtractor   PDF (PdfPig, page by page), TXT, MD, CSV; UTF-8 or UTF-16 BOM; 10 MB, 10M chars
        └─ RagService.Chunk       prose: 800 chars, 100 overlap  (PassageOverlap = 100)
           RagService.ChunkLines  code:  ≤ 1500 chars on line ends, no overlap, StartLine set (PassageOverlap = 0)
-            └─ EmbeddingService.GenerateAsync   batches of Ingestion:BatchSize (16), one process-wide gate
-                 └─ DocumentChunk.Embedding     halfvec(512) — text-embedding-3-small asked for 512 dimensions
-                      └─ single SaveChanges at the end (nothing persisted until every batch succeeded)
+            ├─ uploads (IngestAsync background: true): passages saved without vectors, IndexingStatus = pending
+            │    └─ DocumentIndexWorker (BackgroundService), one document at a time, oldest first
+            │         └─ EmbeddingService.GenerateAsync per batch, SaveChanges per batch with IndexedChunks
+            │              └─ IndexingStatus = ready (or failed; a 429 left after retries keeps it pending, 5 min pause)
+            └─ synchronous path (POST /api/documents, repository sync): EmbeddingService.GenerateAsync
+                 └─ batches of Ingestion:BatchSize (16), one process-wide gate, single SaveChanges at the end
+                      └─ DocumentChunk.Embedding     halfvec(512) — text-embedding-3-small asked for 512 dimensions
 ```
 
+- Background indexing resumes from `KnowledgeDocument.IndexedChunks` (passages done, in `Index` order) after a
+  restart; deleting the document cancels it through `DocumentIndexQueue`. `POST /api/documents/{id}/index` requeues
+  a failed document. Vector search already skips passages without vectors; Explore keeps only passages below
+  `IndexedChunks` while a document is not ready. Like the wiki worker, it assumes a single API instance.
 - Every document gets passages (so it can be grepped and read); only `Indexed` documents get embeddings.
   Repository source code is stored unindexed; documentation files (Markdown, text) are embedded.
 - Full text is kept in `DocumentText`; `ReconstructText` removes overlaps when reading passages back.

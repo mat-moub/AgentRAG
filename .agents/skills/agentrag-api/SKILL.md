@@ -32,7 +32,7 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 | `/api/auth/*` | Identity `MapIdentityApi` + `AccountController` | bearer tokens or cookie + CSRF (`/api/auth/session`, `/api/auth/logout`) |
 | `/account/*`, `/connect/*`, `/.well-known/*` | `AccountController`, `OAuthController` | Google sign-in, OAuth dynamic client registration, authorize, token |
 | `/api/library` | `LibraryController` | folders tree, revision hash, members/sharing (`read`/`write`) |
-| `/api/documents` | `DocumentsController` | list, `ingest` & `upload` (NDJSON progress), `{id}/content` (NDJSON), patch, move, delete |
+| `/api/documents` | `DocumentsController` | list, `ingest` & `upload` (NDJSON progress until the passages are saved; vectors follow in `DocumentIndexWorker`), `{id}/index` (retry failed indexing), `{id}/content` (NDJSON), patch, move, delete |
 | `/api/repositories` | `RepositoriesController` | connect GitHub/Azure DevOps, replace token, `sync` (NDJSON), delete |
 | `/api/chat`, `/api/chat/stream` | `ChatController` | JSON or NDJSON (`started`, `delta`, `completed`, `error`, heartbeat); 409 when `libraryRevision` is stale |
 | `/api/explore` | `ExploreController` | passages + 2D PCA projection (≤ 500 passages) |

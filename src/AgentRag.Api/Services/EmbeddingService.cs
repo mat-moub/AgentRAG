@@ -75,7 +75,8 @@ public sealed class EmbeddingService(
         finally { gate.Release(); }
     }
 
-    private static bool IsRateLimit(ClientResultException ex) =>
+    /// <summary>True for a 429 that waiting can fix; false when the quota or the billing limit is exhausted.</summary>
+    internal static bool IsRateLimit(ClientResultException ex) =>
         !ex.Message.Contains("insufficient_quota", StringComparison.OrdinalIgnoreCase) &&
         !ex.Message.Contains("billing_hard_limit", StringComparison.OrdinalIgnoreCase);
 

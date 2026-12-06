@@ -16,19 +16,27 @@ namespace AgentRag.Api.Controllers;
 
 /// <param name="Index">False stores the document for reading only, without vector passages.</param>
 public record CreateDocumentRequest(string Title, string Content, int? FolderId = null, bool Index = true);
+/// <param name="IndexingStatus">ready, pending while passages are being embedded in the background, or failed.</param>
+/// <param name="IndexedChunks">Passages that already have a vector and are found by semantic search.</param>
+/// <param name="IndexingError">Why indexing is waiting or failed, in the user's language.</param>
 public record DocumentDto(int Id, string Title, DateTime CreatedUtc, int Chunks, int? FolderId = null,
-    bool CanWrite = true, string? AddedBy = null, bool Indexed = true)
+    bool CanWrite = true, string? AddedBy = null, bool Indexed = true,
+    string IndexingStatus = DocumentIndexing.Ready, int IndexedChunks = 0, string? IndexingError = null)
 {
     public static DocumentDto From(KnowledgeDocument document, int chunks, bool canWrite, string? addedBy = null) =>
-        new(document.Id, document.Title, document.CreatedUtc, chunks, document.FolderId, canWrite, addedBy, document.Indexed);
+        new(document.Id, document.Title, document.CreatedUtc, chunks, document.FolderId, canWrite, addedBy, document.Indexed,
+            document.IndexingStatus,
+            // Documents indexed before background indexing, and repository files, keep 0 here although they are complete.
+            document.IndexingStatus == DocumentIndexing.Ready ? (document.Indexed ? chunks : 0) : Math.Min(document.IndexedChunks, chunks),
+            document.IndexingError is { } error ? ServerMessages.Localize(error) : null);
 }
 public record DocumentContentEvent(string Type, int? Id = null, string? Title = null, int? Chunks = null,
-    bool? Indexed = null, string? Text = null, string? Error = null, bool AccessChanged = false);
+    bool? Indexed = null, string? Text = null, string? Error = null, bool AccessChanged = false, bool? Lines = null);
 public record IngestionEvent(string Type, IngestionProgress? Progress = null, DocumentDto? Document = null, string? Error = null, bool AccessChanged = false);
 
 [ApiController, Authorize, Route("api/documents")]
 public class DocumentsController(AppDbContext db, RagService rag, ILogger<DocumentsController> logger,
-    TimeProvider? timeProvider = null) : ControllerBase
+    TimeProvider? timeProvider = null, DocumentIndexQueue? indexQueue = null) : ControllerBase
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -49,18 +57,19 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
     /// <summary>
     /// Streams a document's text as NDJSON so large documents render progressively. Access is checked once,
     /// then the text is read with a single query: the stored full text, or the passages of older documents.
+    /// The started event sets Lines for repository files, whose passages are cited by line, so the reader numbers them.
     /// </summary>
     [HttpGet("{id:int}/content"), DisableRequestTimeout]
     public async Task<IActionResult> Content(int id, CancellationToken ct)
     {
         var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
         var document = await access.Documents(db).Where(d => d.Id == id)
-            .Select(d => new { d.Id, d.Title, d.Indexed, Chunks = d.Chunks.Count, HasText = d.Text != null }).SingleOrDefaultAsync(ct);
+            .Select(d => new { d.Id, d.Title, d.Indexed, Chunks = d.Chunks.Count, HasText = d.Text != null, Lines = d.RepositoryId != null }).SingleOrDefaultAsync(ct);
         if (document is null) return NotFound(new ProblemDetails { Status = 404, Detail = ServerMessages.Localize("This document is unavailable.") });
 
         await JsonEventStream.WriteAsync<DocumentContentEvent>(HttpContext, async (write, token) =>
         {
-            await write(new("started", Id: document.Id, Title: document.Title, Chunks: document.Chunks, Indexed: document.Indexed));
+            await write(new("started", Id: document.Id, Title: document.Title, Chunks: document.Chunks, Indexed: document.Indexed, Lines: document.Lines));
             try
             {
                 Func<string, ValueTask> text = segment => write(new("text", Text: segment));
@@ -240,8 +249,9 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
             IngestionEvent? terminal = null;
             try
             {
+                // Only the passages are saved here: embedding runs in DocumentIndexWorker, so the upload ends in seconds.
                 var doc = await rag.IngestAsync(userId, req.Title.Trim(), req.Content,
-                    progress => events.Writer.TryWrite(new("progress", Progress: progress)), cancellation.Token, req.FolderId, req.Index);
+                    progress => events.Writer.TryWrite(new("progress", Progress: progress)), cancellation.Token, req.FolderId, req.Index, background: true);
                 terminal = new("completed", Document: DocumentDto.From(doc, doc.Chunks.Count, true));
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -278,10 +288,27 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         var doc = await access.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct);
         if (doc is null) return NotFound();
         if (!access.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow deleting documents.");
+        indexQueue?.Cancel(id);
         db.Documents.Remove(doc);
         await db.SaveChangesAsync(ct);
         if (transaction is not null) await transaction.CommitAsync(ct);
         return NoContent();
+    }
+
+    /// <summary>Queues again the background indexing of a document whose indexing failed; it resumes from the passages already embedded.</summary>
+    [HttpPost("{id:int}/index")]
+    public async Task<ActionResult<DocumentDto>> RetryIndexing(int id, CancellationToken ct)
+    {
+        var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
+        var doc = await access.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct)
+            ?? throw new LibraryException(404, "This document is unavailable.");
+        if (!access.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow editing documents.");
+        if (doc.IndexingStatus != DocumentIndexing.Failed) throw new LibraryException(409, "This document is not waiting for a new indexing attempt.");
+        db.Attach(doc);
+        (doc.IndexingStatus, doc.IndexingError) = (DocumentIndexing.Pending, null);
+        await db.SaveChangesAsync(ct);
+        indexQueue?.Signal();
+        return DocumentDto.From(doc, await db.Chunks.CountAsync(c => c.DocumentId == id, ct), true);
     }
 
     [HttpPatch("{id:int}")]
