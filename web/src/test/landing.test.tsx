@@ -11,13 +11,13 @@ import { fr } from '../i18n/fr'
 
 describe('Landing page', () => {
   it('keeps the sign-in form first, then tells what, how, for whom and why, in English', () => {
-    render(<Login onDone={vi.fn()} />)
+    render(<Login />)
 
     // The sign-in form stays where it was, above the marketing sections.
     expect(screen.getByRole('heading', { level: 1, name: /The right answer\.\s*With its source\./ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in or create your account' })).toBeInTheDocument()
     expect(screen.getByLabelText('Email address')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send me a sign-in link' })).toBeInTheDocument()
 
     // What (the hero, then the searches), for whom (the cases), how (the four steps), why (the comparison).
     const titles = screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
@@ -41,7 +41,7 @@ describe('Landing page', () => {
   })
 
   it('walks through the four steps on the example, each showing its own components', async () => {
-    render(<Login onDone={vi.fn()} />)
+    render(<Login />)
 
     const steps = within(screen.getByRole('list', { name: 'The four steps' })).getAllByRole('button')
     expect(steps).toHaveLength(4)
@@ -78,7 +78,7 @@ describe('Landing page', () => {
   })
 
   it('gives each audience a practical case of the example, one reader at a time, with its question, answer and sources', async () => {
-    render(<Login onDone={vi.fn()} />)
+    render(<Login />)
 
     const readers = within(screen.getByRole('tablist', { name: 'Choose a reader' })).getAllByRole('tab')
     expect(readers.map(tab => tab.getAttribute('aria-label'))).toEqual(['Product owners', 'Developers', 'Support teams', 'Legal and business teams'])
@@ -107,7 +107,7 @@ describe('Landing page', () => {
 
   it('gives the MCP address to paste into an AI assistant, copied in one click', async () => {
     const user = userEvent.setup()
-    render(<Login onDone={vi.fn()} />)
+    render(<Login />)
 
     const address = screen.getByRole('textbox', { name: 'MCP server address' }) as HTMLInputElement
     expect(address).toHaveAttribute('readonly')
@@ -120,7 +120,7 @@ describe('Landing page', () => {
   })
 
   it('compares the features of each way of searching: Terrier Hub ticks every line, the others do not', () => {
-    render(<Login onDone={vi.fn()} />)
+    render(<Login />)
 
     const table = screen.getByRole('table', { name: 'Features of four ways of searching your documents, compared' })
     const headers = within(table).getAllByRole('columnheader').map(header => header.textContent)
@@ -135,7 +135,7 @@ describe('Landing page', () => {
   it('on a phone, shows each step’s stage under it and the comparison details on demand', async () => {
     // A narrow screen: no media query matches.
     vi.mocked(window.matchMedia).mockImplementation(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList)
-    render(<Login onDone={vi.fn()} />)
+    render(<Login />)
 
     const steps = [...screen.getByRole('list', { name: 'The four steps' }).children] as HTMLElement[]
     expect(within(steps[0]).getByRole('region', { name: 'Add your sources' })).toBeInTheDocument()

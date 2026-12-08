@@ -80,12 +80,8 @@
   <data name="Enter guidelines of at most 8,000 characters." xml:space="preserve"><value>Introduzca unas pautas de 8000 caracteres como máximo.</value></data>
   <data name="Enter a search text of at most 2,000 characters." xml:space="preserve"><value>Introduzca un texto de búsqueda de 2000 caracteres como máximo.</value></data>
   <data name="Google sign-in was cancelled or failed. Please try again." xml:space="preserve"><value>El inicio de sesión con Google se canceló o falló. Inténtelo de nuevo.</value></data>
-  <data name="Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form." xml:space="preserve"><value>No se puede iniciar sesión. Compruebe sus credenciales. Las cuentas que requieren autenticación en dos pasos no pueden usar este formulario.</value></data>
   <data name="Google sign-in is not configured." xml:space="preserve"><value>El inicio de sesión con Google no está configurado.</value></data>
-  <data name="Check your Terrier Hub credentials. Two-factor accounts cannot use this form." xml:space="preserve"><value>Compruebe sus credenciales de Terrier Hub. Las cuentas con verificación en dos pasos no pueden usar este formulario.</value></data>
-  <data name="Please confirm your password again before linking Google." xml:space="preserve"><value>Confirme de nuevo su contraseña antes de asociar Google.</value></data>
   <data name="This Google account could not be associated. It may already belong to another account." xml:space="preserve"><value>No se ha podido asociar esta cuenta de Google. Puede que ya pertenezca a otra cuenta.</value></data>
-  <data name="An account already uses this email. Sign in below to associate it." xml:space="preserve"><value>Ya hay una cuenta con este correo electrónico. Inicie sesión más abajo para asociarla.</value></data>
   <data name="The account could not be created. Please sign in to your existing account." xml:space="preserve"><value>No se ha podido crear la cuenta. Inicie sesión en su cuenta existente.</value></data>
   <data name="This account cannot sign in using this flow." xml:space="preserve"><value>Esta cuenta no puede iniciar sesión de esta forma.</value></data>
   <data name="Passwords must be at least {0} characters." xml:space="preserve"><value>Las contraseñas deben tener al menos {0} caracteres.</value></data>
@@ -103,4 +99,16 @@
   <data name="The embedding service is busy. Indexing will resume automatically in a few minutes." xml:space="preserve"><value>El servicio de indexación está saturado. La indexación se reanudará automáticamente en unos minutos.</value></data>
   <data name="Indexing failed. The document can be read and searched by its words; retry to make it searchable by meaning." xml:space="preserve"><value>La indexación ha fallado. El documento se puede leer y buscar por sus palabras; vuelva a intentarlo para que se encuentre por su significado.</value></data>
   <data name="This document is not waiting for a new indexing attempt." xml:space="preserve"><value>Este documento no está esperando un nuevo intento de indexación.</value></data>
+  <data name="Enter a valid e-mail address." xml:space="preserve"><value>Escribe un correo electrónico válido.</value></data>
+  <data name="The e-mail could not be sent. Please try again in a moment." xml:space="preserve"><value>No se pudo enviar el correo. Inténtalo de nuevo en un momento.</value></data>
+  <data name="The Google association took too long. Please start it again." xml:space="preserve"><value>La asociación con Google tardó demasiado. Vuelve a empezarla.</value></data>
+  <data name="An account already uses this email. Sign in with an e-mail link, then associate Google from the settings." xml:space="preserve"><value>Ya hay una cuenta con este correo. Inicia sesión con un enlace por correo y luego asocia Google desde los ajustes.</value></data>
+  <data name="Your Terrier Hub sign-in link" xml:space="preserve"><value>Tu enlace de acceso a Terrier Hub</value></data>
+  <data name="Your link to sign in to Terrier Hub, valid for 15 minutes." xml:space="preserve"><value>Tu enlace para iniciar sesión en Terrier Hub, válido durante 15 minutos.</value></data>
+  <data name="Sign in to Terrier Hub" xml:space="preserve"><value>Iniciar sesión en Terrier Hub</value></data>
+  <data name="Hello, someone asked to sign in to Terrier Hub with {0}." xml:space="preserve"><value>Hola, alguien ha pedido iniciar sesión en Terrier Hub con {0}.</value></data>
+  <data name="Use the button below to continue. No password is needed: if you are new to Terrier Hub, your account is created at the same time." xml:space="preserve"><value>Usa el botón de abajo para continuar. No necesitas contraseña: si eres nuevo en Terrier Hub, tu cuenta se crea al mismo tiempo.</value></data>
+  <data name="If the button does not work, copy this address into your browser:" xml:space="preserve"><value>Si el botón no funciona, copia esta dirección en tu navegador:</value></data>
+  <data name="This link works once and expires in {0} minutes. If you did not ask for it, ignore this e-mail: nobody can sign in without it." xml:space="preserve"><value>Este enlace sirve una sola vez y caduca en {0} minutos. Si no lo has pedido, ignora este correo: nadie puede iniciar sesión sin él.</value></data>
+  <data name="The right answer, with its source." xml:space="preserve"><value>La respuesta correcta, con su fuente.</value></data>
 </root>

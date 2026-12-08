@@ -29,8 +29,8 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 
 | Route | Controller | Notes |
 |-------|-----------|-------|
-| `/api/auth/*` | Identity `MapIdentityApi` + `AccountController` | bearer tokens or cookie + CSRF (`/api/auth/session`, `/api/auth/logout`) |
-| `/account/*`, `/connect/*`, `/.well-known/*` | `AccountController`, `OAuthController` | Google sign-in, OAuth dynamic client registration, authorize, token |
+| `/api/auth/*` | `AccountController` | cookie + CSRF (`/api/auth/session`, `/api/auth/logout`); `POST /api/auth/email-link` sends a sign-in link (always 202, rate limit `email-link`). No password endpoints: `MapIdentityApi` is not mapped |
+| `/account/*`, `/connect/*`, `/.well-known/*` | `AccountController`, `OAuthController` | e-mail link sign-in (`/account/login`, `/account/email/verify`: GET shows, POST uses the link), Google sign-in and linking (signed-in session), OAuth dynamic client registration, authorize, token |
 | `/api/library` | `LibraryController` | folders tree, revision hash, members/sharing (`read`/`write`) |
 | `/api/documents` | `DocumentsController` | list, `ingest` & `upload` (NDJSON progress until the passages are saved; vectors follow in `DocumentIndexWorker`), `{id}/index` (retry failed indexing), `{id}/content` (NDJSON), patch, move, delete |
 | `/api/repositories` | `RepositoriesController` | connect GitHub/Azure DevOps, replace token, `sync` (NDJSON), delete |
@@ -95,3 +95,11 @@ Migrations: `dotnet ef migrations add <Name> --project src/AgentRag.Api`. Name t
 `ConnectionStrings:DefaultConnection`, `OpenAI:{Endpoint,ApiKey,ChatModel,EmbeddingModel,NetworkTimeoutSeconds}`,
 `Ingestion:{BatchSize,MaxRetries,SaveCommandTimeoutSeconds}`, `Wiki:*`, `OAuth:*`, `Cors:Origins`.
 Secrets come from user-secrets or environment variables (`OpenAI__ApiKey`), never from tracked files.
+
+Passwordless sign-in: `EmailSignInService` (`Auth/`) stores the SHA-256 of a single-use token
+(`EmailSignInToken`, 15 minutes, at most 5 links per address and hour), creates the account on the first link
+with `EmailConfirmed = true` and no password, and the session cookie lasts 30 days (sliding). Mail goes through
+`IMailSender` (`Email/SmtpMailSender`, MailKit) with `BrandedEmailTemplate` (Terrier embedded as `cid:terrier`,
+exported to `Email/Assets/terrier.png` by `scripts/export_brand.py`). The `Smtp` section holds the server; its
+password comes from `dotnet user-secrets set "Smtp:Password" ...` or `Smtp__Password`. Tests register a
+`RecordingMailSender` before `AddAgentRagEmailSignIn`.

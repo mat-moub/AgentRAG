@@ -3,16 +3,20 @@ using System.Security.Claims;
 using AgentRag.Api.Auth;
 using AgentRag.Api.Data;
 using AgentRag.Api.Localization;
+using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AgentRag.Api.Controllers;
 
+public sealed record EmailLinkRequest(string? Email);
+
 public sealed class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
-    OAuthSettings settings, IAuthenticationSchemeProvider schemes, IAntiforgery antiforgery) : Controller
+    OAuthSettings settings, IAuthenticationSchemeProvider schemes, IAntiforgery antiforgery, EmailSignInService emailSignIn) : Controller
 {
     [HttpGet("/api/auth/session")]
     public async Task<IActionResult> Session()
@@ -45,18 +49,61 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         return View();
     }
 
-    [HttpPost("/account/login"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login([FromForm] string email, [FromForm] string password, [FromForm] string? returnUrl)
+    /// <summary>Sends a sign-in link from the web app; 202 whether or not an account uses the address.</summary>
+    [HttpPost("/api/auth/email-link"), EnableRateLimiting(EmailSignInExtensions.RateLimitPolicy)]
+    public async Task<IActionResult> EmailLink([FromBody] EmailLinkRequest? request, CancellationToken ct)
     {
-        var user = await CheckPasswordAsync(email, password);
-        if (user is null)
+        await emailSignIn.RequestAsync(request?.Email, null, ct);
+        return Accepted();
+    }
+
+    /// <summary>Sends a sign-in link from the server page, keeping the OAuth consent an AI assistant is waiting on.</summary>
+    [HttpPost("/account/login"), ValidateAntiForgeryToken, EnableRateLimiting(EmailSignInExtensions.RateLimitPolicy)]
+    public async Task<IActionResult> Login([FromForm] string? email, [FromForm] string? returnUrl, CancellationToken ct)
+    {
+        try
+        {
+            await emailSignIn.RequestAsync(email, SafeReturn(returnUrl), ct);
+        }
+        catch (LibraryException error)
         {
             await Login(returnUrl, null);
-            ViewData["Error"] = ServerMessages.Localize("Unable to sign in. Check your credentials. Accounts requiring two-factor authentication cannot use this form.");
+            ViewData["Email"] = email;
+            ViewData["Error"] = ServerMessages.Localize(error.Message);
             return View();
         }
-        await signIn.SignInAsync(user, false);
-        return Finish(returnUrl);
+
+        Prepare(returnUrl);
+        ViewData["Email"] = email?.Trim();
+        return View("EmailSent");
+    }
+
+    /// <summary>
+    /// Shows who the link signs in, without using it: mail filters that open every link (Outlook Safe Links and the
+    /// like) would otherwise spend it before its owner clicks.
+    /// </summary>
+    [HttpGet("/account/email/verify")]
+    public async Task<IActionResult> EmailVerify(string? token, CancellationToken ct)
+    {
+        Prepare(null);
+        ViewData["Email"] = await emailSignIn.PeekAsync(token, ct);
+        ViewData["Token"] = token;
+        return View("EmailVerify");
+    }
+
+    [HttpPost("/account/email/verify"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> EmailVerifyConfirm([FromForm] string? token, CancellationToken ct)
+    {
+        var result = await emailSignIn.RedeemAsync(token, ct);
+        if (result is null)
+        {
+            Prepare(null);
+            return View("EmailVerify");
+        }
+
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        await signIn.SignInAsync(result.User, isPersistent: true);
+        return Finish(result.ReturnUrl);
     }
 
     [HttpGet("/account/google/start")]
@@ -67,23 +114,23 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         return Challenge(signIn.ConfigureExternalAuthenticationProperties("Google", callback), "Google");
     }
 
+    /// <summary>Associates a Google account with the signed-in account; signing in is the proof of ownership.</summary>
     [HttpGet("/account/link")]
-    public IActionResult Link()
+    public async Task<IActionResult> Link()
     {
+        var user = await SignedInUserAsync();
+        if (user is null) return Redirect("/account/login");
         Prepare(null);
+        ViewData["Email"] = user.Email;
         return View();
     }
 
     [HttpPost("/account/link"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Link([FromForm] string email, [FromForm] string password)
+    public async Task<IActionResult> LinkGoogle()
     {
         if (!await GoogleEnabledAsync()) return BadRequest(ServerMessages.Localize("Google sign-in is not configured."));
-        var user = await CheckPasswordAsync(email, password);
-        if (user is null)
-        {
-            ViewData["Error"] = ServerMessages.Localize("Check your Terrier Hub credentials. Two-factor accounts cannot use this form.");
-            return View();
-        }
+        var user = await SignedInUserAsync();
+        if (user is null) return Redirect("/account/login");
         var properties = signIn.ConfigureExternalAuthenticationProperties("Google", Url.Action(nameof(GoogleCallback))!, user.Id);
         properties.Items["link_user"] = user.Id;
         properties.Items["link_time"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
@@ -102,13 +149,13 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
             var time = external.Properties!.Items.TryGetValue("link_time", out var t) ? t : null;
             if (!long.TryParse(time, out var seconds) ||
                 DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(seconds) > TimeSpan.FromMinutes(5))
-                return BadRequest(ServerMessages.Localize("Please confirm your password again before linking Google."));
+                return BadRequest(ServerMessages.Localize("The Google association took too long. Please start it again."));
             var target = await users.FindByIdAsync(linkId);
             if (target is null || await users.IsLockedOutAsync(target)) return Unauthorized();
             var linked = await users.AddLoginAsync(target, info);
             if (!linked.Succeeded) return LinkFailure();
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-            await signIn.SignInAsync(target, false);
+            await signIn.SignInAsync(target, isPersistent: true);
             return Finish(null);
         }
         var user = await users.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
@@ -117,7 +164,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         if (!await signIn.CanSignInAsync(user) || await users.IsLockedOutAsync(user) || await users.GetTwoFactorEnabledAsync(user))
             return Unauthorized(ServerMessages.Localize("This account cannot sign in using this flow."));
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-        await signIn.SignInAsync(user, false);
+        await signIn.SignInAsync(user, isPersistent: true);
         return Finish(returnUrl);
     }
 
@@ -132,44 +179,31 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
     }
 
     [HttpPost("/account/google/new"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> GoogleNew([FromForm] string decision, [FromForm] string? email,
-        [FromForm] string? password, [FromForm] string? returnUrl)
+    public async Task<IActionResult> GoogleNew([FromForm] string decision, [FromForm] string? returnUrl)
     {
         var info = await signIn.GetExternalLoginInfoAsync();
         if (info is null) return Unauthorized();
-        ApplicationUser? user;
-        if (decision == "link")
-        {
-            user = await CheckPasswordAsync(email ?? "", password ?? "");
-        }
-        else if (decision == "create")
-        {
-            var googleEmail = info.Principal.FindFirstValue(ClaimTypes.Email);
-            if (string.IsNullOrWhiteSpace(googleEmail) || await users.FindByEmailAsync(googleEmail) is not null)
-                return await NewFailureAsync(returnUrl, "An account already uses this email. Sign in below to associate it.");
-            user = new ApplicationUser { UserName = googleEmail, Email = googleEmail, DisplayName = info.Principal.Identity?.Name };
-            var created = await users.CreateAsync(user);
-            if (!created.Succeeded) return await NewFailureAsync(returnUrl, "The account could not be created. Please sign in to your existing account.");
-        }
-        else
-        {
-            return BadRequest();
-        }
-
-        if (user is null) return await NewFailureAsync(returnUrl, "Check your Terrier Hub credentials. Two-factor accounts cannot use this form.");
+        if (decision != "create") return BadRequest();
+        var googleEmail = info.Principal.FindFirstValue(ClaimTypes.Email);
+        // An existing account is never taken over through Google: its owner signs in by e-mail, then associates Google.
+        if (string.IsNullOrWhiteSpace(googleEmail) || await users.FindByEmailAsync(googleEmail) is not null)
+            return await NewFailureAsync(returnUrl, "An account already uses this email. Sign in with an e-mail link, then associate Google from the settings.");
+        // Google has verified the address.
+        var user = new ApplicationUser { UserName = googleEmail, Email = googleEmail, EmailConfirmed = true, DisplayName = info.Principal.Identity?.Name };
+        var created = await users.CreateAsync(user);
+        if (!created.Succeeded) return await NewFailureAsync(returnUrl, "The account could not be created. Please sign in to your existing account.");
         var linked = await users.AddLoginAsync(user, info);
         if (!linked.Succeeded) return LinkFailure();
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-        await signIn.SignInAsync(user, false);
+        await signIn.SignInAsync(user, isPersistent: true);
         return Finish(returnUrl);
     }
 
-    private async Task<ApplicationUser?> CheckPasswordAsync(string email, string password)
+    private async Task<ApplicationUser?> SignedInUserAsync()
     {
-        var user = await users.FindByEmailAsync(email);
-        if (user is null || await users.GetTwoFactorEnabledAsync(user)) return null;
-        var result = await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
-        return result.Succeeded ? user : null;
+        var cookie = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        var user = cookie.Succeeded ? await users.GetUserAsync(cookie.Principal!) : null;
+        return user is null || await users.IsLockedOutAsync(user) ? null : user;
     }
 
     private IActionResult LinkFailure() => BadRequest(ServerMessages.Localize("This Google account could not be associated. It may already belong to another account."));

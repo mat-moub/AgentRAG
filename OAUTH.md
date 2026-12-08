@@ -17,7 +17,7 @@ dotnet user-secrets set "Authentication:Google:ClientId" "YOUR_CLIENT_ID" --proj
 dotnet user-secrets set "Authentication:Google:ClientSecret" "YOUR_CLIENT_SECRET" --project src/AgentRag.Api
 ```
 
-Restart the API after configuring secrets. Without Google configuration, local email/password OAuth still works and Google buttons are hidden. For production, create a separate Google client with the deployed HTTPS `/signin-google` callback. See [Google's server-side OAuth guide](https://developers.google.com/identity/protocols/oauth2/web-server).
+Restart the API after configuring secrets. Without Google configuration, sign-in by e-mail link still works and Google buttons are hidden. For production, create a separate Google client with the deployed HTTPS `/signin-google` callback. See [Google's server-side OAuth guide](https://developers.google.com/identity/protocols/oauth2/web-server).
 
 ## Local startup and existing accounts
 
@@ -30,11 +30,15 @@ The Development launch profile applies the `AddOAuthServer` migration automatica
 
 Open **http://127.0.0.1:5173/**. Use the same hostname consistently: `localhost` and `127.0.0.1` do not share cookies. Vite defaults to API port 5000; an existing `API_PROXY_TARGET` override must target this same API instance.
 
-Choose **Continue with Google**. If the Google identity is unknown, choose either **Associate with my existing account** (requires the AgentRAG email/password) or explicitly create a new empty account. Email matching never automatically associates accounts. Existing users can also choose **Associate Google** in the workspace. That flow requires a fresh password check and must complete within five minutes; a Google identity cannot belong to two users. Documents keep their original owner ID.
+There are no passwords. Enter an e-mail address to receive a sign-in link (single use, valid 15 minutes); following it signs in, and creates the account the first time. The link page asks for a click before using the link, so mail scanners that open links do not spend it. Sending needs the `Smtp` section of `appsettings.json` and its password in user-secrets:
 
-Existing two-factor accounts are rejected by these new browser password/external forms, rather than bypassing a second factor. A dedicated two-factor browser flow is not included; the existing Identity API two-factor login remains available.
+```powershell
+dotnet user-secrets set "Smtp:Password" "<password>" --project src/AgentRag.Api
+```
 
-Google web sessions use an HttpOnly SameSite=Lax cookie. `/api/auth/session` supplies session state and a request CSRF token. Cookie-authenticated API mutations, streaming requests and logout require `X-CSRF-TOKEN`; existing bearer requests remain supported. Signing out of the website does not revoke Codex grants.
+Or choose **Continue with Google**. If the Google identity is unknown, you can create a new empty account; when an account already uses that address, sign in by e-mail link first, then choose **Associate Google** in the workspace (within five minutes of starting it). Email matching never automatically associates accounts, and a Google identity cannot belong to two users. Documents keep their original owner ID.
+
+Web sessions use an HttpOnly SameSite=Lax cookie that lasts 30 days from the last visit. `/api/auth/session` supplies session state and a request CSRF token. Cookie-authenticated API mutations, streaming requests and logout require `X-CSRF-TOKEN`. Signing out of the website does not revoke Codex grants.
 
 ## Codex
 

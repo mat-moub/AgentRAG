@@ -1,0 +1,10 @@
+<p class="eyebrow">@T["EmailSent.Eyebrow"]</p>
+<h1>@T["EmailSent.Title"]</h1>
+<p>@T["EmailSent.Intro", ViewData["Email"] ?? ""]</p>
+<p>@T["EmailSent.Hint"]</p>
+<form method="post" action="/account/login" asp-antiforgery="true">
+    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+    <input type="hidden" name="email" value="@ViewData["Email"]" />
+    <button type="submit" class="secondary">@T["EmailSent.Resend"]</button>
+</form>
+<a class="button secondary" href="/account/login?returnUrl=@Uri.EscapeDataString((string)ViewData["ReturnUrl"]!)">@T["EmailSent.OtherAddress"]</a>

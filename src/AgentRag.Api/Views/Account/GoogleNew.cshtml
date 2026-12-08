@@ -1,15 +1,5 @@
 <h1>@T["GoogleNew.Title"]</h1>
 <p>@T["GoogleNew.GoogleAccount", ViewData["GoogleEmail"] ?? ""]</p>
-<h2>@T["GoogleNew.ExistingTitle"]</h2>
-<p>@T["GoogleNew.ExistingIntro"]</p>
-<form method="post" asp-antiforgery="true">
-    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
-    <input type="hidden" name="decision" value="link" />
-    <label for="email">@T["Account.Email"]</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254" />
-    <label for="password">@T["Account.Password"]</label><input id="password" name="password" type="password" autocomplete="current-password" required />
-    <button type="submit">@T["GoogleNew.Associate"]</button>
-</form>
-<hr />
 <h2>@T["GoogleNew.NewTitle"]</h2>
 <p>@T["GoogleNew.NewIntro"]</p>
 <form method="post" asp-antiforgery="true">
@@ -17,3 +7,7 @@
     <input type="hidden" name="decision" value="create" />
     <button type="submit">@T["GoogleNew.Create"]</button>
 </form>
+<hr />
+<h2>@T["GoogleNew.ExistingTitle"]</h2>
+<p>@T["GoogleNew.ExistingIntro"]</p>
+<a class="button secondary" href="/account/login?returnUrl=@Uri.EscapeDataString((string)ViewData["ReturnUrl"]!)">@T["GoogleNew.SignInByEmail"]</a>

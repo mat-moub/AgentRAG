@@ -22,10 +22,13 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 
 builder.Services.AddAuthorization();
 builder.Services.AddAgentRagLocalization();
+// The Identity endpoints themselves (password register and login) are not mapped: people sign in with an e-mail
+// link or Google. Their services still provide the cookie and the bearer scheme the MCP endpoint falls back to.
 builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
     .AddEntityFrameworkStores<AppDbContext>()
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
 builder.Services.AddAgentRagOAuth(builder.Configuration, builder.Environment);
+builder.Services.AddAgentRagEmailSignIn(builder.Configuration);
 
 var modelEndpoint = new Uri(builder.Configuration["OpenAI:Endpoint"] ?? "https://api.openai.com/v1");
 var modelTimeoutSeconds = builder.Configuration.GetValue<int>("OpenAI:NetworkTimeoutSeconds", 1800);
@@ -131,7 +134,6 @@ app.UseStaticFiles();
 app.UseAgentRagCookieProtection();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapGroup("/api/auth").MapIdentityApi<ApplicationUser>();
 app.MapControllers();
 app.MapRagMcp();
 app.MapFallback(async context =>

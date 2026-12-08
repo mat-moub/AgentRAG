@@ -37,15 +37,15 @@ describe('interface languages', () => {
   })
 
   it('switches the sign-in page to French and remembers the choice', async () => {
-    render(<Login onDone={vi.fn()} />)
-    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    render(<Login />)
+    expect(screen.getByRole('heading', { name: 'Sign in or create your account' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Language' }))
     await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Français' }))
 
-    expect(screen.getByRole('heading', { name: 'Bon retour' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Connectez-vous ou créez votre compte' })).toBeInTheDocument()
     expect(screen.getByLabelText('Adresse e-mail')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Se connecter' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Langue' })).toHaveTextContent('Français')
     expect(document.documentElement.lang).toBe('fr')
     expect(document.title).toBe(fr.app.documentTitle)

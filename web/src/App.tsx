@@ -34,5 +34,5 @@ export default function App() {
     }} />
     : <Login googleEnabled={session?.googleEnabled} sessionError={sessionError} onRetrySession={() => {
       setSessionError(''); setReady(false); setSessionAttempt(value => value + 1)
-    }} onDone={() => setLoggedIn(true)} />}</>
+    }} />}</>
 }

@@ -33,6 +33,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<WikiPageSource> WikiPageSources => Set<WikiPageSource>();
     public DbSet<WikiSource> WikiSources => Set<WikiSource>();
     public DbSet<WikiRun> WikiRuns => Set<WikiRun>();
+    public DbSet<EmailSignInToken> EmailSignInTokens => Set<EmailSignInToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -167,6 +168,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.HasIndex(r => r.WikiId).IsUnique().HasFilter("\"Status\" IN ('queued', 'running')").HasDatabaseName("IX_WikiRuns_Active");
             e.HasIndex(r => new { r.WikiId, r.Id });
             e.HasOne(r => r.Wiki).WithMany().HasForeignKey(r => r.WikiId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<EmailSignInToken>(e =>
+        {
+            e.Property(t => t.Email).HasMaxLength(256);
+            e.Property(t => t.NormalizedEmail).HasMaxLength(256);
+            e.Property(t => t.TokenHash).HasMaxLength(64);
+            e.Property(t => t.ReturnUrl).HasMaxLength(4000);
+            e.Property(t => t.UsedUtc).IsConcurrencyToken();
+            e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => new { t.NormalizedEmail, t.CreatedUtc });
         });
     }
 }

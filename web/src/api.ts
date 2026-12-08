@@ -17,7 +17,6 @@ export async function loadSession(): Promise<Session> {
   const session = await request<Session>('/api/auth/session')
   csrfToken = session.csrfToken
   cookieSession = session.authenticated
-  if (cookieSession) { token = null; localStorage.removeItem('token') }
   return session
 }
 
@@ -26,14 +25,13 @@ export interface Passage { id: number; documentId: number; title: string; index:
 export const explorePassages = (query: string, documentId?: number, signal?: AbortSignal, folderId?: number) =>
   request<{ total: number; passages: Passage[] }>('/api/explore', { method: 'POST', body: JSON.stringify({ query, documentId, folderId }), signal })
 
-let token: string | null = localStorage.getItem('token')
+// Password sign-in kept a bearer token here; sessions are now cookies only.
+try { localStorage.removeItem('token') } catch { /* Storage may be unavailable; nothing to clean then. */ }
 
-export const isLoggedIn = () => cookieSession || !!token
+export const isLoggedIn = () => cookieSession
 export const logout = async () => {
   if (cookieSession) await request<void>('/api/auth/logout', { method: 'POST' })
   cookieSession = false
-  token = null
-  localStorage.removeItem('token')
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -43,8 +41,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: {
       'Content-Type': 'application/json',
       'Accept-Language': getLocale(),
-      ...(token ? { Authorization: 'Bearer ' + token } : {}),
-      ...(!token && csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+      ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
     },
   })
   await checkResponse(res, path !== '/api/library' && !path.startsWith('/api/wikis'))
@@ -55,25 +52,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 async function checkResponse(res: Response, invalidateAccess = true) {
   if (!res.ok) {
     if (res.status === 401 && isLoggedIn()) {
-      token = null
       cookieSession = false
-      localStorage.removeItem('token')
       window.dispatchEvent(new Event('agentrag:unauthorized'))
     }
     const errors = messages().errors
     let message = res.status === 401 ? errors.unauthorized
-      : [502, 503, 504].includes(res.status) ? errors.unavailable
-        : errors.generic
+      : res.status === 429 ? errors.tooManyRequests
+        : [502, 503, 504].includes(res.status) ? errors.unavailable
+          : errors.generic
     let code: unknown
     try {
       const problem = await res.json()
       code = problem.code
       const details = Object.values(problem.errors ?? {}).flat().filter((value): value is string => typeof value === 'string')
-      message = res.status === 401 && ['Failed', 'NotAllowed'].includes(problem.detail)
-        ? errors.signInFailed
-        : res.status === 401 && problem.detail === 'LockedOut'
-          ? errors.lockedOut
-          : details.length ? details.join(' ') : problem.detail || message
+      message = details.length ? details.join(' ') : problem.detail || message
     } catch { /* Never expose server HTML or stack traces in the interface. */ }
     if (invalidateAccess && ([403, 404].includes(res.status) || (res.status === 409 && code === 'sources_changed')))
       window.dispatchEvent(new Event('agentrag:access-changed'))
@@ -87,17 +79,9 @@ export const errorMessage = (error: unknown) => error instanceof TypeError
   ? messages().errors.network
   : error instanceof Error ? error.message : messages().errors.generic
 
-export const register = (email: string, password: string) =>
-  request('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) })
-
-export async function login(email: string, password: string) {
-  const r = await request<{ accessToken: string }>('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password }),
-  })
-  token = r.accessToken
-  localStorage.setItem('token', token)
-}
+/** Sends a sign-in link to the address; the server answers the same way whether or not an account uses it. */
+export const requestEmailLink = (email: string) =>
+  request<void>('/api/auth/email-link', { method: 'POST', body: JSON.stringify({ email }) })
 
 /**
  * `indexingStatus` is `pending` while the server embeds the passages in the background: `indexedChunks` of `chunks` are
@@ -230,7 +214,7 @@ async function* streamEvents<T>(path: string, body: unknown, signal?: AbortSigna
   const res = await fetch(BASE + path, {
     method,
     credentials: 'include',
-    headers: { 'Accept-Language': getLocale(), ...(!hasBody || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(!token && csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}) },
+    headers: { 'Accept-Language': getLocale(), ...(!hasBody || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}) },
     // oxlint-disable-next-line unicorn/no-invalid-fetch-options -- body is undefined whenever the method is GET
     body: !hasBody ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     signal,

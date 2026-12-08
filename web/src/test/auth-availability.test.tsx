@@ -17,7 +17,7 @@ describe('Sign-in availability', () => {
     vi.mocked(api.loadSession).mockResolvedValue({ authenticated: false, googleEnabled: true, googleLinked: false, csrfToken: 'csrf' })
     render(<App />)
     expect(await screen.findByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', api.googleSignInUrl())
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Send me a sign-in link' })).toBeEnabled()
   })
 
   it('offers all public information pages from the login screen without a session', async () => {
@@ -37,7 +37,7 @@ describe('Sign-in availability', () => {
     const user = userEvent.setup()
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Google sign-in could not be loaded')
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Send me a sign-in link' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Retry connection' }))
     expect(await screen.findByRole('link', { name: 'Continue with Google' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

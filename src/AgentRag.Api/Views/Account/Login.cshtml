@@ -7,7 +7,7 @@
 }
 <form method="post" asp-antiforgery="true">
     <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
-    <label for="email">@T["Account.Email"]</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254" />
-    <label for="password">@T["Login.Password"]</label><input id="password" name="password" type="password" autocomplete="current-password" required />
+    <label for="email">@T["Account.Email"]</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="256" value="@ViewData["Email"]" />
     <button type="submit">@T["Login.Submit"]</button>
 </form>
+<small>@T["Login.NoPassword"]</small>

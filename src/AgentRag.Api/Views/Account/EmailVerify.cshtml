@@ -1,0 +1,16 @@
+@if (ViewData["Email"] is string email)
+{
+    <img class="mascot" src="~/images/mascot/hero.webp" alt="" width="160" height="160" />
+    <h1>@T["EmailVerify.Title"]</h1>
+    <p>@T["EmailVerify.Intro", email]</p>
+    <form method="post" action="/account/email/verify" asp-antiforgery="true">
+        <input type="hidden" name="token" value="@ViewData["Token"]" />
+        <button type="submit">@T["EmailVerify.Submit"]</button>
+    </form>
+}
+else
+{
+    <h1>@T["EmailVerify.InvalidTitle"]</h1>
+    <p>@T["EmailVerify.Invalid"]</p>
+    <a class="button" href="/account/login">@T["EmailVerify.NewLink"]</a>
+}

@@ -113,3 +113,23 @@ public class DocumentChunk
     /// <summary>Embedding stored as a half-precision PostgreSQL vector; null for passages of documents that are not indexed.</summary>
     public HalfVector? Embedding { get; set; }
 }
+
+/// <summary>
+/// A sign-in link sent by e-mail. Only the SHA-256 of its token is stored: a copy of the database cannot sign
+/// anyone in. A link works once, until <see cref="ExpiresUtc"/>; used and expired rows are kept for a day so that
+/// the number of links sent to an address can be capped.
+/// </summary>
+public class EmailSignInToken
+{
+    public int Id { get; set; }
+    /// <summary>The address as typed, used for the account created by a first sign-in.</summary>
+    public string Email { get; set; } = default!;
+    public string NormalizedEmail { get; set; } = default!;
+    public string TokenHash { get; set; } = default!;
+    /// <summary>Where to go after signing in: the OAuth consent of an AI assistant, or null for the web app.</summary>
+    public string? ReturnUrl { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
+    /// <summary>Set by the one sign-in the link allows; a concurrency token, so two clicks cannot both succeed.</summary>
+    public DateTime? UsedUtc { get; set; }
+}

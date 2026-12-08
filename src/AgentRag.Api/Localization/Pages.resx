@@ -19,24 +19,21 @@
   <data name="Public.AboutEyebrow" xml:space="preserve"><value>About Terrier Hub</value></data>
   <data name="Public.FooterNav" xml:space="preserve"><value>Footer</value></data>
   <data name="Public.OpenSource" xml:space="preserve"><value>Open source.</value></data>
-  <data name="Account.Email" xml:space="preserve"><value>Terrier Hub email</value></data>
-  <data name="Account.Password" xml:space="preserve"><value>Terrier Hub password</value></data>
+  <data name="Account.Email" xml:space="preserve"><value>E-mail address</value></data>
   <data name="Login.Title" xml:space="preserve"><value>Sign in to Terrier Hub</value></data>
-  <data name="Login.Intro" xml:space="preserve"><value>Use the account that owns your documents.</value></data>
+  <data name="Login.Intro" xml:space="preserve"><value>Enter your e-mail address: we send you a link to sign in. New to Terrier Hub? Your account is created when you follow it.</value></data>
   <data name="Login.ContinueWithGoogle" xml:space="preserve"><value>Continue with Google</value></data>
-  <data name="Login.Password" xml:space="preserve"><value>Password</value></data>
-  <data name="Login.Submit" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Login.Submit" xml:space="preserve"><value>Send me a sign-in link</value></data>
   <data name="GoogleNew.Title" xml:space="preserve"><value>Connect your Google account</value></data>
   <data name="GoogleNew.GoogleAccount" xml:space="preserve"><value><![CDATA[Google account: <strong>{0}</strong>]]></value></data>
-  <data name="GoogleNew.ExistingTitle" xml:space="preserve"><value>Already have documents?</value></data>
-  <data name="GoogleNew.ExistingIntro" xml:space="preserve"><value>Sign in to your existing Terrier Hub account to keep access to them.</value></data>
-  <data name="GoogleNew.Associate" xml:space="preserve"><value>Associate with my existing account</value></data>
+  <data name="GoogleNew.ExistingTitle" xml:space="preserve"><value>Already have an account?</value></data>
+  <data name="GoogleNew.ExistingIntro" xml:space="preserve"><value>Sign in with an e-mail link, then associate Google from the settings to keep your documents.</value></data>
   <data name="GoogleNew.NewTitle" xml:space="preserve"><value>New to Terrier Hub?</value></data>
   <data name="GoogleNew.NewIntro" xml:space="preserve"><value>Create an account with an empty knowledge base.</value></data>
   <data name="GoogleNew.Create" xml:space="preserve"><value>Create a new account with Google</value></data>
   <data name="Link.Title" xml:space="preserve"><value>Associate your Google account</value></data>
-  <data name="Link.Intro" xml:space="preserve"><value>Confirm your Terrier Hub password, then choose your Google account. Your existing documents will stay in this account.</value></data>
-  <data name="Link.Submit" xml:space="preserve"><value>Confirm and choose Google account</value></data>
+  <data name="Link.Intro" xml:space="preserve"><value><![CDATA[Choose the Google account to associate with <strong>{0}</strong>. Your documents stay in this account, and you can then sign in with either.]]></value></data>
+  <data name="Link.Submit" xml:space="preserve"><value>Choose the Google account</value></data>
   <data name="Consent.Eyebrow" xml:space="preserve"><value>Connect an application</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Allow access to your documents?</value></data>
   <data name="Consent.Request" xml:space="preserve"><value><![CDATA[<strong>{0}</strong> wants to connect to Terrier Hub as <strong>{1}</strong>.]]></value></data>
@@ -109,4 +106,18 @@
   <data name="Terms.Content" xml:space="preserve"><value>You retain your rights in uploaded content. Delivering the service requires storage and processing, including necessary inputs sent to the providers described in the privacy policy. Availability depends on hosting, authentication and model providers. Maintenance, interruptions and provider limits may affect access. These terms do not waive rights that cannot lawfully be excluded.</value></data>
   <data name="Terms.AccountHeading" xml:space="preserve"><value>Account and support</value></data>
   <data name="Terms.Account" xml:space="preserve"><value>Delete documents in the website or contact the publisher to request account deletion. Material changes should be communicated through the website where required by applicable law.</value></data>
+  <data name="Login.NoPassword" xml:space="preserve"><value>No password needed. The link works once and expires in 15 minutes.</value></data>
+  <data name="EmailSent.Eyebrow" xml:space="preserve"><value>Sign-in link sent</value></data>
+  <data name="EmailSent.Title" xml:space="preserve"><value>Check your inbox</value></data>
+  <data name="EmailSent.Intro" xml:space="preserve"><value><![CDATA[If the address is valid, a sign-in link is on its way to <strong>{0}</strong>.]]></value></data>
+  <data name="EmailSent.Hint" xml:space="preserve"><value>Open it to continue. Nothing after a few minutes? Check your spam folder, or ask for a new link.</value></data>
+  <data name="EmailSent.Resend" xml:space="preserve"><value>Send a new link</value></data>
+  <data name="EmailSent.OtherAddress" xml:space="preserve"><value>Use another address</value></data>
+  <data name="EmailVerify.Title" xml:space="preserve"><value>Sign in to Terrier Hub</value></data>
+  <data name="EmailVerify.Intro" xml:space="preserve"><value><![CDATA[Continue as <strong>{0}</strong>.]]></value></data>
+  <data name="EmailVerify.Submit" xml:space="preserve"><value>Sign in</value></data>
+  <data name="EmailVerify.InvalidTitle" xml:space="preserve"><value>This link no longer works</value></data>
+  <data name="EmailVerify.Invalid" xml:space="preserve"><value>Sign-in links work once and expire after 15 minutes. Ask for a new one.</value></data>
+  <data name="EmailVerify.NewLink" xml:space="preserve"><value>Get a new link</value></data>
+  <data name="GoogleNew.SignInByEmail" xml:space="preserve"><value>Sign in by e-mail</value></data>
 </root>

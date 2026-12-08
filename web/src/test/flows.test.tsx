@@ -11,32 +11,51 @@ const library = (documents: typeof document[]) => json({ folders: [], documents,
 const answer = (text: string) => new Response(JSON.stringify({ type: 'delta', text }) + '\n' + JSON.stringify({ type: 'completed' }) + '\n', { headers: { 'Content-Type': 'application/x-ndjson' } })
 
 describe('Research workflows', () => {
-  it('creates an account with an empty response, signs in and stores the bearer token', async () => {
-    const user = userEvent.setup()
-    const fetch = vi.fn()
-      .mockResolvedValueOnce(new Response(null, { status: 200 }))
-      .mockResolvedValueOnce(json({ accessToken: 'test-token' }))
-    vi.stubGlobal('fetch', fetch)
-    const done = vi.fn()
-    render(<Login onDone={done} />)
-    await user.click(screen.getByRole('button', { name: 'Create an account' }))
-    await user.type(screen.getByLabelText('Email address'), 'reader@example.com')
-    await user.type(screen.getByLabelText('Password'), 'Research1!')
-    await user.click(screen.getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(done).toHaveBeenCalledOnce())
-    expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/auth/register', '/api/auth/login'])
-    expect(localStorage.getItem('token')).toBe('test-token')
+  it('sends a sign-in link without any password, then offers to send another one after a minute', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response(null, { status: 202 })))
+      vi.stubGlobal('fetch', fetch)
+      render(<Login />)
+      expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+      await user.type(screen.getByLabelText('Email address'), ' reader@example.com ')
+      await user.click(screen.getByRole('button', { name: 'Send me a sign-in link' }))
+
+      expect(await screen.findByRole('heading', { name: 'Check your inbox' })).toBeInTheDocument()
+      expect(screen.getByText(/on its way to reader@example\.com/)).toBeInTheDocument()
+      expect(fetch.mock.calls[0][0]).toBe('/api/auth/email-link')
+      expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ email: 'reader@example.com' })
+      const resend = screen.getByRole('button', { name: 'Send a new link (60 s)' })
+      expect(resend).toBeDisabled()
+
+      for (let second = 0; second < 60; second++) await act(async () => { vi.advanceTimersByTime(1000) })
+      await user.click(screen.getByRole('button', { name: 'Send a new link' }))
+      expect(await screen.findByText('A new link is on its way.')).toBeInTheDocument()
+      expect(fetch).toHaveBeenCalledTimes(2)
+
+      await user.click(screen.getByRole('button', { name: 'Use another address' }))
+      expect(screen.getByLabelText('Email address')).toHaveValue('reader@example.com')
+    } finally { vi.useRealTimers() }
   })
 
-  it('keeps the login form usable after server validation errors', async () => {
+  it('keeps the sign-in form usable after a server validation error', async () => {
     const user = userEvent.setup()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ errors: { Password: ['Password is too short.'] } }, 400)))
-    render(<Login onDone={vi.fn()} />)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ detail: 'Enter a valid e-mail address.' }, 400)))
+    render(<Login />)
     await user.type(screen.getByLabelText('Email address'), 'reader@example.com')
-    await user.type(screen.getByLabelText('Password'), 'short')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Password is too short.')
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Send me a sign-in link' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a valid e-mail address.')
+    expect(screen.getByRole('button', { name: 'Send me a sign-in link' })).toBeEnabled()
+  })
+
+  it('explains a rate limit instead of a generic error', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 429 })))
+    render(<Login />)
+    await user.type(screen.getByLabelText('Email address'), 'reader@example.com')
+    await user.click(screen.getByRole('button', { name: 'Send me a sign-in link' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests. Please wait a minute before trying again.')
   })
 
   it('retries a failed chat without duplicating the user question and renders cited Markdown', async () => {

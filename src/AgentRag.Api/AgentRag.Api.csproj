@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Microsoft.Agents.AI" Version="1.27.0" />
     <PackageReference Include="PdfPig" Version="0.1.13" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="1.0.0" />
@@ -29,6 +30,11 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.2" />
     <PackageReference Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Terrier, embedded in every sign-in e-mail; exported by scripts/export_brand.py. -->
+    <EmbeddedResource Include="Email\Assets\terrier.png" LogicalName="AgentRag.Api.Email.terrier.png" />
   </ItemGroup>
 
 </Project>

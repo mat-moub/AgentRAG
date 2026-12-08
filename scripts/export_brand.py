@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MASTERS = ROOT / 'design' / 'mascot'
 WEB = ROOT / 'web' / 'public'
 API = ROOT / 'src' / 'AgentRag.Api' / 'wwwroot'
+API_EMAIL = ROOT / 'src' / 'AgentRag.Api' / 'Email' / 'Assets'
 PLUGIN_ICONS = [ROOT / 'plugins/agentrag/assets/icon.png', ROOT / 'plugins/claude-code/agentrag/assets/icon.png']
 
 # Primary terracotta of the design system (web/src/index.css): the colour of the app icon tile.
@@ -94,6 +95,12 @@ def save_png(image: Image.Image, path: Path) -> None:
     image.save(path, optimize=True)
 
 
+def export_email_mascot() -> None:
+    """Terrier for the sign-in e-mails, shown at 200 CSS pixels. Mail clients read PNG, not WebP; the ivory coat
+    needs the terracotta glow to stand out from a white message. The API embeds it in each message."""
+    save_png(glow(load('hero'), 400, 0.86), API_EMAIL / 'terrier.png')
+
+
 def main() -> None:
     head = load('head')
 
@@ -132,6 +139,8 @@ def main() -> None:
         target = WEB / f'images/mascot/{name}.webp'
         target.parent.mkdir(parents=True, exist_ok=True)
         image.save(target, quality=86, method=6)
+
+    export_email_mascot()
 
     # The API serves its own copies for the Razor pages and the MCP server icon; the plugins ship the app icon.
     for relative in ['brand/mark.png', 'brand/icon.png', 'favicon.ico', 'favicon-32.png',

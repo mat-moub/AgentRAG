@@ -24,7 +24,7 @@ web/
     components/                   shared primitives: ui.tsx (Button, IconButton, Field, Notice, Dialog, Select),
                                   Select.tsx, FolderSelect.tsx, Brand, ProgressRing, SiteFooter
     features/
-      auth/        Login (email/password, Google)
+      auth/        Login (e-mail sign-in link, Google)
       chat/        Chat (streamed Markdown answer, retry, history scoped to library revision)
       documents/   Library tree, Documents (add/upload), IngestionProgress, DocumentReader,
                    RepositoryDialog, useLibrary, useDocuments, ingestionTiming
@@ -50,7 +50,8 @@ web/
 
 - Every HTTP call lives here; components never call `fetch` directly. Add the TypeScript interface next to
   the function and keep it aligned with the C# DTO (camelCase JSON).
-- `request<T>()` sets JSON headers, bearer token or `X-CSRF-TOKEN` for cookie sessions, `credentials: 'include'`.
+- `request<T>()` sets JSON headers, `X-CSRF-TOKEN` for the cookie session, `credentials: 'include'`. There is no
+  password or bearer token: `requestEmailLink` asks for a link, and the server page it opens signs in and returns.
 - `checkResponse()` maps errors to friendly messages (never shows server HTML), dispatches
   `agentrag:unauthorized` on 401 and `agentrag:access-changed` on 403/404/stale-revision 409.
 - Streaming endpoints (chat, ingest/upload, document content, repository sync, wiki run events) read

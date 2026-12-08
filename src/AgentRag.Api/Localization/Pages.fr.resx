@@ -19,24 +19,21 @@
   <data name="Public.AboutEyebrow" xml:space="preserve"><value>À propos de Terrier Hub</value></data>
   <data name="Public.FooterNav" xml:space="preserve"><value>Pied de page</value></data>
   <data name="Public.OpenSource" xml:space="preserve"><value>Open source.</value></data>
-  <data name="Account.Email" xml:space="preserve"><value>E-mail Terrier Hub</value></data>
-  <data name="Account.Password" xml:space="preserve"><value>Mot de passe Terrier Hub</value></data>
+  <data name="Account.Email" xml:space="preserve"><value>Adresse e-mail</value></data>
   <data name="Login.Title" xml:space="preserve"><value>Se connecter à Terrier Hub</value></data>
-  <data name="Login.Intro" xml:space="preserve"><value>Utilisez le compte auquel appartiennent vos documents.</value></data>
+  <data name="Login.Intro" xml:space="preserve"><value>Saisissez votre adresse e-mail : nous vous envoyons un lien pour vous connecter. Nouveau sur Terrier Hub ? Votre compte est créé en le suivant.</value></data>
   <data name="Login.ContinueWithGoogle" xml:space="preserve"><value>Continuer avec Google</value></data>
-  <data name="Login.Password" xml:space="preserve"><value>Mot de passe</value></data>
-  <data name="Login.Submit" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="Login.Submit" xml:space="preserve"><value>Recevoir un lien de connexion</value></data>
   <data name="GoogleNew.Title" xml:space="preserve"><value>Connecter votre compte Google</value></data>
   <data name="GoogleNew.GoogleAccount" xml:space="preserve"><value><![CDATA[Compte Google : <strong>{0}</strong>]]></value></data>
-  <data name="GoogleNew.ExistingTitle" xml:space="preserve"><value>Vous avez déjà des documents ?</value></data>
-  <data name="GoogleNew.ExistingIntro" xml:space="preserve"><value>Connectez-vous à votre compte Terrier Hub existant pour en garder l'accès.</value></data>
-  <data name="GoogleNew.Associate" xml:space="preserve"><value>Associer à mon compte existant</value></data>
+  <data name="GoogleNew.ExistingTitle" xml:space="preserve"><value>Vous avez déjà un compte ?</value></data>
+  <data name="GoogleNew.ExistingIntro" xml:space="preserve"><value>Connectez-vous avec un lien e-mail, puis associez Google depuis les paramètres pour garder vos documents.</value></data>
   <data name="GoogleNew.NewTitle" xml:space="preserve"><value>Nouveau sur Terrier Hub ?</value></data>
   <data name="GoogleNew.NewIntro" xml:space="preserve"><value>Créez un compte avec une base de connaissances vide.</value></data>
   <data name="GoogleNew.Create" xml:space="preserve"><value>Créer un nouveau compte avec Google</value></data>
   <data name="Link.Title" xml:space="preserve"><value>Associer votre compte Google</value></data>
-  <data name="Link.Intro" xml:space="preserve"><value>Confirmez votre mot de passe Terrier Hub, puis choisissez votre compte Google. Vos documents existants resteront dans ce compte.</value></data>
-  <data name="Link.Submit" xml:space="preserve"><value>Confirmer et choisir le compte Google</value></data>
+  <data name="Link.Intro" xml:space="preserve"><value><![CDATA[Choisissez le compte Google à associer à <strong>{0}</strong>. Vos documents restent dans ce compte, et vous pourrez ensuite vous connecter de l'une ou l'autre façon.]]></value></data>
+  <data name="Link.Submit" xml:space="preserve"><value>Choisir le compte Google</value></data>
   <data name="Consent.Eyebrow" xml:space="preserve"><value>Connecter une application</value></data>
   <data name="Consent.Title" xml:space="preserve"><value>Autoriser l'accès à vos documents ?</value></data>
   <data name="Consent.Request" xml:space="preserve"><value><![CDATA[<strong>{0}</strong> souhaite se connecter à Terrier Hub en tant que <strong>{1}</strong>.]]></value></data>
@@ -109,4 +106,18 @@
   <data name="Terms.Content" xml:space="preserve"><value>Vous conservez vos droits sur le contenu importé. La fourniture du service nécessite un stockage et des traitements, y compris l'envoi des données nécessaires aux prestataires décrits dans la politique de confidentialité. La disponibilité dépend des prestataires d'hébergement, d'authentification et de modèles. La maintenance, les interruptions et les limites des prestataires peuvent affecter l'accès. Ces conditions n'écartent pas les droits qui ne peuvent légalement être exclus.</value></data>
   <data name="Terms.AccountHeading" xml:space="preserve"><value>Compte et assistance</value></data>
   <data name="Terms.Account" xml:space="preserve"><value>Supprimez des documents sur le site ou contactez l'éditeur pour demander la suppression de votre compte. Les modifications importantes seront communiquées sur le site lorsque la loi applicable l'exige.</value></data>
+  <data name="Login.NoPassword" xml:space="preserve"><value>Aucun mot de passe nécessaire. Le lien ne sert qu'une fois et expire au bout de 15 minutes.</value></data>
+  <data name="EmailSent.Eyebrow" xml:space="preserve"><value>Lien de connexion envoyé</value></data>
+  <data name="EmailSent.Title" xml:space="preserve"><value>Consultez votre boîte mail</value></data>
+  <data name="EmailSent.Intro" xml:space="preserve"><value><![CDATA[Si l'adresse est valide, un lien de connexion est en route vers <strong>{0}</strong>.]]></value></data>
+  <data name="EmailSent.Hint" xml:space="preserve"><value>Ouvrez-le pour continuer. Rien après quelques minutes ? Regardez dans les indésirables, ou demandez un nouveau lien.</value></data>
+  <data name="EmailSent.Resend" xml:space="preserve"><value>Envoyer un nouveau lien</value></data>
+  <data name="EmailSent.OtherAddress" xml:space="preserve"><value>Utiliser une autre adresse</value></data>
+  <data name="EmailVerify.Title" xml:space="preserve"><value>Se connecter à Terrier Hub</value></data>
+  <data name="EmailVerify.Intro" xml:space="preserve"><value><![CDATA[Continuer en tant que <strong>{0}</strong>.]]></value></data>
+  <data name="EmailVerify.Submit" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="EmailVerify.InvalidTitle" xml:space="preserve"><value>Ce lien ne fonctionne plus</value></data>
+  <data name="EmailVerify.Invalid" xml:space="preserve"><value>Les liens de connexion ne servent qu'une fois et expirent au bout de 15 minutes. Demandez-en un nouveau.</value></data>
+  <data name="EmailVerify.NewLink" xml:space="preserve"><value>Recevoir un nouveau lien</value></data>
+  <data name="GoogleNew.SignInByEmail" xml:space="preserve"><value>Se connecter par e-mail</value></data>
 </root>

@@ -7,9 +7,11 @@ using System.Text.RegularExpressions;
 using AgentRag.Api.Auth;
 using AgentRag.Api.Controllers;
 using AgentRag.Api.Data;
+using AgentRag.Api.Email;
 using AgentRag.Api.Localization;
 using AgentRag.Api.Mcp;
 using AgentRag.Api.Services;
+using AgentRag.Api.Tests;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
@@ -27,7 +29,6 @@ using OpenIddict.Server;
 public class OAuthTests
 {
     private const string Resource = "http://127.0.0.1:5000/mcp";
-    private const string Password = "Research1!";
 
     [Theory]
     [InlineData("/about", "The right answer, with its source.")]
@@ -247,10 +248,13 @@ public class OAuthTests
         var choice = await host.Browser.GetAsync(callback.Headers.Location);
         var collision = await host.FormAsync("/account/google/new", choice, new() { ["decision"] = "create" });
         Assert.Contains("already uses this email", await collision.Content.ReadAsStringAsync());
-        var linked = await host.FormAsync("/account/google/new", collision, new()
-        {
-            ["decision"] = "link", ["email"] = "alice@example.com", ["password"] = Password
-        });
+        var takeover = await host.FormAsync("/account/google/new", collision, new() { ["decision"] = "link", ["email"] = "alice@example.com" });
+        Assert.Equal(HttpStatusCode.BadRequest, takeover.StatusCode);
+        Assert.False((await host.Browser.GetFromJsonAsync<JsonElement>("/api/auth/session")).GetProperty("authenticated").GetBoolean());
+
+        await host.LoginAsync();
+        var page = await host.Browser.GetAsync("/account/link");
+        var linked = await host.CompleteGoogleAsync(await host.FormAsync("/account/link", page, new()));
         Assert.Equal(HttpStatusCode.Redirect, linked.StatusCode);
         using var scope = host.App.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -280,20 +284,22 @@ public class OAuthTests
     }
 
     [Fact]
-    public async Task Linking_RequiresPasswordAndRejectsGoogleAccountAlreadyOwnedByAnotherUser()
+    public async Task Linking_RequiresASessionAndRejectsGoogleAccountAlreadyOwnedByAnotherUser()
     {
         await using var host = await Host.StartAsync();
         using (var scope = host.App.Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var bob = new ApplicationUser { UserName = "bob@example.com", Email = "bob@example.com" };
-            Assert.True((await users.CreateAsync(bob, Password)).Succeeded);
+            Assert.True((await users.CreateAsync(bob)).Succeeded);
             Assert.True((await users.AddLoginAsync(bob, new UserLoginInfo("Google", "google-alice", "Google"))).Succeeded);
         }
+        var anonymous = await host.Browser.GetAsync("/account/link");
+        Assert.Equal("/account/login", anonymous.Headers.Location?.OriginalString);
+        await host.LoginAsync();
         var page = await host.Browser.GetAsync("/account/link");
-        var wrong = await host.FormAsync("/account/link", page, new() { ["email"] = "alice@example.com", ["password"] = "incorrect" });
-        Assert.Contains("Check your Terrier Hub credentials", await wrong.Content.ReadAsStringAsync());
-        var challenge = await host.FormAsync("/account/link", wrong, new() { ["email"] = "alice@example.com", ["password"] = Password });
+        Assert.Contains("alice@example.com", await page.Content.ReadAsStringAsync());
+        var challenge = await host.FormAsync("/account/link", page, new());
         var rejected = await host.CompleteGoogleAsync(challenge);
         Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
         using var check = host.App.Services.CreateScope();
@@ -323,6 +329,9 @@ public class OAuthTests
             builder.Services.AddAgentRagLocalization();
             builder.Services.AddIdentityApiEndpoints<ApplicationUser>().AddEntityFrameworkStores<AppDbContext>();
             builder.Services.AddAgentRagOAuth(builder.Configuration, builder.Environment, o => o.AddEphemeralEncryptionKey().AddEphemeralSigningKey());
+            var mail = new RecordingMailSender();
+            builder.Services.AddSingleton<IMailSender>(mail);
+            builder.Services.AddAgentRagEmailSignIn(builder.Configuration);
             builder.Services.AddOpenIddict().AddValidation(o => o.Configure(options => options.TokenValidationParameters.ClockSkew = TimeSpan.Zero));
             if (tokenFault is not null)
             {
@@ -359,20 +368,26 @@ public class OAuthTests
             await app.StartAsync();
             using var scope = app.Services.CreateScope();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var alice = new ApplicationUser { UserName = "alice@example.com", Email = "alice@example.com" };
-            Assert.True((await users.CreateAsync(alice, Password)).Succeeded);
+            var alice = new ApplicationUser { UserName = "alice@example.com", Email = "alice@example.com", EmailConfirmed = true };
+            Assert.True((await users.CreateAsync(alice)).Succeeded);
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.Documents.AddRange(new KnowledgeDocument { OwnerId = alice.Id, Title = "Alice guide" },
                 new KnowledgeDocument { OwnerId = "bob", Title = "Bob secret" });
             await db.SaveChangesAsync();
             var browser = new HttpClient(new Cookies(app.GetTestServer().CreateHandler())) { BaseAddress = new Uri("http://127.0.0.1:5000") };
-            return new Host { App = app, Browser = browser, AliceId = alice.Id };
+            return new Host { App = app, Browser = browser, AliceId = alice.Id, Mail = mail };
         }
 
+        public required RecordingMailSender Mail { get; init; }
+
+        /// <summary>Signs Alice in the way a person does: asks for a link, opens it, and confirms.</summary>
         public async Task LoginAsync()
         {
             var login = await Browser.GetAsync("/account/login");
-            var response = await FormAsync("/account/login", login, new() { ["email"] = "alice@example.com", ["password"] = Password });
+            var sent = await FormAsync("/account/login", login, new() { ["email"] = "alice@example.com" });
+            Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
+            var link = Mail.LastLink();
+            var response = await FormAsync("/account/email/verify", await Browser.GetAsync(link), new());
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         }
         public async Task<string> RegisterAsync()

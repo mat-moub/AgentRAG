@@ -8,9 +8,9 @@ describe('Google session authentication', () => {
   beforeEach(() => { vi.resetModules(); localStorage.clear() })
 
   it('offers Google sign-in only when configured', () => {
-    const { rerender } = render(<Login onDone={vi.fn()} />)
+    const { rerender } = render(<Login />)
     expect(screen.queryByRole('link', { name: 'Continue with Google' })).not.toBeInTheDocument()
-    rerender(<Login onDone={vi.fn()} googleEnabled />)
+    rerender(<Login googleEnabled />)
     expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', expect.stringContaining('/account/google/start'))
   })
 
@@ -55,25 +55,17 @@ describe('Google session authentication', () => {
   it('identifies unavailable services without blaming the password or exposing proxy HTML', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>private proxy details</html>', { status: 502 })))
     const api = await import('../api')
-    await expect(api.login('reader@example.com', 'password')).rejects.toThrow('Terrier Hub is temporarily unavailable')
+    await expect(api.requestEmailLink('reader@example.com')).rejects.toThrow('Terrier Hub is temporarily unavailable')
   })
 
-  it('explains an Identity credential rejection instead of displaying Failed', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Failed' }), { status: 401 })))
-    const api = await import('../api')
-    await expect(api.login('reader@example.com', 'password')).rejects.toThrow('Please check your Terrier Hub email and password, or continue with Google.')
-  })
-
-  it('submits values filled by a password manager without React change events', async () => {
-    const fetch = vi.fn().mockResolvedValue(json({ accessToken: 'autofill-token' }))
+  it('submits an address filled by autofill without React change events', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 202 }))
     vi.stubGlobal('fetch', fetch)
-    const done = vi.fn()
-    const { container } = render(<Login onDone={done} />)
+    const { container } = render(<Login />)
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     setter.call(screen.getByLabelText('Email address'), 'reader@example.com')
-    setter.call(screen.getByLabelText('Password'), 'Research1!')
     fireEvent.submit(container.querySelector('form')!)
-    await waitFor(() => expect(done).toHaveBeenCalledOnce())
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ email: 'reader@example.com', password: 'Research1!' })
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ email: 'reader@example.com' })
   })
 })
