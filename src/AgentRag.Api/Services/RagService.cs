@@ -123,6 +123,7 @@ public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<Ra
         if (folderId is { } initialFolder) (await new LibraryAccess(db).LoadAsync(userId, ct)).Require(initialFolder, write: true);
         var watch = Stopwatch.StartNew();
         using var scope = log.BeginScope(new Dictionary<string, object> { ["IngestionId"] = Guid.NewGuid(), ["UserId"] = userId });
+        using var usage = AiUsageScope.Begin(new(userId, AiFeatures.Indexing));
         log.LogInformation("Starting document ingestion ({CharacterCount} characters, indexed: {Indexed})", text.Length, index);
         if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException("Document content must not be empty.", nameof(text));
         // The full text is always stored so the document can be read without rebuilding it from passages.

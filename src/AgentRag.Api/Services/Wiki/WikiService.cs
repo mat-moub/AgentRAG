@@ -21,8 +21,9 @@ public record WikiRunDto(int Id, string Mode, string Status, string Stage, int C
 
 /// <param name="Folder">Path of the folder the wiki covers, as the user sees it.</param>
 /// <param name="RefreshedUtc">End of the last completed run; null when the wiki was never built.</param>
+/// <param name="NextRefreshUtc">When the caller's plan allows the next refresh; null when a refresh is possible now.</param>
 public record WikiDto(int Id, int FolderId, string Folder, string Language, string? Guidelines, int Pages, bool CanRefresh,
-    bool CanDelete, WikiRunDto? LastRun, DateTime? RefreshedUtc);
+    bool CanDelete, WikiRunDto? LastRun, DateTime? RefreshedUtc, DateTime? NextRefreshUtc = null);
 public record WikiPageSummary(string Slug, string Title, string Kind, string Summary, bool Stale, DateTime UpdatedUtc);
 /// <param name="Link">Kind of the link; for "implements" the code page is the origin and the functional page the target.</param>
 public record WikiLinkDto(string Slug, string Title, string Kind, string Link, string? Note);
@@ -59,7 +60,7 @@ public record WikiTrace(IReadOnlyList<WikiPageSummary> Pages, IReadOnlyList<Wiki
     IReadOnlyList<WikiSourceDto> Sources, IReadOnlyList<WikiCitationDto>? Citations = null);
 
 /// <summary>Reads and administers wikis. Every read of the HTTP API and of the MCP tools goes through here.</summary>
-public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQueue queue)
+public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQueue queue, QuotaService? quotas = null)
 {
     public const int MaxGraphNodes = 1500;
     private const string Unavailable = "This wiki is unavailable or you no longer have access.";
@@ -118,7 +119,8 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
         var snapshot = await new LibraryAccess(db).LoadAsync(userId, ct);
         snapshot.Require(folderId, write: true);
         if (await db.Wikis.AnyAsync(w => w.FolderId == folderId, ct)) throw new LibraryException(409, "This folder already has a wiki.");
-        var wiki = new Wiki { FolderId = folderId, Language = Language(language), Guidelines = Guidelines(guidelines) };
+        if (quotas is not null) await quotas.EnsureCanCreateWikiAsync(userId, ct);
+        var wiki = new Wiki { FolderId = folderId, Language = Language(language), Guidelines = Guidelines(guidelines), CreatedById = userId };
         db.Wikis.Add(wiki);
         await db.SaveChangesAsync(ct);
         if (transaction is not null) await transaction.CommitAsync(ct);
@@ -149,7 +151,8 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
         await RequireAsync(userId, wikiId, ct, write: true);
         if (await db.WikiRuns.AnyAsync(r => r.WikiId == wikiId && (r.Status == WikiRunStatus.Queued || r.Status == WikiRunStatus.Running), ct))
             throw new LibraryException(409, "This wiki is already being refreshed.");
-        var run = new WikiRun { WikiId = wikiId, Mode = mode, RequestedById = userId };
+        if (quotas is not null) await quotas.EnsureCanRunWikiAsync(userId, wikiId, mode, ct);
+        var run = new WikiRun { WikiId = wikiId, Mode = mode, RequestedById = userId, CreatedUtc = quotas?.UtcNow ?? DateTime.UtcNow };
         db.WikiRuns.Add(run);
         // The partial unique index settles a race between two requests.
         try { await db.SaveChangesAsync(ct); }
@@ -450,7 +453,8 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
             .OrderByDescending(r => r.Id).Select(r => r.FinishedUtc).FirstOrDefaultAsync(ct);
         return new(wiki.Id, wiki.FolderId, snapshot.Path(wiki.FolderId), wiki.Language, wiki.Guidelines,
             await VisiblePages(snapshot, wiki.Id).CountAsync(ct), snapshot.CanWrite(wiki.FolderId),
-            snapshot.Role(wiki.FolderId) == "owner", last is null ? null : WikiRunDto.From(last), refreshed);
+            snapshot.Role(wiki.FolderId) == "owner", last is null ? null : WikiRunDto.From(last), refreshed,
+            quotas is not null && snapshot.CanWrite(wiki.FolderId) ? await quotas.NextRefreshAsync(snapshot.UserId, wiki.Id, ct) : null);
     }
 
     public const int MaxSearchTerms = 8;

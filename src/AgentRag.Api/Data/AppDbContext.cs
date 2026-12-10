@@ -34,11 +34,32 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<WikiSource> WikiSources => Set<WikiSource>();
     public DbSet<WikiRun> WikiRuns => Set<WikiRun>();
     public DbSet<EmailSignInToken> EmailSignInTokens => Set<EmailSignInToken>();
+    public DbSet<AiUsageEntry> AiUsage => Set<AiUsageEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.UseOpenIddict();
+        builder.Entity<ApplicationUser>(e =>
+        {
+            e.Property(u => u.AccountType).HasMaxLength(20).HasDefaultValue(AccountTypes.Standard);
+            e.Property(u => u.Plan).HasMaxLength(50).HasDefaultValue(UsagePlans.Free);
+            e.Property(u => u.AiBudgetUsdOverride).HasPrecision(12, 2);
+            e.ToTable(t => t.HasCheckConstraint("CK_AspNetUsers_AccountType", "\"AccountType\" IN ('standard', 'test', 'admin')"));
+        });
+        builder.Entity<AiUsageEntry>(e =>
+        {
+            e.ToTable("AiUsage");
+            e.Property(u => u.Feature).HasMaxLength(20);
+            e.Property(u => u.Model).HasMaxLength(100);
+            e.Property(u => u.CostUsd).HasPrecision(12, 6);
+            // The budget sums a user's recent costs; the admin journal lists them by date.
+            e.HasIndex(u => new { u.UserId, u.CreatedUtc });
+            e.HasIndex(u => u.CreatedUtc);
+            e.HasIndex(u => u.WikiRunId);
+            // The journal outlives the account and the run: its costs were spent all the same.
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(u => u.UserId).OnDelete(DeleteBehavior.SetNull);
+        });
         builder.HasPostgresExtension("vector");
         builder.HasPostgresExtension("pg_trgm");
         builder.Entity<DocumentChunk>(e =>
@@ -107,6 +128,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(w => w.Guidelines).HasMaxLength(8000);
             // One wiki per folder. Deleting the folder removes its wiki.
             e.HasIndex(w => w.FolderId).IsUnique();
+            e.HasIndex(w => w.CreatedById);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(w => w.CreatedById).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(w => w.Folder).WithMany().HasForeignKey(w => w.FolderId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<WikiPage>(e =>

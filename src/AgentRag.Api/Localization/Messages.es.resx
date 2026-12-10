@@ -111,4 +111,13 @@
   <data name="If the button does not work, copy this address into your browser:" xml:space="preserve"><value>Si el botón no funciona, copia esta dirección en tu navegador:</value></data>
   <data name="This link works once and expires in {0} minutes. If you did not ask for it, ignore this e-mail: nobody can sign in without it." xml:space="preserve"><value>Este enlace sirve una sola vez y caduca en {0} minutos. Si no lo has pedido, ignora este correo: nadie puede iniciar sesión sin él.</value></data>
   <data name="The right answer, with its source." xml:space="preserve"><value>La respuesta correcta, con su fuente.</value></data>
+  <data name="Your AI budget is used up for now. It frees up as older spending leaves the rolling window; an administrator can also add credit." xml:space="preserve"><value>Tu presupuesto de IA está agotado por ahora. Se libera a medida que los gastos antiguos salen del periodo móvil; un administrador también puede añadir crédito.</value></data>
+  <data name="You have reached the maximum number of wikis for your plan. Delete a wiki to create another one." xml:space="preserve"><value>Has alcanzado el número máximo de wikis de tu plan. Elimina un wiki para crear otro.</value></data>
+  <data name="This wiki was already refreshed this week. Try again once the next refresh date has come." xml:space="preserve"><value>Este wiki ya se actualizó esta semana. Vuelve a intentarlo cuando llegue la fecha de la próxima actualización.</value></data>
+  <data name="This page is for administrators." xml:space="preserve"><value>Esta página es solo para administradores.</value></data>
+  <data name="This user does not exist." xml:space="preserve"><value>Este usuario no existe.</value></data>
+  <data name="Choose the account type standard, test or admin." xml:space="preserve"><value>Elige el tipo de cuenta standard, test o admin.</value></data>
+  <data name="You cannot remove your own administrator role." xml:space="preserve"><value>No puedes quitarte tu propio rol de administrador.</value></data>
+  <data name="This plan does not exist." xml:space="preserve"><value>Este plan no existe.</value></data>
+  <data name="The AI budget must be between 0 and 100,000 dollars." xml:space="preserve"><value>El presupuesto de IA debe estar entre 0 y 100.000 dólares.</value></data>
 </root>

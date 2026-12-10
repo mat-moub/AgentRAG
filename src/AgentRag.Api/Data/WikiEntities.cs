@@ -16,6 +16,8 @@ public class Wiki
     /// <summary>Editorial rules given to the model on every run: glossary, naming conventions, what to emphasise.</summary>
     public string? Guidelines { get; set; }
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+    /// <summary>The user who created the wiki: it counts in that user's wiki quota.</summary>
+    public string? CreatedById { get; set; }
 }
 
 public static class WikiPageKinds
