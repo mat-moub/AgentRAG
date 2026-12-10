@@ -12,7 +12,9 @@ export const googleLinkUrl = () => serverPage('/account/link')
 let csrfToken: string | null = null
 let cookieSession = false
 
-export interface Session { authenticated: boolean; googleEnabled: boolean; googleLinked: boolean; csrfToken: string }
+export type AccountType = 'standard' | 'test' | 'admin'
+/** `accountType`: test and admin accounts have no quota; admins also manage the others. */
+export interface Session { authenticated: boolean; googleEnabled: boolean; googleLinked: boolean; csrfToken: string; accountType?: AccountType | null }
 export async function loadSession(): Promise<Session> {
   const session = await request<Session>('/api/auth/session')
   csrfToken = session.csrfToken
@@ -44,7 +46,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
     },
   })
-  await checkResponse(res, path !== '/api/library' && !path.startsWith('/api/wikis'))
+  // Refusals of the library, wiki and admin pages concern that page alone, not the access to the sources.
+  await checkResponse(res, path !== '/api/library' && !path.startsWith('/api/wikis') && !path.startsWith('/api/admin'))
   const text = await res.text()
   return text ? JSON.parse(text) as T : undefined as T
 }
@@ -61,20 +64,30 @@ async function checkResponse(res: Response, invalidateAccess = true) {
         : [502, 503, 504].includes(res.status) ? errors.unavailable
           : errors.generic
     let code: unknown
+    let retryAfterUtc: unknown
     try {
       const problem = await res.json()
       code = problem.code
+      retryAfterUtc = problem.retryAfterUtc
       const details = Object.values(problem.errors ?? {}).flat().filter((value): value is string => typeof value === 'string')
       message = details.length ? details.join(' ') : problem.detail || message
     } catch { /* Never expose server HTML or stack traces in the interface. */ }
     if (invalidateAccess && ([403, 404].includes(res.status) || (res.status === 409 && code === 'sources_changed')))
       window.dispatchEvent(new Event('agentrag:access-changed'))
-    throw Object.assign(new Error(message), { status: res.status })
+    throw Object.assign(new Error(message), {
+      status: res.status,
+      code: typeof code === 'string' ? code : undefined,
+      retryAfterUtc: typeof retryAfterUtc === 'string' ? retryAfterUtc : undefined,
+    })
   }
 }
 
 /** HTTP status of a failed request, when the error came from the server. */
 export const errorStatus = (error: unknown) => (error as { status?: number } | null)?.status
+/** Stable code of a failed request (`ai_budget_exhausted`, `wiki_limit_reached`, `wiki_refresh_limit`…), when the server gave one. */
+export const errorCode = (error: unknown) => (error as { code?: string } | null)?.code
+/** When a refused action becomes possible again, for refusals that only wait for time. */
+export const errorRetryAfter = (error: unknown) => (error as { retryAfterUtc?: string } | null)?.retryAfterUtc
 export const errorMessage = (error: unknown) => error instanceof TypeError
   ? messages().errors.network
   : error instanceof Error ? error.message : messages().errors.generic
@@ -249,7 +262,7 @@ export const deleteDoc = (id: number) => request<void>(`/api/documents/${id}`, {
 
 type ChatEvent =
   | { type: 'delta'; text: string }
-  | { type: 'error'; error: string; accessChanged?: boolean }
+  | { type: 'error'; error: string; accessChanged?: boolean; code?: string | null }
   | { type: 'sources'; sources: CitedPassage[]; citations: CitationMark[] }
   | { type: 'step'; step: ChatStep }
   | { type: 'started' | 'heartbeat' | 'completed' }
@@ -295,7 +308,7 @@ export async function chat(message: string, onDelta: (text: string) => void,
     if (event.type === 'sources') onSources?.({ passages: event.sources, citations: event.citations })
     if (event.type === 'error') {
       if (event.accessChanged) window.dispatchEvent(new Event('agentrag:access-changed'))
-      throw new Error(event.error)
+      throw Object.assign(new Error(event.error), { code: event.code ?? undefined })
     }
     if (event.type === 'completed') return
   }
@@ -325,6 +338,8 @@ export interface WikiRun {
 export interface Wiki {
   id: number; folderId: number; folder: string; language: string; guidelines: string | null; pages: number
   canRefresh: boolean; canDelete: boolean; lastRun: WikiRun | null; refreshedUtc: string | null
+  /** When the plan allows the next refresh; null when a refresh is possible now. */
+  nextRefreshUtc?: string | null
 }
 export interface WikiPageSummary { slug: string; title: string; kind: WikiPageKind; summary: string; stale: boolean; updatedUtc: string }
 export interface WikiLink { slug: string; title: string; kind: WikiPageKind; link: WikiLinkKind; note: string | null }
@@ -379,3 +394,35 @@ export async function watchWikiRun(wikiId: number, runId: number, onEvent?: (eve
   }
   return last
 }
+
+export type AiFeature = 'ask' | 'wiki' | 'indexing' | 'search'
+/** The caller's quotas. `ai.spentUsd` counts questions and wiki builds over the last `ai.windowDays` days. */
+export interface Usage {
+  accountType: AccountType; plan: string; unlimited: boolean
+  ai: { budgetUsd: number; spentUsd: number; remainingUsd: number; windowDays: number; byFeature: { feature: AiFeature; costUsd: number }[] }
+  wikis: { used: number; max: number }
+  wikiRefreshesPerWeek: number
+}
+export const getUsage = (signal?: AbortSignal) => request<Usage>('/api/usage', { signal })
+
+/** An account as admins see it: `aiBudgetUsdOverride` is a credit set in place of the plan's budget. */
+export interface AdminUser {
+  id: string; email: string | null; displayName: string | null; accountType: AccountType; adminByConfiguration: boolean; plan: string
+  aiBudgetUsdOverride: number | null; aiBudgetUsd: number; aiSpentUsd: number; wikis: number
+}
+export interface AdminUserPage { users: AdminUser[]; total: number; plans: string[]; accountTypes: AccountType[] }
+/** `setAiBudget` with `aiBudgetUsd: null` goes back to the plan's budget. */
+export interface AdminUserChanges { accountType?: AccountType; plan?: string; setAiBudget?: boolean; aiBudgetUsd?: number | null }
+export interface AiUsageEntry {
+  id: number; userId: string | null; email: string | null; feature: AiFeature; model: string
+  inputTokens: number; cachedInputTokens: number; outputTokens: number; costUsd: number; wikiRunId: number | null; createdUtc: string
+}
+export interface AiUsageTotal { key: string; inputTokens: number; outputTokens: number; costUsd: number; calls: number }
+export interface AiUsagePage { entries: AiUsageEntry[]; total: number; totalCostUsd: number; byFeature: AiUsageTotal[]; byModel: AiUsageTotal[] }
+export const adminPageSize = 50
+export const listAdminUsers = (search = '', page = 1, signal?: AbortSignal) =>
+  request<AdminUserPage>('/api/admin/users' + query({ query: search || undefined, page }), { signal })
+export const updateAdminUser = (id: string, changes: AdminUserChanges) =>
+  request<AdminUser>(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(changes) })
+export const listAiUsage = (filter: { userId?: string; feature?: AiFeature; page?: number } = {}, signal?: AbortSignal) =>
+  request<AiUsagePage>('/api/admin/usage' + query(filter), { signal })

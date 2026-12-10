@@ -75,3 +75,5 @@ export function useI18n() {
 export const formatDateTime = (value: string | number | Date) => new Date(value).toLocaleString(current)
 export const formatDate = (value: string | number | Date) => new Date(value).toLocaleDateString(current)
 export const formatNumber = (value: number, options?: Intl.NumberFormatOptions) => value.toLocaleString(current, options)
+/** An amount in US dollars with cents; amounts under a cent keep four decimals, so a single model call is not shown as zero. */
+export const formatUsd = (value: number) => formatNumber(value, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: value > 0 && value < 0.01 ? 4 : 2 })
