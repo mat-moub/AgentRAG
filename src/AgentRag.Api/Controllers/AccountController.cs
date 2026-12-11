@@ -10,13 +10,15 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace AgentRag.Api.Controllers;
 
 public sealed record EmailLinkRequest(string? Email);
 
 public sealed class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
-    OAuthSettings settings, IAuthenticationSchemeProvider schemes, IAntiforgery antiforgery, EmailSignInService emailSignIn) : Controller
+    OAuthSettings settings, IAuthenticationSchemeProvider schemes, IAntiforgery antiforgery, EmailSignInService emailSignIn,
+    IOptions<UsageOptions>? usage = null) : Controller
 {
     [HttpGet("/api/auth/session")]
     public async Task<IActionResult> Session()
@@ -27,10 +29,19 @@ public sealed class AccountController(UserManager<ApplicationUser> users, SignIn
         return Json(new
         {
             authenticated = user is not null, email = user?.Email,
+            accountType = AccountType(user),
             googleEnabled = await GoogleEnabledAsync(),
             googleLinked = user is not null && (await users.GetLoginsAsync(user)).Any(l => l.LoginProvider == "Google"),
             csrfToken = antiforgery.GetAndStoreTokens(HttpContext).RequestToken
         });
+    }
+
+    private string? AccountType(ApplicationUser? user)
+    {
+        if (user is null) return null;
+        return usage is null
+            ? user.AccountType
+            : QuotaService.Entitlements(usage.Value, user.Email, user.AccountType, user.Plan, user.AiBudgetUsdOverride).AccountType;
     }
 
     [HttpPost("/api/auth/logout")]

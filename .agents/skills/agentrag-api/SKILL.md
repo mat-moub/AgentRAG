@@ -20,6 +20,7 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 | `Controllers/` | `[ApiController, Authorize, Route("api/...")]` classes; DTO records are declared at the top of each controller file |
 | `Services/` | `RagService`, `EmbeddingService`, `LibraryAccess`, `RagAgentFactory`, `DocumentTextExtractor`, `RepositorySyncService`, `IRepositoryHost` (`GitHubClient`, `AzureDevOpsClient`), `JsonEventStream`, `PassageProjection`, `PassageSampling` |
 | `Services/Wiki/` | Wiki pipeline — see `agentrag-llm-wiki` |
+| `Services/Usage/` | Quotas and AI costs: `UsageOptions` (plans, prices), `QuotaService` (rules), `UsageAdminService`, `AiUsageScope`, `MeteredChatClient`/`MeteredEmbeddingGenerator`, `AiUsageRecorder` |
 | `Data/` | `AppDbContext` (Identity + DataProtection keys), `Entities.cs`, `WikiEntities.cs`, `Migrations/`, design-time `AppDbContextFactory` |
 | `Auth/` | `OAuthExtensions` (OpenIddict server, forwarded headers, cookie protection), `OAuthSettings` |
 | `Mcp/` | `RagMcpTools` (tool methods) and `RagMcpExtensions` (server registration, instructions, `/mcp` mapping) |
@@ -37,6 +38,8 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 | `/api/chat`, `/api/chat/stream` | `ChatController` | JSON or NDJSON (`started`, `delta`, `completed`, `error`, heartbeat); 409 when `libraryRevision` is stale |
 | `/api/explore` | `ExploreController` | passages + 2D PCA projection (≤ 500 passages) |
 | `/api/wikis` | `WikiController` | CRUD, runs, run events (NDJSON), pages, search, graph, file lookup |
+| `/api/usage` | `UsageController` | the caller's plan, AI budget and spending over the rolling window, wikis used |
+| `/api/admin/*` | `AdminController` | admins only (`QuotaService.RequireAdminAsync`): `users` (list, `PATCH` type, plan, credit), `usage` (cost journal and totals) |
 | `/mcp` | `RagMcpTools` | stateless HTTP MCP; tools listed below |
 
 MCP tools: `list_documents`, `list_repositories`, `outline_document`, `grep_passages`, `read_passages`,
@@ -93,7 +96,8 @@ Migrations: `dotnet ef migrations add <Name> --project src/AgentRag.Api`. Name t
 ## Configuration
 
 `ConnectionStrings:DefaultConnection`, `OpenAI:{Endpoint,ApiKey,ChatModel,EmbeddingModel,NetworkTimeoutSeconds}`,
-`Ingestion:{BatchSize,MaxRetries,SaveCommandTimeoutSeconds}`, `Wiki:*`, `OAuth:*`, `Cors:Origins`.
+`Ingestion:{BatchSize,MaxRetries,SaveCommandTimeoutSeconds}`, `Wiki:*`, `OAuth:*`, `Cors:Origins`,
+`Usage:{BudgetWindowDays,AdminEmails,Plans,Pricing}` (every configured model needs a price, validated at startup).
 Secrets come from user-secrets or environment variables (`OpenAI__ApiKey`), never from tracked files.
 
 Passwordless sign-in: `EmailSignInService` (`Auth/`) stores the SHA-256 of a single-use token
@@ -103,3 +107,19 @@ with `EmailConfirmed = true` and no password, and the session cookie lasts 30 da
 exported to `Email/Assets/terrier.png` by `scripts/export_brand.py`). The `Smtp` section holds the server; its
 password comes from `dotnet user-secrets set "Smtp:Password" ...` or `Smtp__Password`. Tests register a
 `RecordingMailSender` before `AddAgentRagEmailSignIn`.
+
+## Usage quotas and AI costs
+
+- The shared `IChatClient` and `IEmbeddingGenerator` are wrapped in `Program.cs` by `MeteredChatClient` and
+  `MeteredEmbeddingGenerator`: every call writes an `AiUsageEntry` (user, feature, model, tokens, cost from
+  `Usage:Pricing`) through `AiUsageRecorder`. Never call a model through another client, or its cost escapes the journal.
+- Who pays is ambient: `AiUsageScope.Begin(new(userId, feature, wikiRunId, Enforce))`. A middleware opens a `search`
+  scope for signed-in requests; `ChatController` and MCP `ask_rag` open `ask` (enforced), `WikiRunWorker` opens `wiki`
+  for `RequestedById` (enforced), ingestion and repository sync open `indexing`. Enforced scopes are refused with
+  `LibraryException(402, …, "ai_budget_exhausted")` before each chat call once the budget is spent.
+- Rules live in `QuotaService`: budget over the rolling window (`ask` + `wiki` only), `MaxWikis` counted by
+  `Wiki.CreatedById`, `WikiRefreshesPerWeek` per wiki after its first completed build. `test` and `admin` accounts
+  (and `Usage:AdminEmails`) are unlimited. Catch-all `catch` blocks of model work must let
+  `LibraryException.IsAiBudgetExhausted(ex)` through.
+- Client codes: `ai_budget_exhausted` (402), `wiki_limit_reached` (403), `wiki_refresh_limit` (429 with
+  `retryAfterUtc`). Tests: `UsageQuotaTests`, `UsageEndpointsTests`.

@@ -29,7 +29,7 @@ export default function App() {
     <p role="status" className="text-sm text-muted">{t.app.loadingSession}</p>
   </div>
   return <>{error && <Notice>{error}</Notice>}{loggedIn
-    ? <Workspace googleEnabled={session?.googleEnabled} googleLinked={session?.googleLinked} onLogout={() => {
+    ? <Workspace googleEnabled={session?.googleEnabled} googleLinked={session?.googleLinked} accountType={session?.accountType} onLogout={() => {
       api.logout().then(() => { setError(''); setLoggedIn(false) }).catch(e => setError(api.errorMessage(e)))
     }} />
     : <Login googleEnabled={session?.googleEnabled} sessionError={sessionError} onRetrySession={() => {

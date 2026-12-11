@@ -1,14 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { GearSixIcon, QuestionIcon, SignOutIcon } from '@phosphor-icons/react'
+import { GearSixIcon, QuestionIcon, ShieldCheckIcon, SignOutIcon } from '@phosphor-icons/react'
 import { Button, IconButton } from '../../components/ui'
 import { LanguageSelect } from '../../components/LanguageSelect'
 import { useI18n } from '../../i18n'
+import { UsageSummary } from '../usage/UsageSummary'
 
 /**
- * The gear menu of the workspace: interface language, help and sign-out. A disclosure rather than an ARIA menu,
- * because it holds a language picker; it closes on Escape, on a click outside and once an action is chosen.
+ * The gear menu of the workspace: interface language, usage, administration for admins, help and sign-out. A disclosure
+ * rather than an ARIA menu, because it holds a language picker; it closes on Escape, on a click outside and once an
+ * action is chosen.
  */
-export function OptionsMenu({ onHelp, onLogout }: { onHelp: () => void; onLogout: () => void }) {
+export function OptionsMenu({ onHelp, onLogout, onAdmin }: { onHelp: () => void; onLogout: () => void; onAdmin?: () => void }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -40,7 +42,9 @@ export function OptionsMenu({ onHelp, onLogout }: { onHelp: () => void; onLogout
         <label htmlFor={languageId} className="block text-xs font-medium text-muted">{t.common.language}</label>
         <LanguageSelect id={languageId} />
       </div>
+      <div className="border-t border-line px-2 pt-3 pb-3"><UsageSummary /></div>
       <div className="border-t border-line pt-1">
+        {onAdmin && <Button variant="ghost" className="w-full justify-start" onClick={() => { close(); onAdmin() }}><ShieldCheckIcon size={19} aria-hidden />{t.admin.open}</Button>}
         <Button variant="ghost" className="w-full justify-start" aria-haspopup="dialog" onClick={() => { close(); onHelp() }}><QuestionIcon size={19} aria-hidden />{t.workspace.aboutHelp}</Button>
         <Button variant="ghost" className="w-full justify-start" onClick={() => { close(); onLogout() }}><SignOutIcon size={19} aria-hidden />{t.workspace.signOut}</Button>
       </div>

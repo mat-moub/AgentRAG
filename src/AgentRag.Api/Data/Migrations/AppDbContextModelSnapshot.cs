@@ -25,6 +25,57 @@ namespace AgentRag.Api.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AgentRag.Api.Data.AiUsageEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CachedInputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("CostUsd")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Feature")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("WikiRunId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedUtc");
+
+                    b.HasIndex("WikiRunId");
+
+                    b.HasIndex("UserId", "CreatedUtc");
+
+                    b.ToTable("AiUsage", (string)null);
+                });
+
             modelBuilder.Entity("AgentRag.Api.Data.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -32,6 +83,17 @@ namespace AgentRag.Api.Data.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
+
+                    b.Property<string>("AccountType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("standard");
+
+                    b.Property<decimal?>("AiBudgetUsdOverride")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -70,6 +132,13 @@ namespace AgentRag.Api.Data.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Plan")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("free");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
@@ -89,7 +158,10 @@ namespace AgentRag.Api.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.ToTable("AspNetUsers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AspNetUsers_AccountType", "\"AccountType\" IN ('standard', 'test', 'admin')");
+                        });
                 });
 
             modelBuilder.Entity("AgentRag.Api.Data.DocumentChunk", b =>
@@ -391,6 +463,9 @@ namespace AgentRag.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -407,6 +482,8 @@ namespace AgentRag.Api.Data.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
 
                     b.HasIndex("FolderId")
                         .IsUnique();
@@ -1025,6 +1102,14 @@ namespace AgentRag.Api.Data.Migrations
                     b.ToTable("OpenIddictTokens", (string)null);
                 });
 
+            modelBuilder.Entity("AgentRag.Api.Data.AiUsageEntry", b =>
+                {
+                    b.HasOne("AgentRag.Api.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("AgentRag.Api.Data.DocumentChunk", b =>
                 {
                     b.HasOne("AgentRag.Api.Data.KnowledgeDocument", "Document")
@@ -1122,6 +1207,11 @@ namespace AgentRag.Api.Data.Migrations
 
             modelBuilder.Entity("AgentRag.Api.Data.Wiki", b =>
                 {
+                    b.HasOne("AgentRag.Api.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("AgentRag.Api.Data.KnowledgeFolder", "Folder")
                         .WithMany()
                         .HasForeignKey("FolderId")

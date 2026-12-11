@@ -29,7 +29,9 @@ web/
       documents/   Library tree, Documents (add/upload), IngestionProgress, DocumentReader,
                    RepositoryDialog, useLibrary, useDocuments, ingestionTiming
       wiki/        WikiHome, WikiBrowser, WikiPage, WikiGraph, wikiMarkdown, wikiGraphStyle, wikiProgress
-      workspace/   Workspace (layout, sidebar, scope), Explore (semantic map)
+      workspace/   Workspace (layout, sidebar, scope), Explore (semantic map), OptionsMenu (language, usage, admin)
+      usage/       UsageSummary (AI budget gauge, wikis used) shown in the options menu
+      admin/       AdminPanel (accounts: type, plan, AI credit; AI cost journal), only for session.accountType "admin"
     test/          Vitest + Testing Library suites, one per flow or helper
 ```
 

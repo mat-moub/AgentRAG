@@ -17,18 +17,22 @@ public record ChatResponse(string Answer);
 /// <param name="Sources">With the type "sources": the passages the answer cites, sent once the answer is written.</param>
 /// <param name="Citations">With the type "sources": each citation as written in the answer and the sources it names.</param>
 /// <param name="Step">With the type "step": a tool call of the agent, sent when it starts and again with its outcome.</param>
+/// <param name="Code">With the type "error": a stable identifier when the client must react, such as "ai_budget_exhausted".</param>
 public record ChatEvent(string Type, string? Text = null, string? Error = null, bool AccessChanged = false,
-    IReadOnlyList<CitedPassage>? Sources = null, IReadOnlyList<CitationMark>? Citations = null, ChatStep? Step = null);
+    IReadOnlyList<CitedPassage>? Sources = null, IReadOnlyList<CitationMark>? Citations = null, ChatStep? Step = null, string? Code = null);
 
 [ApiController, Authorize, Route("api/chat")]
-public class ChatController(RagService rag, RagAgentFactory factory, ILogger<ChatController> logger, AppDbContext? db = null, WikiService? wikis = null) : ControllerBase
+public class ChatController(RagService rag, RagAgentFactory factory, ILogger<ChatController> logger, AppDbContext? db = null, WikiService? wikis = null,
+    QuotaService? quotas = null) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<ChatResponse>> Post(ChatRequest req, CancellationToken ct)
     {
         if (Validate(req) is { } error) return BadRequest(error);
         await ValidateSourcesAsync(req, ct);
-        var agent = factory.Create(rag, User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct, req.FolderId, wikis, db);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        using var usage = AiUsageScope.Begin(new(userId, AiFeatures.Ask, Enforce: true));
+        var agent = factory.Create(rag, userId, ct, req.FolderId, wikis, db);
         var result = await agent.RunAsync(ToMessages(req), cancellationToken: ct);
         return new ChatResponse(result.Text);
     }
@@ -46,6 +50,8 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
         await ValidateSourcesAsync(req, ct);
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        // Every model call of the answer, tool rounds included, is charged to the user's AI budget.
+        using var usage = AiUsageScope.Begin(new(userId, AiFeatures.Ask, Enforce: true));
         using var scope = logger.BeginScope(new Dictionary<string, object> { ["RequestId"] = HttpContext.TraceIdentifier, ["UserId"] = userId });
         await JsonEventStream.WriteAsync<ChatEvent>(HttpContext, async (send, token) =>
         {
@@ -88,6 +94,11 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
             {
                 logger.LogInformation("RAG response stream cancelled after {ElapsedMs} ms", watch.ElapsedMilliseconds);
             }
+            catch (LibraryException ex) when (LibraryException.IsAiBudgetExhausted(ex))
+            {
+                logger.LogInformation("RAG response stopped after {ElapsedMs} ms: the AI budget is spent", watch.ElapsedMilliseconds);
+                await send(new("error", Error: ServerMessages.Localize(ex.Message), Code: ex.Code));
+            }
             catch (Exception ex)
             {
                 logger.LogError(ex, "RAG response stream failed after {ElapsedMs} ms", watch.ElapsedMilliseconds);
@@ -100,6 +111,8 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
 
     private async Task ValidateSourcesAsync(ChatRequest request, CancellationToken ct)
     {
+        // Refused before the stream starts, so the client gets a plain 402 rather than an error event.
+        if (quotas is not null) await quotas.EnsureAiBudgetAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct);
         if (db is null) return;
         var access = new LibraryAccess(db);
         var snapshot = await access.LoadAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct);

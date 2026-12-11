@@ -18,8 +18,19 @@ public sealed class LibraryException(int status, string message, string? code = 
     /// <summary>The conversation's sources or access changed since it started (409).</summary>
     public const string SourcesChanged = "sources_changed";
 
+    /// <summary>The AI budget of the user is spent (402).</summary>
+    public const string AiBudgetExhausted = "ai_budget_exhausted";
+    /// <summary>The user has as many wikis as the plan allows (403).</summary>
+    public const string WikiLimitReached = "wiki_limit_reached";
+    /// <summary>The wiki was refreshed as often as the plan allows this week (429, with <see cref="RetryAfterUtc"/>).</summary>
+    public const string WikiRefreshLimit = "wiki_refresh_limit";
+
     public int Status { get; } = status;
     public string? Code { get; } = code;
+    /// <summary>When the refused action becomes possible again, for errors that only wait for time.</summary>
+    public DateTime? RetryAfterUtc { get; init; }
+
+    public static bool IsAiBudgetExhausted(Exception ex) => ex is LibraryException { Code: AiBudgetExhausted };
 }
 
 public sealed class LibraryExceptionFilter : IExceptionFilter
@@ -29,6 +40,7 @@ public sealed class LibraryExceptionFilter : IExceptionFilter
         if (context.Exception is not LibraryException error) return;
         var problem = new ProblemDetails { Status = error.Status, Detail = ServerMessages.Localize(error.Message) };
         if (error.Code is not null) problem.Extensions["code"] = error.Code;
+        if (error.RetryAfterUtc is { } retry) problem.Extensions["retryAfterUtc"] = DateTime.SpecifyKind(retry, DateTimeKind.Utc);
         context.Result = new ObjectResult(problem) { StatusCode = error.Status };
         context.ExceptionHandled = true;
     }

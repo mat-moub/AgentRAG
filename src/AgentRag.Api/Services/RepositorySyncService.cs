@@ -37,6 +37,7 @@ public class RepositorySyncService(AppDbContext db, RepositoryHosts hosts, Embed
         if (!Running.TryAdd(repositoryId, true)) throw new LibraryException(409, "This repository is already being synchronised.");
         try
         {
+            using var usage = AiUsageScope.Begin(new(userId, AiFeatures.Indexing));
             var summary = await SyncCoreAsync(userId, repository, report, ct);
             await SaveStateAsync(repositoryId, summary.Commit, null, ct);
             return summary;

@@ -6,9 +6,11 @@ using AgentRag.Api.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 #pragma warning disable OPENAI001
 using System.ClientModel;
 using System.ClientModel.Primitives;
+using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
 using OpenAI;
 using OpenAI.Responses;
@@ -41,22 +43,35 @@ var openAiKey = new ApiKeyCredential(
 builder.Services.AddHttpClient("OpenAI", client => client.Timeout = Timeout.InfiniteTimeSpan);
 // Ingestion owns retries so the UI sees quota waits rather than hidden SDK retries.
 // Azure AI Foundry exposes the Responses API under /openai/v1
-builder.Services.AddSingleton<IChatClient>(services =>
+// Usage quotas and the journal of AI costs. Every model a deployment calls must have a price, checked at startup.
+var chatModel = builder.Configuration["OpenAI:ChatModel"] ?? "gpt-4o-mini";
+var embeddingModel = builder.Configuration["OpenAI:EmbeddingModel"] ?? "text-embedding-3-small";
+builder.Services.AddOptions<UsageOptions>()
+    .Bind(builder.Configuration.GetSection("Usage"))
+    .Validate(o => o.Validate([chatModel, embeddingModel, builder.Configuration["Wiki:ExtractModel"], builder.Configuration["Wiki:WriteModel"]]) is null,
+        "The Usage section is invalid: it needs the \"free\" plan, no negative value, and a price for every configured model.")
+    .ValidateOnStart();
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<AiUsageRecorder>();
+builder.Services.AddScoped<QuotaService>();
+builder.Services.AddScoped<UsageAdminService>();
+// The shared model clients are wrapped once here, so the agent, the wiki and indexing are all measured.
+builder.Services.AddSingleton<IChatClient>(services => new MeteredChatClient(
     new ResponsesClient(openAiKey, new ResponsesClientOptions
     {
         Endpoint = modelEndpoint,
         NetworkTimeout = modelTimeout,
         Transport = new HttpClientPipelineTransport(services.GetRequiredService<IHttpClientFactory>().CreateClient("OpenAI"))
     })
-        .AsIChatClient(builder.Configuration["OpenAI:ChatModel"] ?? "gpt-4o-mini"));
-builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(services =>
+        .AsIChatClient(chatModel), services.GetRequiredService<AiUsageRecorder>()));
+builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(services => new MeteredEmbeddingGenerator(
     new OpenAIClient(openAiKey, new OpenAIClientOptions
     {
         Endpoint = modelEndpoint,
         NetworkTimeout = modelTimeout,
         Transport = new HttpClientPipelineTransport(services.GetRequiredService<IHttpClientFactory>().CreateClient("OpenAI")),
         RetryPolicy = new ClientRetryPolicy(0)
-    }).GetEmbeddingClient(builder.Configuration["OpenAI:EmbeddingModel"] ?? "text-embedding-3-small").AsIEmbeddingGenerator());
+    }).GetEmbeddingClient(embeddingModel).AsIEmbeddingGenerator(), services.GetRequiredService<AiUsageRecorder>()));
 builder.Services.AddSingleton<RagAgentFactory>();
 builder.Services.AddOptions<EmbeddingOptions>()
     .Bind(builder.Configuration.GetSection("Ingestion"))
@@ -134,6 +149,13 @@ app.UseStaticFiles();
 app.UseAgentRagCookieProtection();
 app.UseAuthentication();
 app.UseAuthorization();
+// Model calls of a signed-in request are charged to its user: as searches by default, as questions where the chat says so.
+app.Use(async (context, next) =>
+{
+    var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    using var usage = userId is null ? null : AiUsageScope.Begin(new(userId, AiFeatures.Search));
+    await next(context);
+});
 app.MapControllers();
 app.MapRagMcp();
 app.MapFallback(async context =>

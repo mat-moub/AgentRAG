@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowLeftIcon, ArrowsClockwiseIcon, LinkBreakIcon, WrenchIcon } from '@phosphor-icons/react'
 import { Button, Dialog, Notice } from '../../components/ui'
 import * as api from '../../api'
@@ -64,6 +64,7 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
   const [status, setStatus] = useState<api.WikiStatus | null>(null)
   const [run, setRun] = useState<api.WikiRun | null>(null)
   const [error, setError] = useState('')
+  const nextRefreshId = useId()
   const [busy, setBusy] = useState(false)
   const [rebuilding, setRebuilding] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -112,14 +113,24 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
       setWiki(created)
       setRun(await api.startWikiRun(created.id, 'incremental'))
     }
-    catch (e) { setError(api.errorStatus(e) === 409 ? t.wiki.alreadyExists : api.errorMessage(e)); void reload() }
+    catch (e) {
+      const message = api.errorStatus(e) === 409 ? t.wiki.alreadyExists : api.errorMessage(e)
+      // Reloading clears the errors of loading; the refusal is shown once the wiki is up to date.
+      await reload()
+      setError(message)
+    }
     finally { setBusy(false) }
   }
   async function start(mode: api.WikiRunMode) {
     if (!wiki) return
     setBusy(true); setError('')
     try { setRun(await api.startWikiRun(wiki.id, mode)) }
-    catch (e) { setError(api.errorStatus(e) === 409 ? t.wiki.alreadyRefreshing : api.errorMessage(e)); void reload() }
+    catch (e) {
+      const retry = api.errorCode(e) === 'wiki_refresh_limit' ? api.errorRetryAfter(e) : undefined
+      const message = api.errorStatus(e) === 409 ? t.wiki.alreadyRefreshing : retry ? t.wiki.nextRefresh(formatDateTime(retry)) : api.errorMessage(e)
+      await reload()
+      setError(message)
+    }
     finally { setBusy(false); setRebuilding(false) }
   }
   async function cancel() {
@@ -154,11 +165,12 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
           <div><h2 className="font-display text-3xl leading-tight">{t.wiki.title(wiki.folder)}</h2>
             <p className="mt-1 text-sm text-muted">{t.wiki.pages(status?.pages ?? wiki.pages)}{status ? t.wiki.status(status.stalePages, status.pendingSources, status.excludedSources) : ''} · {wiki.refreshedUtc ? t.wiki.refreshed(formatDateTime(wiki.refreshedUtc)) : t.wiki.neverRefreshed}</p></div>
           {wiki.canRefresh && <div className="flex flex-wrap gap-2">
-            <Button busy={busy && !active} disabled={active} onClick={() => void start('incremental')}><ArrowsClockwiseIcon size={18} aria-hidden />{t.wiki.refresh}</Button>
-            <Button variant="secondary" disabled={active || busy} onClick={() => setRebuilding(true)}><WrenchIcon size={18} aria-hidden />{t.wiki.rebuild}</Button>
+            <Button busy={busy && !active} disabled={active || !!wiki.nextRefreshUtc} aria-describedby={wiki.nextRefreshUtc ? nextRefreshId : undefined} onClick={() => void start('incremental')}><ArrowsClockwiseIcon size={18} aria-hidden />{t.wiki.refresh}</Button>
+            <Button variant="secondary" disabled={active || busy || !!wiki.nextRefreshUtc} aria-describedby={wiki.nextRefreshUtc ? nextRefreshId : undefined} onClick={() => setRebuilding(true)}><WrenchIcon size={18} aria-hidden />{t.wiki.rebuild}</Button>
             <Button variant="secondary" disabled={active || busy} onClick={() => void start('lint')}><LinkBreakIcon size={18} aria-hidden />{t.wiki.checkLinks}</Button>
           </div>}
         </div>
+        {wiki.canRefresh && wiki.nextRefreshUtc && !active && <p id={nextRefreshId} className="text-sm text-muted">{t.wiki.nextRefresh(formatDateTime(wiki.nextRefreshUtc))}</p>}
         {error && <Notice>{error}{active && <> <button type="button" className="underline underline-offset-4" onClick={() => { setError(''); setAttempt(value => value + 1) }}>{t.wiki.reconnect}</button></>}</Notice>}
         {progress && <div className="flex max-w-3xl flex-col items-start gap-3">{progress}{wiki.canRefresh && <Button variant="secondary" busy={busy} onClick={() => void cancel()}>{t.wiki.cancelRun}</Button>}</div>}
         {last && <RunSummary run={last} />}

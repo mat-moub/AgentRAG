@@ -154,6 +154,8 @@ public sealed class RagMcpTools(AppDbContext db, RagService rag, RagAgentFactory
         ValidateText(question);
         // Validate explicit scope even if the model does not invoke retrieval for a greeting.
         if (folderId is { } id) (await new LibraryAccess(db).LoadAsync(userId, cancellationToken)).Require(id);
+        if (services.GetService<QuotaService>() is { } quotas) await quotas.EnsureAiBudgetAsync(userId, cancellationToken);
+        using var usage = AiUsageScope.Begin(new(userId, AiFeatures.Ask, Enforce: true));
         var agent = factory.Create(rag, userId, cancellationToken, folderId, services.GetService<WikiService>(), db);
         var answer = await agent.RunAsync(question.Trim(), cancellationToken: cancellationToken);
         return string.IsNullOrWhiteSpace(answer.Text)

@@ -95,6 +95,10 @@ public sealed class WikiRunWorker(IServiceScopeFactory scopes, WikiRunQueue queu
         try
         {
             await using var scope = scopes.CreateAsyncScope();
+            var requestedBy = await scope.ServiceProvider.GetRequiredService<AppDbContext>().WikiRuns
+                .Where(r => r.Id == runId).Select(r => r.RequestedById).SingleAsync(cancellation.Token);
+            // Every model call of the build is charged to the user who asked for it and stops once that budget is spent.
+            using var usage = AiUsageScope.Begin(new(requestedBy, AiFeatures.Wiki, runId, Enforce: true));
             await scope.ServiceProvider.GetRequiredService<WikiBuilder>().RunAsync(runId, cancellation.Token);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)

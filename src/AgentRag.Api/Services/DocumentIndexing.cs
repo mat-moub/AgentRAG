@@ -112,6 +112,7 @@ public sealed class DocumentIndexWorker(IServiceScopeFactory scopes, DocumentInd
             var embeddings = scope.ServiceProvider.GetRequiredService<EmbeddingService>();
             var document = await db.Documents.SingleOrDefaultAsync(d => d.Id == documentId && d.IndexingStatus == DocumentIndexing.Pending, ct);
             if (document is null) return DocumentIndexOutcome.Done;
+            using var usage = AiUsageScope.Begin(new(document.AddedById ?? document.OwnerId, AiFeatures.Indexing));
             var total = await db.Chunks.CountAsync(c => c.DocumentId == documentId, ct);
             logger.LogInformation("Indexing document {DocumentId}: {Done}/{Total} passages already embedded", documentId, document.IndexedChunks, total);
             while (document.IndexedChunks < total)

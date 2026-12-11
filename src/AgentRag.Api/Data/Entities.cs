@@ -6,6 +6,58 @@ namespace AgentRag.Api.Data;
 public class ApplicationUser : IdentityUser
 {
     public string? DisplayName { get; set; }
+    /// <summary>One of <see cref="AccountTypes"/>: test and admin accounts have no quota; admins also manage the others.</summary>
+    public string AccountType { get; set; } = AccountTypes.Standard;
+    /// <summary>Name of the plan in the Usage:Plans configuration that sets the account's limits.</summary>
+    public string Plan { get; set; } = UsagePlans.Free;
+    /// <summary>AI budget in US dollars over the rolling window, set by an admin in place of the plan's.</summary>
+    public decimal? AiBudgetUsdOverride { get; set; }
+}
+
+public static class AccountTypes
+{
+    public const string Standard = "standard";
+    /// <summary>Demonstration and QA accounts: no quota, their costs are still logged.</summary>
+    public const string Test = "test";
+    public const string Admin = "admin";
+    public static readonly string[] All = [Standard, Test, Admin];
+}
+
+public static class UsagePlans
+{
+    public const string Free = "free";
+}
+
+/// <summary>One call to an AI model: who it was for, what it cost. Prompts and answers are never stored.</summary>
+public class AiUsageEntry
+{
+    public long Id { get; set; }
+    /// <summary>Null for work done for no one in particular.</summary>
+    public string? UserId { get; set; }
+    /// <summary>One of <see cref="AiFeatures"/>.</summary>
+    public string Feature { get; set; } = default!;
+    public string Model { get; set; } = default!;
+    public long InputTokens { get; set; }
+    /// <summary>Part of the input tokens read from the provider's prompt cache, billed at a lower price.</summary>
+    public long CachedInputTokens { get; set; }
+    public long OutputTokens { get; set; }
+    public decimal CostUsd { get; set; }
+    public int? WikiRunId { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
+public static class AiFeatures
+{
+    /// <summary>Questions answered by the agent, on the web or through MCP ask_rag. Counts against the budget.</summary>
+    public const string Ask = "ask";
+    /// <summary>Wiki builds. Counts against the budget.</summary>
+    public const string Wiki = "wiki";
+    /// <summary>Embedding of documents and repository files. Logged, not budgeted.</summary>
+    public const string Indexing = "indexing";
+    /// <summary>Query embeddings of searches outside a question (Explore, wiki and MCP search). Logged, not budgeted.</summary>
+    public const string Search = "search";
+    public static readonly string[] All = [Ask, Wiki, Indexing, Search];
+    public static readonly string[] Budgeted = [Ask, Wiki];
 }
 
 public class KnowledgeDocument

@@ -281,7 +281,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
             var results = jobs.Select(async job =>
             {
                 try { return (job.Source, Extraction: (SourceExtraction?)await job.Extract(), Error: (Exception?)null); }
-                catch (Exception ex) when (ex is not OperationCanceledException) { return (job.Source, null, ex); }
+                catch (Exception ex) when (ex is not OperationCanceledException && !LibraryException.IsAiBudgetExhausted(ex)) { return (job.Source, null, ex); }
             }).ToList();
             // Results are taken as they complete, so the progress moves with every source and not once per batch.
             await foreach (var finished in Task.WhenEach(results).WithCancellation(ct))
@@ -517,7 +517,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
             {
                 string[][] groups;
                 try { groups = await model.FindDuplicatesAsync(names, ct); }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException && !LibraryException.IsAiBudgetExhausted(ex))
                 {
                     // Deduplication is an improvement, not a requirement: duplicates can still be merged at a later refresh.
                     logger.LogWarning(ex, "Wiki {WikiId}: duplicate detection failed", run.Wiki.Id);
@@ -581,7 +581,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
             {
                 if (item.Brief is null) return (item.Plan, item.Hash, Written: (WrittenPage?)new WrittenPage(item.Plan.FixedSummary!, SourceContent(item.Plan)), Error: (Exception?)null);
                 try { return (item.Plan, item.Hash, Written: (WrittenPage?)await model.WritePageAsync(item.Brief, ct), Error: (Exception?)null); }
-                catch (Exception ex) when (ex is not OperationCanceledException) { return (item.Plan, item.Hash, Written: (WrittenPage?)null, Error: (Exception?)ex); }
+                catch (Exception ex) when (ex is not OperationCanceledException && !LibraryException.IsAiBudgetExhausted(ex)) { return (item.Plan, item.Hash, Written: (WrittenPage?)null, Error: (Exception?)ex); }
             }).ToList();
             await foreach (var finished in Task.WhenEach(results).WithCancellation(ct))
             {
@@ -740,7 +740,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
                 {
                     return (plan, Found: await model.FindImplementationAsync(new(plan.Slug, plan.Title, plan.Kind, plan.Page.Summary), plan.Page.Content, candidates, tools, ct));
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException && !LibraryException.IsAiBudgetExhausted(ex))
                 {
                     logger.LogWarning(ex, "Wiki {WikiId}: implementation search failed for {Slug}", run.Wiki.Id, plan.Slug);
                     return (plan, Found: (ImplementationLinks?)null);
@@ -879,7 +879,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
         var name = await db.Folders.Where(f => f.Id == run.Wiki.FolderId).Select(f => f.Name).SingleAsync(ct);
         WrittenPage written;
         try { written = await model.WriteOverviewAsync(name, listed, run.Wiki.Language, run.Wiki.Guidelines, ct); }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException && !LibraryException.IsAiBudgetExhausted(ex))
         {
             // The pages are usable without their home page; it is written at the next refresh.
             logger.LogWarning(ex, "Wiki {WikiId}: the overview could not be written", run.Wiki.Id);

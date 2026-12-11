@@ -111,4 +111,13 @@
   <data name="If the button does not work, copy this address into your browser:" xml:space="preserve"><value>Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :</value></data>
   <data name="This link works once and expires in {0} minutes. If you did not ask for it, ignore this e-mail: nobody can sign in without it." xml:space="preserve"><value>Ce lien ne sert qu'une fois et expire dans {0} minutes. Si vous ne l'avez pas demandé, ignorez cet e-mail : personne ne peut se connecter sans lui.</value></data>
   <data name="The right answer, with its source." xml:space="preserve"><value>La bonne réponse, avec sa source.</value></data>
+  <data name="Your AI budget is used up for now. It frees up as older spending leaves the rolling window; an administrator can also add credit." xml:space="preserve"><value>Votre budget IA est épuisé pour le moment. Il se libère à mesure que les dépenses anciennes sortent de la période glissante ; un administrateur peut aussi ajouter du crédit.</value></data>
+  <data name="You have reached the maximum number of wikis for your plan. Delete a wiki to create another one." xml:space="preserve"><value>Vous avez atteint le nombre maximal de wikis de votre offre. Supprimez un wiki pour en créer un autre.</value></data>
+  <data name="This wiki was already refreshed this week. Try again once the next refresh date has come." xml:space="preserve"><value>Ce wiki a déjà été actualisé cette semaine. Réessayez une fois la date du prochain rafraîchissement arrivée.</value></data>
+  <data name="This page is for administrators." xml:space="preserve"><value>Cette page est réservée aux administrateurs.</value></data>
+  <data name="This user does not exist." xml:space="preserve"><value>Cet utilisateur n'existe pas.</value></data>
+  <data name="Choose the account type standard, test or admin." xml:space="preserve"><value>Choisissez le type de compte standard, test ou admin.</value></data>
+  <data name="You cannot remove your own administrator role." xml:space="preserve"><value>Vous ne pouvez pas retirer votre propre rôle d'administrateur.</value></data>
+  <data name="This plan does not exist." xml:space="preserve"><value>Cette offre n'existe pas.</value></data>
+  <data name="The AI budget must be between 0 and 100,000 dollars." xml:space="preserve"><value>Le budget IA doit être compris entre 0 et 100 000 dollars.</value></data>
 </root>
