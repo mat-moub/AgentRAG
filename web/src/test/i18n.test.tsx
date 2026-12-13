@@ -46,7 +46,7 @@ describe('interface languages', () => {
     expect(screen.getByRole('heading', { name: 'Connectez-vous ou créez votre compte' })).toBeInTheDocument()
     expect(screen.getByLabelText('Adresse e-mail')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Recevoir un lien de connexion' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Langue' })).toHaveTextContent('Français')
+    expect(screen.getByRole('combobox', { name: 'Langue' })).toHaveTextContent('FR')
     expect(document.documentElement.lang).toBe('fr')
     expect(document.title).toBe(fr.app.documentTitle)
     expect(localStorage.getItem('agentrag:locale')).toBe('fr')

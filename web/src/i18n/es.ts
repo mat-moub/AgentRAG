@@ -66,7 +66,6 @@ export const es: Messages = {
   app: { loadingSession: 'Cargando tu sesión…', documentTitle: 'Terrier Hub — La respuesta correcta, con su fuente.' },
   login: {
     skip: 'Ir al contenido',
-    tagline: 'Para tus documentos y tu código',
     eyebrow: 'Documentos, código y una wiki automática',
     heroTitle: 'La respuesta correcta.',
     heroAccent: 'Con su fuente.',

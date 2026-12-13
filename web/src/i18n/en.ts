@@ -67,7 +67,6 @@ export const en = {
   app: { loadingSession: 'Loading your session…', documentTitle: 'Terrier Hub — The right answer, with its source.' },
   login: {
     skip: 'Skip to content',
-    tagline: 'For your documents and your code',
     eyebrow: 'Documents, code and an automatic wiki',
     heroTitle: 'The right answer.',
     heroAccent: 'With its source.',

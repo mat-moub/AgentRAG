@@ -237,6 +237,7 @@ export function Landing() {
         <h2 id="at-work-title" className="font-display text-3xl tracking-tight sm:text-4xl">{t.landing.atWorkTitle}</h2>
       </Reveal>
       <Reveal><HeroStory /></Reveal>
+      <Reveal delay={90} className="mt-6"><ConnectAssistant /></Reveal>
       <dl className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {highlights.map((item, index) => <Reveal key={item.value} delay={index * 90} className="border-t border-line pt-4">
           <dt className="font-display text-4xl tracking-tight text-accent tabular-nums"><CountUp value={item.value} prefix={item.prefix} suffix={item.suffix === 'call' ? t.landing.callSuffix : item.suffix} /></dt>
@@ -293,7 +294,6 @@ export function Landing() {
         <p className="mt-4 text-sm leading-6 text-muted">{t.landing.why.text}</p>
       </Reveal>
       <Reveal delay={100} className="mt-8"><FeatureComparison /></Reveal>
-      <Reveal delay={120} className="mt-10"><ConnectAssistant /></Reveal>
     </section>
   </div>
 }

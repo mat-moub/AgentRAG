@@ -40,7 +40,7 @@ export function OptionsMenu({ onHelp, onLogout, onAdmin }: { onHelp: () => void;
       className="absolute top-full right-0 z-40 mt-1 w-[min(18rem,calc(100vw-1.5rem))] animate-enter lg:w-64 rounded-panel border border-line bg-surface p-2 shadow-[0_8px_28px_rgb(37_39_36/12%)]">
       <div className="space-y-2 px-2 pt-2 pb-3">
         <label htmlFor={languageId} className="block text-xs font-medium text-muted">{t.common.language}</label>
-        <LanguageSelect id={languageId} />
+        <LanguageSelect id={languageId} className="w-auto" />
       </div>
       <div className="border-t border-line px-2 pt-3 pb-3"><UsageSummary /></div>
       <div className="border-t border-line pt-1">

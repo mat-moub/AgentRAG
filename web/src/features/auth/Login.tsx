@@ -55,7 +55,7 @@ export function Login({ googleEnabled = false, sessionError = '', onRetrySession
   return <div className="flex min-h-dvh flex-col">
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-canvas focus:p-3">{t.login.skip}</a>
     <header className="mx-6 flex items-center justify-between gap-4 border-b border-line py-5 sm:mx-10 sm:py-7 lg:mx-16">
-      <Brand /><div className="flex min-w-0 items-center gap-5"><span className="hidden text-xs tracking-wide text-muted md:block">{t.login.tagline}</span><LanguageSelect className="w-36" /></div>
+      <Brand /><LanguageSelect className="w-auto" />
     </header>
     <main id="main" className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-12 sm:px-10 sm:py-16 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-16">
       <section className="mx-auto mb-10 w-full max-w-sm lg:mb-0 lg:max-w-none" aria-labelledby="intro-title">

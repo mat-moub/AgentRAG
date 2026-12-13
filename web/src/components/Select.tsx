@@ -8,6 +8,8 @@ export interface SelectOption {
   value: string
   label: string
   selectedLabel?: string
+  /** Compact text shown on the trigger of a `compact` select (the list keeps the label). */
+  short?: string
   description?: string
   keywords?: string
   icon?: ReactNode
@@ -32,6 +34,8 @@ export interface SelectProps {
   placeholder?: string
   className?: string
   autoFocus?: boolean
+  /** A borderless, minimal trigger (the selected option's `short` text and a caret) instead of a field. */
+  compact?: boolean
   'aria-describedby'?: string
 }
 
@@ -42,7 +46,7 @@ function normalize(value: string) {
 /** Terrier Hub single select. The native popover top layer also works inside modal dialogs. */
 export function Select({ id, name, label, value, options, onValueChange, disabled = false, searchable = false,
   searchPlaceholder: searchPlaceholderProp, emptyMessage: emptyMessageProp, placeholder: placeholderProp,
-  className, autoFocus, 'aria-describedby': describedBy }: SelectProps) {
+  className, autoFocus, compact = false, 'aria-describedby': describedBy }: SelectProps) {
   const { t } = useI18n()
   const searchPlaceholder = searchPlaceholderProp ?? t.select.searchPlaceholder
   const emptyMessage = emptyMessageProp ?? t.select.empty
@@ -191,9 +195,11 @@ export function Select({ id, name, label, value, options, onValueChange, disable
       aria-expanded={expanded} aria-controls={expanded ? listId : undefined} aria-activedescendant={expanded && !searchable ? activeId : undefined}
       aria-describedby={describedBy} disabled={disabled} autoFocus={autoFocus} onKeyDown={keyDown}
       onClick={() => expanded ? close() : show()}
-      className={`flex min-h-12 w-full items-center gap-2.5 rounded-control border bg-surface px-3.5 py-3 text-left text-sm text-ink transition-colors hover:border-muted/60 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${expanded ? 'border-accent ring-1 ring-accent' : 'border-line'}`}>
-      {selected?.icon && <span className={`shrink-0 ${selected.accent ? 'text-accent' : 'text-muted'}`} aria-hidden>{selected.icon}</span>}
-      <span className={`min-w-0 flex-1 truncate ${selected ? '' : 'text-muted'}`} title={selected?.selectedLabel ?? selected?.label}>{selected?.selectedLabel ?? selected?.label ?? placeholder}</span>
+      className={compact
+        ? `flex min-h-9 w-full items-center gap-1 rounded-control px-2 text-left text-sm font-medium tracking-wide text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${expanded ? 'bg-subtle text-ink' : ''}`
+        : `flex min-h-12 w-full items-center gap-2.5 rounded-control border bg-surface px-3.5 py-3 text-left text-sm text-ink transition-colors hover:border-muted/60 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${expanded ? 'border-accent ring-1 ring-accent' : 'border-line'}`}>
+      {!compact && selected?.icon && <span className={`shrink-0 ${selected.accent ? 'text-accent' : 'text-muted'}`} aria-hidden>{selected.icon}</span>}
+      <span className={`min-w-0 ${compact ? '' : 'flex-1'} truncate ${selected ? '' : 'text-muted'}`} title={selected?.selectedLabel ?? selected?.label}>{(compact ? selected?.short : undefined) ?? selected?.selectedLabel ?? selected?.label ?? placeholder}</span>
       <CaretDownIcon size={16} aria-hidden className={`shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
     </button>
     {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- handles keys bubbling from the search field and options */}
