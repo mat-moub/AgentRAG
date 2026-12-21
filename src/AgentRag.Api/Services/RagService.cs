@@ -426,7 +426,7 @@ public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<Ra
         var readableIds = documents.Keys.ToList();
         var indexes = wanted.Select(r => r.Passage - 1).Distinct().ToList();
         var chunks = (await db.Chunks.AsNoTracking().Where(c => readableIds.Contains(c.DocumentId) && indexes.Contains(c.Index))
-            .Select(c => new { c.DocumentId, c.Index, c.Content, c.StartLine }).ToListAsync(ct))
+            .Select(c => new { c.DocumentId, c.Index, c.Content, c.StartLine, c.Page, c.Doubtful }).ToListAsync(ct))
             .ToDictionary(c => new PassageReference(c.DocumentId, c.Index + 1));
 
         var numbers = new Dictionary<PassageReference, int>();
@@ -438,7 +438,7 @@ public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<Ra
             numbers[reference] = passages.Count + 1;
             passages.Add(new(passages.Count + 1, reference.DocumentId, document.Title, reference.Passage, chunk.Content,
                 chunk.StartLine, chunk.StartLine is { } first ? first + chunk.Content.AsSpan().TrimEnd('\n').Count('\n') : null,
-                document.Repository, document.SourcePath));
+                document.Repository, document.SourcePath, chunk.Page, chunk.Doubtful));
         }
         if (passages.Count == 0) return null;
         var marks = citations

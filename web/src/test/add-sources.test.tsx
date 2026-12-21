@@ -73,7 +73,7 @@ describe('Add sources page', () => {
 
     await waitFor(() => expect(within(list).getAllByText('Indexing… 0%')).toHaveLength(2))
     expect(uploads).toEqual(['User guide', 'Prices'])
-    expect(screen.getByText('Indexing continues in the background: once a source shows Added, you can leave this page or close your browser.')).toBeInTheDocument()
+    expect(screen.getByText('Reading and indexing continue in the background: once a source shows Added, you can leave this page or close your browser.')).toBeInTheDocument()
 
     library.documents = library.documents.map(d => d.title === 'User guide' ? { ...d, indexedChunks: 4 } : { ...d, indexingStatus: 'ready', indexedChunks: 10 })
     await act(async () => { window.dispatchEvent(new Event('focus')) })
@@ -115,6 +115,35 @@ describe('Add sources page', () => {
     expect(body).toMatchObject({ title: 'Meeting notes', content: 'Decisions of the day.', folderId: 2, index: true })
   })
 
+  it('reads scans when the server can, and follows the pages', async () => {
+    const user = userEvent.setup()
+    const add = vi.fn().mockResolvedValue({ id: 5, title: 'Contract', createdUtc: '', chunks: 0 })
+    const document: Doc = { id: 5, title: 'Contract', createdUtc: '', chunks: 0, indexingStatus: 'reading', ocrPages: 24, ocrPagesRead: 8 }
+    const page = (documents: Doc[]) => <AddSources library={{ folders: [folder], documents, ocr: true, add, retryIndexing: vi.fn() } as unknown as LibraryState} folderId={2} onFolderChange={vi.fn()} onBack={vi.fn()} onConnect={vi.fn()} onOpen={vi.fn()} />
+    const { rerender } = render(page([]))
+    fireEvent.drop(screen.getByText('Drag and drop PDF, image, Markdown, text or CSV files here'), { dataTransfer: { types: ['Files'], files: [file('Contract.jpg')] } })
+    expect(screen.getByLabelText('Read scanned pages (OCR)')).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Add 1 source' }))
+    expect(add).toHaveBeenCalledWith('Contract', expect.any(File), undefined, expect.any(AbortSignal), 2, { index: true, ocr: true })
+
+    rerender(page([document]))
+    expect(screen.getByRole('progressbar', { name: 'Reading… 8 / 24 pages' })).toHaveAttribute('aria-valuenow', '8')
+    rerender(page([{ ...document, indexingStatus: 'failed', indexingError: 'The scanned pages could not be read.' }]))
+    expect(screen.getByRole('button', { name: 'Retry reading' })).toBeInTheDocument()
+    rerender(page([{ ...document, indexingStatus: 'ready', chunks: 40, ocrPagesRead: 24, unreadablePages: [5, 11], doubtfulPages: [7] }]))
+    expect(screen.getByText('Added')).toBeInTheDocument()
+    expect(screen.getByText('Scanned pages 5, 11 could not be read and were left out.')).toBeInTheDocument()
+    expect(screen.getByText(/^Scanned page 7 is hard to read/)).toBeInTheDocument()
+  })
+
+  it('hides OCR and refuses images when the server has no OCR model', () => {
+    const state = { folders: [folder], documents: [], add: vi.fn(), retryIndexing: vi.fn() } as unknown as LibraryState
+    render(<AddSources library={state} folderId={2} onFolderChange={vi.fn()} onBack={vi.fn()} onConnect={vi.fn()} onOpen={vi.fn()} />)
+    drop([file('Contract.jpg')])
+    expect(screen.queryByLabelText('Read scanned pages (OCR)')).not.toBeInTheDocument()
+    expect(screen.getByText('Not added')).toBeInTheDocument()
+  })
+
   it('retries a failed indexing from the document menu', async () => {
     const user = userEvent.setup()
     const { library, fetch } = server()
@@ -141,7 +170,7 @@ describe('Add sources page', () => {
     const whileSending = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(whileSending)
     expect(whileSending.defaultPrevented).toBe(true)
-    expect(add).toHaveBeenCalledWith('Guide', expect.any(File), undefined, expect.any(AbortSignal), 2, true)
+    expect(add).toHaveBeenCalledWith('Guide', expect.any(File), undefined, expect.any(AbortSignal), 2, { index: true, ocr: false })
 
     await act(async () => finish({ id: 1, title: 'Guide', createdUtc: '', chunks: 1, indexingStatus: 'pending' }))
     const afterSending = new Event('beforeunload', { cancelable: true })

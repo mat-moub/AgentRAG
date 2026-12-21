@@ -96,7 +96,7 @@ Migrations: `dotnet ef migrations add <Name> --project src/AgentRag.Api`. Name t
 ## Configuration
 
 `ConnectionStrings:DefaultConnection`, `OpenAI:{Endpoint,ApiKey,ChatModel,EmbeddingModel,NetworkTimeoutSeconds}`,
-`Ingestion:{BatchSize,MaxRetries,SaveCommandTimeoutSeconds}`, `Wiki:*`, `OAuth:*`, `Cors:Origins`,
+`Ingestion:{BatchSize,MaxRetries,SaveCommandTimeoutSeconds}`, `Ocr:{Endpoint,ApiKey,Model,PagesPerRequest,RejectBelow,DoubtfulBelow}`, `Wiki:*`, `OAuth:*`, `Cors:Origins`,
 `Usage:{BudgetWindowDays,AdminEmails,Plans,Pricing}` (every configured model needs a price, validated at startup).
 Secrets come from user-secrets or environment variables (`OpenAI__ApiKey`), never from tracked files.
 
@@ -115,9 +115,9 @@ password comes from `dotnet user-secrets set "Smtp:Password" ...` or `Smtp__Pass
   `Usage:Pricing`) through `AiUsageRecorder`. Never call a model through another client, or its cost escapes the journal.
 - Who pays is ambient: `AiUsageScope.Begin(new(userId, feature, wikiRunId, Enforce))`. A middleware opens a `search`
   scope for signed-in requests; `ChatController` and MCP `ask_rag` open `ask` (enforced), `WikiRunWorker` opens `wiki`
-  for `RequestedById` (enforced), ingestion and repository sync open `indexing`. Enforced scopes are refused with
+  for `RequestedById` (enforced), ingestion and repository sync open `indexing`, `DocumentOcrWorker` opens `ocr` (enforced, priced per page). Enforced scopes are refused with
   `LibraryException(402, …, "ai_budget_exhausted")` before each chat call once the budget is spent.
-- Rules live in `QuotaService`: budget over the rolling window (`ask` + `wiki` only), `MaxWikis` counted by
+- Rules live in `QuotaService`: budget over the rolling window (`ask`, `wiki` and `ocr` only), `MaxWikis` counted by
   `Wiki.CreatedById`, `WikiRefreshesPerWeek` per wiki after its first completed build. `test` and `admin` accounts
   (and `Usage:AdminEmails`) are unlimited. Catch-all `catch` blocks of model work must let
   `LibraryException.IsAiBudgetExhausted(ex)` through.

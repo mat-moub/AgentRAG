@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "svgdiagram": {
+      "commit": "7010c321ce5a0cf106bdca59a3896e02598c24a2",
+      "computedHash": "fbf07bbb4293a5c66fc4abada35be5a8019b346efcdc34565411bde7b411219c",
+      "skillPath": "skills/svgdiagram/SKILL.md",
+      "source": "tonyzedginidze/svgdiagram-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

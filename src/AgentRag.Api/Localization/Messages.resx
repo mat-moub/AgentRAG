@@ -40,7 +40,7 @@
   <data name="No readable document has this path." xml:space="preserve"><value>No readable document has this path.</value></data>
   <data name="The selected file is empty." xml:space="preserve"><value>The selected file is empty.</value></data>
   <data name="Files must be 10 MB or smaller." xml:space="preserve"><value>Files must be 10 MB or smaller.</value></data>
-  <data name="Unsupported file type. Choose a PDF, TXT, Markdown or CSV file." xml:space="preserve"><value>Unsupported file type. Choose a PDF, TXT, Markdown or CSV file.</value></data>
+  <data name="Unsupported file type. Choose a PDF, JPG, PNG, TXT, Markdown or CSV file." xml:space="preserve"><value>Unsupported file type. Choose a PDF, JPG, PNG, TXT, Markdown or CSV file.</value></data>
   <data name="Unable to read this text file. Save it as UTF-8 and try again." xml:space="preserve"><value>Unable to read this text file. Save it as UTF-8 and try again.</value></data>
   <data name="This PDF contains no extractable text. Scanned PDFs need OCR before they can be added." xml:space="preserve"><value>This PDF contains no extractable text. Scanned PDFs need OCR before they can be added.</value></data>
   <data name="The selected file contains no text." xml:space="preserve"><value>The selected file contains no text.</value></data>
@@ -120,4 +120,10 @@
   <data name="You cannot remove your own administrator role." xml:space="preserve"><value>You cannot remove your own administrator role.</value></data>
   <data name="This plan does not exist." xml:space="preserve"><value>This plan does not exist.</value></data>
   <data name="The AI budget must be between 0 and 100,000 dollars." xml:space="preserve"><value>The AI budget must be between 0 and 100,000 dollars.</value></data>
+  <data name="An image can only be added with OCR." xml:space="preserve"><value>An image can only be added with OCR.</value></data>
+  <data name="Unable to read this image. Choose a JPG or PNG file." xml:space="preserve"><value>Unable to read this image. Choose a JPG or PNG file.</value></data>
+  <data name="The OCR service is busy. Reading will resume automatically in a few minutes." xml:space="preserve"><value>The OCR service is busy. Reading will resume automatically in a few minutes.</value></data>
+  <data name="Your AI budget is used up. The pages already read are kept, and reading resumes automatically once budget frees up." xml:space="preserve"><value>Your AI budget is used up. The pages already read are kept, and reading resumes automatically once budget frees up.</value></data>
+  <data name="The scanned pages could not be read. Retry to continue from the pages already read." xml:space="preserve"><value>The scanned pages could not be read. Retry to continue from the pages already read.</value></data>
+  <data name="No readable text was found in this document. Delete it, then add a sharper scan." xml:space="preserve"><value>No readable text was found in this document. Delete it, then add a sharper scan.</value></data>
 </root>

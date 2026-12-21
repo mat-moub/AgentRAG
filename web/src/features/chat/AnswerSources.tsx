@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom'
-import { CaretDownIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, WarningIcon } from '@phosphor-icons/react'
 import type { CitedPassage, CitedSources } from '../../api'
 import { CodeLines, SourceHeader } from '../../components/PassageCard'
 import { useI18n } from '../../i18n'
@@ -38,7 +38,8 @@ function SourcePassage({ answerId, passage, open, onToggle }: { answerId: number
   const { t } = useI18n()
   const id = sourceCardId(answerId, passage.number)
   const code = passage.firstLine != null
-  const label = code ? t.common.lines(passage.firstLine!, passage.lastLine ?? passage.firstLine!) : t.explore.passage(passage.passageNumber)
+  const place = code ? t.common.lines(passage.firstLine!, passage.lastLine ?? passage.firstLine!) : passage.page != null ? `${t.sources.page(passage.page)} · ${t.explore.passage(passage.passageNumber)}` : t.explore.passage(passage.passageNumber)
+  const label = passage.doubtful ? `${place} · ${t.sources.toCheck}` : place
   return <div className={`rise-in overflow-hidden rounded-control border-l-2 bg-surface ${code ? 'border-chart-teal' : 'border-accent'}`} style={{ animationDelay: `${passage.number * 90}ms` }}>
     <button type="button" id={id} aria-expanded={open} aria-controls={`${id}-text`} aria-label={t.chat.sourceToggle(passage.number, label)} onClick={onToggle}
       className="flex min-h-11 w-full min-w-0 items-center gap-2 py-2 pr-3 pl-3 text-left transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
@@ -47,6 +48,7 @@ function SourcePassage({ answerId, passage, open, onToggle }: { answerId: number
       <span aria-hidden className={`min-w-0 flex-1 truncate text-xs text-muted ${open ? 'invisible' : ''}`}>{excerpt(passage)}</span>
       <CaretDownIcon size={14} aria-hidden className={`shrink-0 text-muted transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
     </button>
+    {open && passage.doubtful && <p className="flex items-start gap-1.5 pr-3 pb-2 pl-3.5 text-xs leading-5 text-muted"><WarningIcon size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />{t.sources.doubtfulPassage}</p>}
     {open && (code
       ? <div id={`${id}-text`} className="thin-scroll overflow-x-auto pr-3 pb-2.5 pl-3"><CodeLines content={passage.content} firstLine={passage.firstLine!} className="text-[11px] leading-5" /></div>
       : <div id={`${id}-text`} className="pr-3 pb-3 pl-3.5 text-sm leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">{passage.content}</div>)}

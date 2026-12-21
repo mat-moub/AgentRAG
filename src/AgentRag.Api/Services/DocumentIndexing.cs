@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AgentRag.Api.Services;
 
 /// <summary>Wakes the indexing worker when a document is waiting for vectors, and lets a deletion stop its indexing.</summary>
-public sealed class DocumentIndexQueue
+public class DocumentIndexQueue
 {
     private readonly Channel<bool> wake = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
     private readonly ConcurrentDictionary<int, CancellationTokenSource> running = new();

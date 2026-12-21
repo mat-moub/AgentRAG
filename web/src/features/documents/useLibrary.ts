@@ -46,15 +46,15 @@ export function useLibrary() {
     }
   }, [invalidate, refresh])
   // Background indexing shows its progress through the library: refresh more often while a document is being indexed.
-  const indexing = library.documents.some(document => document.indexingStatus === 'pending')
+  const indexing = library.documents.some(api.inProgress)
   useEffect(() => {
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh() }, indexing ? 5000 : 30000)
     return () => window.clearInterval(timer)
   }, [indexing, refresh])
   return {
     ...library, loading, error, refresh, resetCount,
-    add: async (title: string, content: string | File, onProgress?: (progress: api.IngestionProgress) => void, signal?: AbortSignal, folderId?: number | null, index = true) => {
-      const added = await api.addDoc(title, content, onProgress, signal, folderId, index)
+    add: async (title: string, content: string | File, onProgress?: (progress: api.IngestionProgress) => void, signal?: AbortSignal, folderId?: number | null, options?: api.AddOptions) => {
+      const added = await api.addDoc(title, content, onProgress, signal, folderId, options)
       await refresh()
       return added
     },

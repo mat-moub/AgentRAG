@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 #pragma warning disable OPENAI001
 using System.ClientModel;
 using System.ClientModel.Primitives;
@@ -48,7 +49,8 @@ var chatModel = builder.Configuration["OpenAI:ChatModel"] ?? "gpt-4o-mini";
 var embeddingModel = builder.Configuration["OpenAI:EmbeddingModel"] ?? "text-embedding-3-small";
 builder.Services.AddOptions<UsageOptions>()
     .Bind(builder.Configuration.GetSection("Usage"))
-    .Validate(o => o.Validate([chatModel, embeddingModel, builder.Configuration["Wiki:ExtractModel"], builder.Configuration["Wiki:WriteModel"]]) is null,
+    .Validate(o => o.Validate([chatModel, embeddingModel, builder.Configuration["Wiki:ExtractModel"], builder.Configuration["Wiki:WriteModel"],
+            builder.Configuration["Ocr:Model"]]) is null,
         "The Usage section is invalid: it needs the \"free\" plan, no negative value, and a price for every configured model.")
     .ValidateOnStart();
 builder.Services.TryAddSingleton(TimeProvider.System);
@@ -85,6 +87,18 @@ builder.Services.AddSingleton<DocumentTextExtractor>();
 // Uploaded documents are embedded by a background worker; like the wiki worker, it assumes a single API instance.
 builder.Services.AddSingleton<DocumentIndexQueue>();
 builder.Services.AddHostedService<DocumentIndexWorker>();
+// Scanned pages are read by an OCR model before their document is indexed. Without a key, scans are refused.
+builder.Services.AddOptions<OcrOptions>()
+    .Bind(builder.Configuration.GetSection("Ocr"))
+    .PostConfigure(o => o.ShareKey(modelEndpoint, builder.Configuration["OpenAI:ApiKey"]))
+    .Validate(o => o.IsValid(), "Ocr:Endpoint must be an absolute HTTPS address, Ocr:PagesPerRequest must be between 1 and 30, and 0 <= Ocr:RejectBelow <= Ocr:DoubtfulBelow <= 1.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<DocumentOcrQueue>();
+builder.Services.AddScoped<ScannedDocuments>();
+builder.Services.AddHttpClient("Ocr", client => client.Timeout = TimeSpan.FromMinutes(5));
+builder.Services.AddSingleton<IOcrClient>(services => new MistralOcrClient(
+    services.GetRequiredService<IHttpClientFactory>().CreateClient("Ocr"), services.GetRequiredService<IOptions<OcrOptions>>()));
+builder.Services.AddHostedService<DocumentOcrWorker>();
 
 // Repository tokens are encrypted with Data Protection. Its keys live in the database so that tokens stay
 // readable after a restart or a redeployment, which a host's local key folder does not guarantee.

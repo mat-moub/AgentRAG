@@ -9,7 +9,11 @@ public sealed class DocumentTextExtractor
     public const long MaxFileBytes = 10 * 1024 * 1024;
     public const int MaxTextCharacters = 10_000_000;
 
-    public async Task<string> ExtractAsync(IFormFile file, CancellationToken ct = default)
+    /// <summary>The text of a file that needs no OCR.</summary>
+    public async Task<string> ExtractAsync(IFormFile file, CancellationToken ct = default) => (await ReadAsync(file, ocr: false, ct)).Text;
+
+    /// <summary>Reads a file: its text, or, with <paramref name="ocr"/>, the scan that is still to be read when some pages have none.</summary>
+    public async Task<(string Text, ScannedFile? Scan)> ReadAsync(IFormFile file, bool ocr, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
         if (file.Length == 0)
@@ -17,17 +21,24 @@ public sealed class DocumentTextExtractor
         if (file.Length > MaxFileBytes)
             throw new InvalidDataException("Files must be 10 MB or smaller.");
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (extension is not (".pdf" or ".txt" or ".md" or ".csv"))
-            throw new InvalidDataException("Unsupported file type. Choose a PDF, TXT, Markdown or CSV file.");
+        var image = extension is ".jpg" or ".jpeg" or ".png";
+        if (!image && extension is not (".pdf" or ".txt" or ".md" or ".csv"))
+            throw new InvalidDataException("Unsupported file type. Choose a PDF, JPG, PNG, TXT, Markdown or CSV file.");
+        if (image && !ocr) throw new InvalidDataException("An image can only be added with OCR.");
 
         await using var stream = file.OpenReadStream();
         string text;
+        if (image)
+        {
+            var bytes = await BytesAsync(stream, ct);
+            return ("", new ScannedFile(bytes, ImageType(bytes), [null]));
+        }
         if (extension == ".pdf")
         {
-            using var buffer = new MemoryStream();
-            await stream.CopyToAsync(buffer, ct);
-            buffer.Position = 0;
-            text = ExtractPdf(buffer, ct);
+            var bytes = await BytesAsync(stream, ct);
+            var pages = ExtractPdf(bytes, ct);
+            if (ocr && Unread(pages) is { } unread) return ("", new ScannedFile(bytes, ScannedFile.Pdf, unread));
+            text = string.Concat(pages.Select(p => p.Text + Environment.NewLine + Environment.NewLine));
         }
         else
         {
@@ -57,23 +68,51 @@ public sealed class DocumentTextExtractor
                 : "The selected file contains no text.");
         }
 
-        return text;
+        return (text, null);
     }
 
-    private static string ExtractPdf(Stream stream, CancellationToken ct)
+    private static async Task<byte[]> BytesAsync(Stream stream, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, ct);
+        return buffer.ToArray();
+    }
+
+    /// <summary>The type of an image by its first bytes: a renamed file is refused here rather than by the OCR service.</summary>
+    private static string ImageType(ReadOnlySpan<byte> content)
+    {
+        if (content.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF])) return "image/jpeg";
+        if (content.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47])) return "image/png";
+        throw new InvalidDataException("Unable to read this image. Choose a JPG or PNG file.");
+    }
+
+    /// <summary>
+    /// The pages with null for each one OCR must read, or null when there is none. A page without text is a scan when it
+    /// holds a picture, or when no page has text; otherwise it is a blank page, and reading it would cost for nothing.
+    /// </summary>
+    internal static IReadOnlyList<string?>? Unread(IReadOnlyList<(string Text, bool Picture)> pages)
+    {
+        var scanned = pages.All(p => string.IsNullOrWhiteSpace(p.Text));
+        var read = pages.Select(p => string.IsNullOrWhiteSpace(p.Text) && (scanned || p.Picture) ? null : p.Text).ToList();
+        return read.Contains(null) ? read : null;
+    }
+
+    private static List<(string Text, bool Picture)> ExtractPdf(byte[] content, CancellationToken ct)
     {
         try
         {
-            using var document = PdfDocument.Open(stream);
-            var result = new StringBuilder();
+            using var document = PdfDocument.Open(content);
+            var result = new List<(string, bool)>();
+            var length = 0;
             foreach (var page in document.GetPages())
             {
                 ct.ThrowIfCancellationRequested();
                 var text = ContentOrderTextExtractor.GetText(page);
-                EnsureTextLimit(result.Length + text.Length + (Environment.NewLine.Length * 2));
-                result.AppendLine(text).AppendLine();
+                length += text.Length + (Environment.NewLine.Length * 2);
+                EnsureTextLimit(length);
+                result.Add((text, string.IsNullOrWhiteSpace(text) && page.NumberOfImages > 0));
             }
-            return result.ToString();
+            return result;
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or InvalidDataException or OutOfMemoryException))
         {

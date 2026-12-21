@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import {
-  ArrowClockwiseIcon, ArrowLeftIcon, CheckCircleIcon, CircleNotchIcon, ClockIcon, FileCsvIcon, FileMdIcon, FilePdfIcon, FileTextIcon,
+  ArrowClockwiseIcon, ArrowLeftIcon, CheckCircleIcon, CircleNotchIcon, ClockIcon, FileCsvIcon, FileImageIcon, FileMdIcon, FilePdfIcon, FileTextIcon,
   FileTxtIcon, GitBranchIcon, UploadSimpleIcon, WarningCircleIcon, XIcon,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
@@ -9,10 +9,14 @@ import { Button, Field, IconButton } from '../../components/ui'
 import { FolderSelect } from '../../components/FolderSelect'
 import * as api from '../../api'
 import { formatNumber, useI18n } from '../../i18n'
+import { ScanNotes } from './ScanNotes'
 import type { LibraryState } from './useLibrary'
 
 const maxFileBytes = 10 * 1024 * 1024
 const accepted = /\.(pdf|txt|md|csv)$/i
+const images = /\.(jpe?g|png)$/i
+/** Beyond this many scanned pages, one mark per page would be too thin to see: a plain bar replaces them. */
+const maxPageMarks = 60
 
 /** A file or a pasted text in the list. `documentId` is set once the server saved it; its indexing is then read from the library. */
 type Source = {
@@ -26,9 +30,20 @@ type Source = {
 }
 
 const iconFor = (source: Source): Icon => typeof source.content === 'string' ? FileTextIcon
-  : /\.pdf$/i.test(source.name) ? FilePdfIcon : /\.md$/i.test(source.name) ? FileMdIcon : /\.csv$/i.test(source.name) ? FileCsvIcon : FileTxtIcon
+  : /\.pdf$/i.test(source.name) ? FilePdfIcon : /\.md$/i.test(source.name) ? FileMdIcon : /\.csv$/i.test(source.name) ? FileCsvIcon : images.test(source.name) ? FileImageIcon : FileTxtIcon
 
 let nextKey = 0
+
+/** Scanned pages read so far, one mark per page. */
+function PagesRead({ document }: { document: api.Doc }) {
+  const { t } = useI18n()
+  const total = document.ocrPages ?? 0, read = document.ocrPagesRead ?? 0
+  return <div role="progressbar" aria-label={t.sources.reading(read, total)} aria-valuemin={0} aria-valuemax={total} aria-valuenow={read} className="mt-3 flex h-3 gap-[3px]">
+    {total <= maxPageMarks
+      ? Array.from({ length: total }, (_, page) => <span key={page} className={`max-w-5 flex-1 rounded-[2px] border ${page < read ? 'border-primary bg-primary' : 'border-muted/50'}`} />)
+      : <span className="h-2 flex-1 overflow-hidden rounded-full bg-subtle"><span className="block h-full rounded-full bg-primary" style={{ width: `${100 * read / total}%` }} /></span>}
+  </div>
+}
 
 /**
  * The page where sources are added: several files at once, pasted text, or a code repository. Files are sent one after
@@ -42,6 +57,8 @@ export function AddSources({ library, folderId, onFolderChange, onBack, onConnec
   const { t } = useI18n()
   const [sources, setSources] = useState<Source[]>([])
   const [index, setIndex] = useState(true)
+  const [ocr, setOcr] = useState(true)
+  const canRead = library.ocr === true
   const [sending, setSending] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [pasteTitle, setPasteTitle] = useState('')
@@ -67,10 +84,10 @@ export function AddSources({ library, folderId, onFolderChange, onBack, onConnec
   function addFiles(files: FileList | null) {
     if (!files?.length) return
     const added = Array.from(files, (file): Source => {
-      const valid = accepted.test(file.name) && file.size > 0 && file.size <= maxFileBytes
+      const valid = (accepted.test(file.name) || (canRead && images.test(file.name))) && file.size > 0 && file.size <= maxFileBytes
       return {
         key: `source-${nextKey++}`, name: file.name, title: file.name.replace(/\.[^.]+$/, ''), content: file,
-        state: valid ? 'queued' : 'invalid', error: valid ? undefined : t.documents.invalidFile,
+        state: valid ? 'queued' : 'invalid', error: valid ? undefined : canRead ? t.documents.invalidFileOrImage : t.documents.invalidFile,
       }
     })
     setSources(current => [...current, ...added])
@@ -95,7 +112,7 @@ export function AddSources({ library, folderId, onFolderChange, onBack, onConnec
         if (request.current.signal.aborted) return
         update(source.key, { state: 'sending', error: undefined })
         try {
-          const document = await library.add(source.title.trim(), source.content, undefined, request.current.signal, folderId, index)
+          const document = await library.add(source.title.trim(), source.content, undefined, request.current.signal, folderId, { index, ocr: canRead && ocr })
           update(source.key, { state: 'added', documentId: document.id })
         } catch (failure) {
           if (request.current.signal.aborted) return
@@ -129,17 +146,19 @@ export function AddSources({ library, folderId, onFolderChange, onBack, onConnec
       return <span className="inline-flex items-center gap-1 text-xs font-medium text-danger"><WarningCircleIcon size={17} weight="fill" aria-hidden />{t.sources.sendFailed}</span>
     if (source.state === 'queued') return <span className="inline-flex items-center gap-1 text-xs text-muted"><ClockIcon size={17} aria-hidden />{t.sources.queued}</span>
     if (source.state === 'sending') return <span className="inline-flex items-center gap-1 text-xs text-muted"><CircleNotchIcon size={17} className="motion-safe:animate-spin" aria-hidden />{t.sources.sending}</span>
+    if (document?.indexingStatus === 'reading')
+      return <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">{document.indexingError ? <ClockIcon size={17} aria-hidden /> : <CircleNotchIcon size={17} className="motion-safe:animate-spin" aria-hidden />}{api.indexingLabel(document)}</span>
     if (document?.indexingStatus === 'pending')
       return <span className="inline-flex items-center gap-1 text-xs font-medium text-accent" title={t.sources.indexingProgress(document.indexedChunks ?? 0, document.chunks)}><CircleNotchIcon size={17} className="motion-safe:animate-spin" aria-hidden />{t.sources.indexing(api.indexingPercent(document))}</span>
     if (document?.indexingStatus === 'failed')
-      return <span className="inline-flex items-center gap-1 text-xs font-medium text-danger"><WarningCircleIcon size={17} weight="fill" aria-hidden />{t.sources.indexingFailed}</span>
+      return <span className="inline-flex items-center gap-1 text-xs font-medium text-danger"><WarningCircleIcon size={17} weight="fill" aria-hidden />{api.indexingLabel(document)}</span>
     return <span className="inline-flex items-center gap-1 text-xs font-medium text-accent"><CheckCircleIcon size={17} weight="fill" aria-hidden />{document?.indexed === false ? t.sources.readingOnly : t.sources.added}</span>
   }
 
   function row(source: Source) {
     const SourceIcon = iconFor(source)
     const document = source.documentId === undefined ? undefined : library.documents.find(d => d.id === source.documentId)
-    const detail = document ? `${size(source)} · ${t.common.passages(document.chunks)}` : size(source)
+    const detail = document ? document.chunks > 0 ? `${size(source)} · ${t.common.passages(document.chunks)}` : size(source) : size(source)
     const error = source.error ?? document?.indexingError
     return <li key={source.key} className="rise-in rounded-control border border-line bg-surface px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -154,11 +173,13 @@ export function AddSources({ library, folderId, onFolderChange, onBack, onConnec
         <span className="shrink-0">{status(source)}</span>
         <div className="flex shrink-0">
           {source.state === 'failed' && <IconButton label={t.sources.retry(source.name)} disabled={sending} onClick={() => update(source.key, { state: 'queued', error: undefined })}><ArrowClockwiseIcon size={18} /></IconButton>}
-          {document?.indexingStatus === 'failed' && document.canWrite !== false && <Button variant="ghost" className="px-3 text-xs" onClick={() => { update(source.key, { error: undefined }); void library.retryIndexing(document.id).catch(failure => update(source.key, { error: api.errorMessage(failure) })) }}><ArrowClockwiseIcon size={16} aria-hidden />{t.sources.retryIndexing}</Button>}
+          {document?.indexingStatus === 'failed' && document.canWrite !== false && <Button variant="ghost" className="px-3 text-xs" onClick={() => { update(source.key, { error: undefined }); void library.retryIndexing(document.id).catch(failure => update(source.key, { error: api.errorMessage(failure) })) }}><ArrowClockwiseIcon size={16} aria-hidden />{api.failedReading(document) ? t.sources.retryReading : t.sources.retryIndexing}</Button>}
           {source.state !== 'sending' && <IconButton label={t.sources.remove(source.name)} disabled={sending && source.state === 'queued'} onClick={() => setSources(current => current.filter(s => s.key !== source.key))}><XIcon size={18} /></IconButton>}
         </div>
       </div>
-      {error && <p className="mt-2 text-xs leading-5 text-danger">{error}</p>}
+      {document?.indexingStatus === 'reading' && <PagesRead document={document} />}
+      {error && <p className={`mt-2 text-xs leading-5 ${document?.indexingStatus === 'reading' ? 'text-muted' : 'text-danger'}`}>{error}</p>}
+      {document && <ScanNotes document={document} className="mt-2 text-xs leading-5 text-muted" />}
     </li>
   }
 
@@ -176,20 +197,26 @@ export function AddSources({ library, folderId, onFolderChange, onBack, onConnec
           <FolderSelect id="sources-destination" label={t.documents.destination} folders={writable} value={folderId} onValueChange={onFolderChange} disabled={sending} unavailableLabel={t.documents.destinationUnwritable} aria-describedby="sources-destination-help" />
           <p id="sources-destination-help" className="text-xs leading-5 text-muted">{destinationUnavailable ? t.documents.accessChanged : folderId && writable.find(f => f.id === folderId)?.shareRootId ? t.documents.everyoneCanConsult : t.documents.onlyYou}</p>
         </div>
-        <div className="flex items-start gap-3 sm:pt-8">
+        <div className="space-y-4 sm:pt-8">
+        <div className="flex items-start gap-3">
           <input id="sources-index" type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" checked={index} onChange={event => setIndex(event.target.checked)} disabled={sending} aria-describedby="sources-index-help" />
           <div><label htmlFor="sources-index" className="text-sm font-medium">{t.documents.index}</label><p id="sources-index-help" className="text-xs leading-5 text-muted">{index ? t.documents.indexHelp : t.documents.noIndexHelp}</p></div>
+        </div>
+        {canRead && <div className="flex items-start gap-3">
+          <input id="sources-ocr" type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" checked={ocr} onChange={event => setOcr(event.target.checked)} disabled={sending} aria-describedby="sources-ocr-help" />
+          <div><label htmlFor="sources-ocr" className="text-sm font-medium">{t.documents.ocr}</label><p id="sources-ocr-help" className="text-xs leading-5 text-muted">{t.documents.ocrHelp}</p></div>
+        </div>}
         </div>
       </div>
 
       <section aria-labelledby="sources-files" className="space-y-3">
         <h2 id="sources-files" className="sr-only">{t.sources.files}</h2>
-        <input ref={fileInput} type="file" multiple hidden aria-label={t.sources.files} accept=".pdf,.txt,.md,.csv" onChange={event => { addFiles(event.target.files); event.target.value = '' }} />
+        <input ref={fileInput} type="file" multiple hidden aria-label={t.sources.files} accept={canRead ? '.pdf,.txt,.md,.csv,.jpg,.jpeg,.png' : '.pdf,.txt,.md,.csv'} onChange={event => { addFiles(event.target.files); event.target.value = '' }} />
         {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- dropping files is a shortcut; the choose button stays keyboard accessible */}
         <div {...dragProps()} className={`flex flex-col gap-4 rounded-panel border border-dashed p-5 transition-colors sm:flex-row sm:items-center ${dragging ? 'border-accent bg-accent/10 ring-2 ring-accent/20' : 'border-line bg-surface'}`}>
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <UploadSimpleIcon size={26} className="shrink-0 text-accent" aria-hidden />
-            <div className="min-w-0"><p className="text-sm font-medium" role="status">{dragging ? t.sources.dropActive : t.sources.dropHere}</p><p className="mt-1 text-xs leading-5 text-muted">{t.sources.orChoose} · {t.sources.fileHelp}</p></div>
+            <div className="min-w-0"><p className="text-sm font-medium" role="status">{dragging ? t.sources.dropActive : canRead ? t.sources.dropHereOrImages : t.sources.dropHere}</p><p className="mt-1 text-xs leading-5 text-muted">{t.sources.orChoose} · {canRead ? t.sources.fileHelpOcr : t.sources.fileHelp}</p></div>
           </div>
           <Button variant="secondary" onClick={() => fileInput.current?.click()}>{t.sources.choose}</Button>
         </div>

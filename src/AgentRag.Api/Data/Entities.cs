@@ -56,8 +56,10 @@ public static class AiFeatures
     public const string Indexing = "indexing";
     /// <summary>Query embeddings of searches outside a question (Explore, wiki and MCP search). Logged, not budgeted.</summary>
     public const string Search = "search";
-    public static readonly string[] All = [Ask, Wiki, Indexing, Search];
-    public static readonly string[] Budgeted = [Ask, Wiki];
+    /// <summary>Reading of scanned pages. Counts against the budget.</summary>
+    public const string Ocr = "ocr";
+    public static readonly string[] All = [Ask, Wiki, Ocr, Indexing, Search];
+    public static readonly string[] Budgeted = [Ask, Wiki, Ocr];
 }
 
 public class KnowledgeDocument
@@ -81,6 +83,18 @@ public class KnowledgeDocument
     public int IndexedChunks { get; set; }
     /// <summary>Why indexing is waiting or failed, as an English message localized when returned.</summary>
     public string? IndexingError { get; set; }
+    /// <summary>Scanned pages of the uploaded file, read by OCR; 0 for a document that needed none.</summary>
+    public int OcrPages { get; set; }
+    /// <summary>Scanned pages read so far; the OCR worker resumes from there.</summary>
+    public int OcrPagesRead { get; set; }
+    /// <summary>One-based scanned pages left out: blank or too poor to read.</summary>
+    public int[]? UnreadablePages { get; set; }
+    /// <summary>One-based scanned pages kept although OCR is unsure of their text.</summary>
+    public int[]? DoubtfulPages { get; set; }
+    /// <summary>When reading resumes, for a document that waits for the OCR service or for budget.</summary>
+    public DateTime? OcrRetryUtc { get; set; }
+    /// <summary>The uploaded file, kept only until its scanned pages are read.</summary>
+    public DocumentScan? Scan { get; set; }
     /// <summary>Full extracted text; null for documents ingested before full text was stored.</summary>
     public DocumentText? Text { get; set; }
     public List<DocumentChunk> Chunks { get; set; } = [];
@@ -95,10 +109,34 @@ public class KnowledgeDocument
     public int PassageOverlap { get; set; } = 100;
 }
 
+/// <summary>A file whose scanned pages are still to be read. It is deleted once they are: only the text is kept.</summary>
+public class DocumentScan
+{
+    public int DocumentId { get; set; }
+    public KnowledgeDocument? Document { get; set; }
+    public byte[] Content { get; set; } = [];
+    public string MediaType { get; set; } = "";
+    public List<DocumentScanPage> Pages { get; set; } = [];
+}
+
+/// <summary>One page of a <see cref="DocumentScan"/>.</summary>
+public class DocumentScanPage
+{
+    public int DocumentId { get; set; }
+    /// <summary>One-based page number.</summary>
+    public int Number { get; set; }
+    /// <summary>Null until the page is read; empty when no readable text was found.</summary>
+    public string? Text { get; set; }
+    /// <summary>OCR is unsure of this text.</summary>
+    public bool Doubtful { get; set; }
+}
+
 /// <summary>Values of <see cref="KnowledgeDocument.IndexingStatus"/>.</summary>
 public static class DocumentIndexing
 {
     public const string Ready = "ready";
+    /// <summary>Scanned pages are being read; the document has no passage yet.</summary>
+    public const string Reading = "reading";
     public const string Pending = "pending";
     public const string Failed = "failed";
 }
@@ -162,6 +200,10 @@ public class DocumentChunk
     public string Content { get; set; } = default!;
     /// <summary>One-based line of the file where this passage starts; set for files split on line ends.</summary>
     public int? StartLine { get; set; }
+    /// <summary>One-based page where this passage starts; set for documents read by OCR.</summary>
+    public int? Page { get; set; }
+    /// <summary>Holds text of a scanned page that OCR is unsure of.</summary>
+    public bool Doubtful { get; set; }
     /// <summary>Embedding stored as a half-precision PostgreSQL vector; null for passages of documents that are not indexed.</summary>
     public HalfVector? Embedding { get; set; }
 }

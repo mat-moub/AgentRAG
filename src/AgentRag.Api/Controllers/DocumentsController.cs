@@ -16,19 +16,24 @@ namespace AgentRag.Api.Controllers;
 
 /// <param name="Index">False stores the document for reading only, without vector passages.</param>
 public record CreateDocumentRequest(string Title, string Content, int? FolderId = null, bool Index = true);
-/// <param name="IndexingStatus">ready, pending while passages are being embedded in the background, or failed.</param>
+/// <param name="IndexingStatus">reading while OCR reads scanned pages, ready, pending while passages are being embedded in the background, or failed.</param>
 /// <param name="IndexedChunks">Passages that already have a vector and are found by semantic search.</param>
 /// <param name="IndexingError">Why indexing is waiting or failed, in the user's language.</param>
+/// <param name="OcrPages">Scanned pages of the file, 0 when it needed no OCR.</param>
+/// <param name="UnreadablePages">One-based scanned pages left out: blank or too poor to read.</param>
+/// <param name="DoubtfulPages">One-based scanned pages kept although OCR is unsure of their text.</param>
 public record DocumentDto(int Id, string Title, DateTime CreatedUtc, int Chunks, int? FolderId = null,
     bool CanWrite = true, string? AddedBy = null, bool Indexed = true,
-    string IndexingStatus = DocumentIndexing.Ready, int IndexedChunks = 0, string? IndexingError = null)
+    string IndexingStatus = DocumentIndexing.Ready, int IndexedChunks = 0, string? IndexingError = null,
+    int OcrPages = 0, int OcrPagesRead = 0, IReadOnlyList<int>? UnreadablePages = null, IReadOnlyList<int>? DoubtfulPages = null)
 {
     public static DocumentDto From(KnowledgeDocument document, int chunks, bool canWrite, string? addedBy = null) =>
         new(document.Id, document.Title, document.CreatedUtc, chunks, document.FolderId, canWrite, addedBy, document.Indexed,
             document.IndexingStatus,
             // Documents indexed before background indexing, and repository files, keep 0 here although they are complete.
             document.IndexingStatus == DocumentIndexing.Ready ? (document.Indexed ? chunks : 0) : Math.Min(document.IndexedChunks, chunks),
-            document.IndexingError is { } error ? ServerMessages.Localize(error) : null);
+            document.IndexingError is { } error ? ServerMessages.Localize(error) : null,
+            document.OcrPages, document.OcrPagesRead, document.UnreadablePages, document.DoubtfulPages);
 }
 public record DocumentContentEvent(string Type, int? Id = null, string? Title = null, int? Chunks = null,
     bool? Indexed = null, string? Text = null, string? Error = null, bool AccessChanged = false, bool? Lines = null);
@@ -36,7 +41,7 @@ public record IngestionEvent(string Type, IngestionProgress? Progress = null, Do
 
 [ApiController, Authorize, Route("api/documents")]
 public class DocumentsController(AppDbContext db, RagService rag, ILogger<DocumentsController> logger,
-    TimeProvider? timeProvider = null, DocumentIndexQueue? indexQueue = null) : ControllerBase
+    TimeProvider? timeProvider = null, DocumentIndexQueue? indexQueue = null, DocumentOcrQueue? ocrQueue = null) : ControllerBase
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -172,13 +177,15 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
     [RequestSizeLimit(DocumentTextExtractor.MaxFileBytes + (64 * 1024))]
     [RequestFormLimits(MultipartBodyLengthLimit = DocumentTextExtractor.MaxFileBytes)]
     public async Task Upload([FromForm] IFormFile file, [FromForm] string? title,
-        [FromServices] DocumentTextExtractor extractor, CancellationToken ct, [FromForm] int? folderId = null, [FromForm] bool index = true)
+        [FromServices] DocumentTextExtractor extractor, CancellationToken ct, [FromForm] int? folderId = null, [FromForm] bool index = true,
+        [FromForm] bool ocr = true, [FromServices] ScannedDocuments? scans = null)
     {
         if (folderId is { } id) (await new LibraryAccess(db).LoadAsync(UserId, ct)).Require(id, write: true);
         string content;
+        ScannedFile? scan;
         try
         {
-            content = await extractor.ExtractAsync(file, ct);
+            (content, scan) = await extractor.ReadAsync(file, ocr && scans?.Available == true, ct);
         }
         catch (InvalidDataException ex)
         {
@@ -187,8 +194,18 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
             return;
         }
 
+        var name = string.IsNullOrWhiteSpace(title) ? Path.GetFileNameWithoutExtension(file.FileName) : title;
+        if (scan is not null)
+        {
+            // The pages are read by DocumentOcrWorker: the upload ends as soon as the file is saved.
+            var document = await scans!.AddAsync(UserId, LibraryController.Name(name), scan, folderId, index, ct);
+            await JsonEventStream.WriteAsync<IngestionEvent>(HttpContext,
+                (write, _) => write(new("completed", Document: DocumentDto.From(document, 0, true))).AsTask(), new("heartbeat"), ct, timeProvider);
+            return;
+        }
+
         // Reuse the authenticated ingestion pipeline and its progress stream.
-        await Ingest(new(string.IsNullOrWhiteSpace(title) ? Path.GetFileNameWithoutExtension(file.FileName) : title, content, folderId, index), ct);
+        await Ingest(new(name, content, folderId, index), ct);
     }
 
     [HttpPost("ingest"), DisableRequestTimeout]
@@ -289,13 +306,14 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         if (doc is null) return NotFound();
         if (!access.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow deleting documents.");
         indexQueue?.Cancel(id);
+        ocrQueue?.Cancel(id);
         db.Documents.Remove(doc);
         await db.SaveChangesAsync(ct);
         if (transaction is not null) await transaction.CommitAsync(ct);
         return NoContent();
     }
 
-    /// <summary>Queues again the background indexing of a document whose indexing failed; it resumes from the passages already embedded.</summary>
+    /// <summary>Queues again a document whose reading or indexing failed; it resumes from the pages read or the passages embedded.</summary>
     [HttpPost("{id:int}/index")]
     public async Task<ActionResult<DocumentDto>> RetryIndexing(int id, CancellationToken ct)
     {
@@ -305,10 +323,14 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         if (!access.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow editing documents.");
         if (doc.IndexingStatus != DocumentIndexing.Failed) throw new LibraryException(409, "This document is not waiting for a new indexing attempt.");
         db.Attach(doc);
-        (doc.IndexingStatus, doc.IndexingError) = (DocumentIndexing.Pending, null);
+        var reading = await db.DocumentScans.AnyAsync(s => s.DocumentId == id, ct);
+        var passages = await db.Chunks.CountAsync(c => c.DocumentId == id, ct);
+        if (!reading && passages == 0) throw new LibraryException(409, DocumentOcrWorker.EmptyMessage);
+        (doc.IndexingStatus, doc.IndexingError, doc.OcrRetryUtc) = (reading ? DocumentIndexing.Reading : DocumentIndexing.Pending, null, null);
         await db.SaveChangesAsync(ct);
-        indexQueue?.Signal();
-        return DocumentDto.From(doc, await db.Chunks.CountAsync(c => c.DocumentId == id, ct), true);
+        if (reading) ocrQueue?.Signal();
+        else indexQueue?.Signal();
+        return DocumentDto.From(doc, passages, true);
     }
 
     [HttpPatch("{id:int}")]

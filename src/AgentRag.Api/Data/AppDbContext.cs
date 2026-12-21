@@ -23,6 +23,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<KnowledgeDocument> Documents => Set<KnowledgeDocument>();
     public DbSet<DocumentChunk> Chunks => Set<DocumentChunk>();
     public DbSet<DocumentText> DocumentTexts => Set<DocumentText>();
+    public DbSet<DocumentScan> DocumentScans => Set<DocumentScan>();
+    public DbSet<DocumentScanPage> DocumentScanPages => Set<DocumentScanPage>();
     public DbSet<KnowledgeFolder> Folders => Set<KnowledgeFolder>();
     public DbSet<FolderMember> FolderMembers => Set<FolderMember>();
     public DbSet<RepositoryConnection> Repositories => Set<RepositoryConnection>();
@@ -77,6 +79,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(d => d.IndexingError).HasMaxLength(500);
             // The indexing worker's queue: only documents still waiting for vectors are in this index.
             e.HasIndex(d => d.IndexingStatus).HasFilter("\"IndexingStatus\" = 'pending'").HasDatabaseName("IX_Documents_IndexingPending");
+            // The OCR worker's queue.
+            e.HasIndex(d => new { d.IndexingStatus, d.OcrRetryUtc }).HasFilter("\"IndexingStatus\" = 'reading'").HasDatabaseName("IX_Documents_OcrPending");
+            e.HasOne(d => d.Scan).WithOne(s => s.Document).HasForeignKey<DocumentScan>(s => s.DocumentId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(d => d.Owner).WithMany().HasForeignKey(d => d.OwnerId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(d => d.Chunks).WithOne(c => c.Document).HasForeignKey(c => c.DocumentId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(d => d.Folder).WithMany().HasForeignKey(d => d.FolderId).OnDelete(DeleteBehavior.Restrict);
@@ -103,6 +108,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             // which makes read_passages cut 100 characters at every seam of line-split passages.
             e.HasOne(d => d.Repository).WithMany().HasForeignKey(d => d.RepositoryId).OnDelete(DeleteBehavior.Cascade);
         });
+        builder.Entity<DocumentScan>(e =>
+        {
+            e.HasKey(s => s.DocumentId);
+            e.Property(s => s.MediaType).HasMaxLength(100);
+            e.HasMany(s => s.Pages).WithOne().HasForeignKey(p => p.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<DocumentScanPage>().HasKey(p => new { p.DocumentId, p.Number });
         builder.Entity<DocumentText>(e =>
         {
             e.ToTable("DocumentTexts");

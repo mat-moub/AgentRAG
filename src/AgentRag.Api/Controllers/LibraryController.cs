@@ -4,6 +4,7 @@ using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace AgentRag.Api.Controllers;
 
@@ -16,11 +17,12 @@ public record MemberRequest(string Email, string Role);
 public record MemberRoleRequest(string Role);
 public record MemberDto(string UserId, string Email, string Role);
 /// <param name="Repositories">Connected repositories whose folder is visible; lets the library show synchronisation state.</param>
+/// <param name="Ocr">True when scanned pages and images can be read.</param>
 public record LibraryDto(IReadOnlyList<FolderDto> Folders, IReadOnlyList<DocumentDto> Documents, string Revision,
-    IReadOnlyList<RepositoryDto>? Repositories = null);
+    IReadOnlyList<RepositoryDto>? Repositories = null, bool Ocr = false);
 
 [ApiController, Authorize, Route("api/library")]
-public class LibraryController(AppDbContext db) : ControllerBase
+public class LibraryController(AppDbContext db, IOptions<OcrOptions>? ocr = null) : ControllerBase
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private LibraryAccess Access => new(db);
@@ -46,7 +48,7 @@ public class LibraryController(AppDbContext db) : ControllerBase
         // A change to the accessible corpus/permissions invalidates client-held answers and passages.
         var revision = await Access.RevisionAsync(access, ct);
         Response.Headers.CacheControl = "no-store";
-        return new(folders, documents, revision, await RepositoriesController.ListAsync(db, UserId, ct));
+        return new(folders, documents, revision, await RepositoriesController.ListAsync(db, UserId, ct), ocr?.Value.Available == true);
     }
 
     [HttpPost("folders")]

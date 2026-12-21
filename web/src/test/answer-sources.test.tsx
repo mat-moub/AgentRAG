@@ -100,4 +100,17 @@ describe('Sources of an answer', () => {
     expect(reply).toHaveTextContent('See [Guide · passage 1].')
     expect(within(reply).queryByRole('region', { name: 'Sources of this answer' })).not.toBeInTheDocument()
   })
+
+  it('warns about a cited passage from a scan that is hard to read', async () => {
+    const user = userEvent.setup()
+    const passage = { number: 1, documentId: 4, documentTitle: 'Contract', passageNumber: 18, content: 'Extension 6152', page: 7, doubtful: true }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(stream({ type: 'delta', text: 'See [Contract · passage 18].' },
+      { type: 'sources', sources: [passage], citations: [{ text: '[Contract · passage 18]', sources: [1] }] }, { type: 'completed' })))
+    render(<Chat documentCount={1} documentsReady onAdd={vi.fn()} />)
+    await user.type(screen.getByRole('textbox', { name: 'Ask a question about your documents' }), 'Question')
+    await user.click(screen.getByRole('button', { name: 'Send question' }))
+
+    await user.click(await screen.findByRole('button', { name: 'Source 1: Page 7 · Passage 18 · to check' }))
+    expect(screen.getByText(/^This scan is hard to read/)).toBeInTheDocument()
+  })
 })

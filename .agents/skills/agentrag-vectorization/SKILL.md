@@ -24,6 +24,11 @@ upload / paste / repository file
                       └─ DocumentChunk.Embedding     halfvec(512) — text-embedding-3-small asked for 512 dimensions
 ```
 
+- Scanned pages (`Services/Ocr/`): `DocumentTextExtractor.ReadAsync` returns a `ScannedFile` when pages have no text;
+  `ScannedDocuments` saves it (`DocumentScan`, `DocumentScanPage`) with `IndexingStatus = reading`. `DocumentOcrWorker` reads
+  the missing pages through `IOcrClient`, drops or marks poor ones (`ScanQuality`: the model invents text on unreadable
+  scans, sometimes with a high score; `UnreadablePages`, `DoubtfulPages`, `DocumentChunk.Doubtful`), saves every call, writes passages with their `Page`, deletes the file, then sets
+  `pending` for `DocumentIndexWorker`. A busy service or a spent budget sets `OcrRetryUtc`, so other documents are not held up.
 - Background indexing resumes from `KnowledgeDocument.IndexedChunks` (passages done, in `Index` order) after a
   restart; deleting the document cancels it through `DocumentIndexQueue`. `POST /api/documents/{id}/index` requeues
   a failed document. Vector search already skips passages without vectors; Explore keeps only passages below

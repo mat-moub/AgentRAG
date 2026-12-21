@@ -10,8 +10,10 @@ namespace AgentRag.Api.Services;
 /// <param name="LastLine">One-based line where the passage ends in its file; null for documents not split on line ends.</param>
 /// <param name="Repository">Name of the repository the file comes from; null for uploaded documents.</param>
 /// <param name="Path">Path of the file in its repository; null for uploaded documents.</param>
+/// <param name="Page">One-based page where the passage starts; null for documents not read by OCR.</param>
+/// <param name="Doubtful">The passage holds text of a scanned page that OCR is unsure of.</param>
 public record CitedPassage(int Number, int DocumentId, string DocumentTitle, int PassageNumber, string Content,
-    int? FirstLine = null, int? LastLine = null, string? Repository = null, string? Path = null);
+    int? FirstLine = null, int? LastLine = null, string? Repository = null, string? Path = null, int? Page = null, bool Doubtful = false);
 
 /// <summary>One citation as written in the answer ("[Guide · passage 3]") and the numbers of the sources it names.</summary>
 public record CitationMark(string Text, IReadOnlyList<int> Sources);

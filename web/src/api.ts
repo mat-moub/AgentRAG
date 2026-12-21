@@ -99,16 +99,23 @@ export const requestEmailLink = (email: string) =>
 /**
  * `indexingStatus` is `pending` while the server embeds the passages in the background: `indexedChunks` of `chunks` are
  * already found by meaning, all of them by their words. `failed` waits for `retryIndexing`.
+ * Before that, `reading` means that OCR reads scanned pages, `ocrPagesRead` of `ocrPages`: the document has no passage yet.
  */
 export interface Doc {
   id: number; title: string; createdUtc: string; chunks: number; folderId?: number | null; canWrite?: boolean; addedBy?: string | null; indexed?: boolean
-  indexingStatus?: 'ready' | 'pending' | 'failed'; indexedChunks?: number; indexingError?: string | null
+  indexingStatus?: 'ready' | 'reading' | 'pending' | 'failed'; indexedChunks?: number; indexingError?: string | null
+  ocrPages?: number; ocrPagesRead?: number; unreadablePages?: number[] | null; doubtfulPages?: number[] | null
 }
 /** Share of a document's passages already found by meaning, from 0 to 100. */
 export const indexingPercent = (document: Doc) => document.chunks > 0 ? Math.min(100, Math.floor(100 * (document.indexedChunks ?? 0) / document.chunks)) : 0
-/** "Indexing… 42%" or "Indexing failed" while a document is not fully searchable by meaning; undefined once it is. */
-export const indexingLabel = (document: Doc) => document.indexingStatus === 'pending' ? messages().sources.indexing(indexingPercent(document))
-  : document.indexingStatus === 'failed' ? messages().sources.indexingFailed : undefined
+/** "Reading… 3 / 24 pages", "Indexing… 42%" or "Indexing failed" while a document is not fully searchable by meaning; undefined once it is. */
+export const indexingLabel = (document: Doc) => document.indexingStatus === 'reading' ? messages().sources.reading(document.ocrPagesRead ?? 0, document.ocrPages ?? 0)
+  : document.indexingStatus === 'pending' ? messages().sources.indexing(indexingPercent(document))
+  : document.indexingStatus === 'failed' ? failedReading(document) ? messages().sources.readingFailed : messages().sources.indexingFailed : undefined
+/** True when a failed document has no text yet: its scanned pages could not be read. */
+export const failedReading = (document: Doc) => document.indexingStatus === 'failed' && document.chunks === 0 && (document.ocrPages ?? 0) > 0
+/** True while the server still works on the document in the background. */
+export const inProgress = (document: Doc) => document.indexingStatus === 'reading' || document.indexingStatus === 'pending'
 export const retryIndexing = (id: number) => request<Doc>(`/api/documents/${id}/index`, { method: 'POST' })
 type DocumentContentEvent =
   | { type: 'started'; id: number; title: string; chunks: number; indexed?: boolean; lines?: boolean | null }
@@ -174,7 +181,7 @@ export async function syncRepository(id: number, onProgress?: (progress: SyncPro
   }
   throw new Error(messages().errors.syncStreamEnded)
 }
-export interface Library { folders: Folder[]; documents: Doc[]; revision: string; repositories?: Repository[] }
+export interface Library { folders: Folder[]; documents: Doc[]; revision: string; repositories?: Repository[]; /** Scanned pages and images can be read. */ ocr?: boolean }
 export interface FolderMember { userId: string; email: string; role: 'read' | 'write' }
 export const listLibrary = (signal?: AbortSignal) => request<Library>('/api/library', { signal })
 export const createFolder = (name: string, parentId: number | null) => request('/api/library/folders', { method: 'POST', body: JSON.stringify({ name, parentId }) })
@@ -202,7 +209,10 @@ type IngestionEvent =
   | { type: 'error'; error: string; accessChanged?: boolean }
   | { type: 'heartbeat' }
 
-export async function addDoc(title: string, content: string | File, onProgress?: (progress: IngestionProgress) => void, signal?: AbortSignal, folderId?: number | null, index = true): Promise<Doc> {
+/** `index` false keeps the document for reading only; `ocr` false leaves scanned pages unread. */
+export interface AddOptions { index?: boolean; ocr?: boolean }
+
+export async function addDoc(title: string, content: string | File, onProgress?: (progress: IngestionProgress) => void, signal?: AbortSignal, folderId?: number | null, { index = true, ocr = true }: AddOptions = {}): Promise<Doc> {
   const isFile = content instanceof File
   const body = isFile ? new FormData() : { title, content, folderId, index }
   if (body instanceof FormData) {
@@ -210,6 +220,7 @@ export async function addDoc(title: string, content: string | File, onProgress?:
     body.append('file', content as File)
     if (folderId != null) body.append('folderId', String(folderId))
     body.append('index', String(index))
+    body.append('ocr', String(ocr))
   }
   for await (const event of streamEvents<IngestionEvent>(isFile ? '/api/documents/upload' : '/api/documents/ingest', body, signal)) {
     if (event.type === 'progress') onProgress?.(event.progress)
@@ -281,11 +292,12 @@ export interface ChatMessage { role: 'user' | 'assistant'; content: string }
 
 /**
  * A passage an answer cites, numbered in order of first citation. Code files carry their line range, and files of a
- * repository their repository and path.
+ * repository their repository and path; documents read by OCR carry the page,
+ * and `doubtful` when OCR is unsure of the text.
  */
 export interface CitedPassage {
   number: number; documentId: number; documentTitle: string; passageNumber: number; content: string
-  firstLine?: number | null; lastLine?: number | null; repository?: string | null; path?: string | null
+  firstLine?: number | null; lastLine?: number | null; repository?: string | null; path?: string | null; page?: number | null; doubtful?: boolean
 }
 /** A citation as the answer writes it ("[Guide · passage 3]") and the numbers of the passages it names. */
 export interface CitationMark { text: string; sources: number[] }
@@ -395,7 +407,7 @@ export async function watchWikiRun(wikiId: number, runId: number, onEvent?: (eve
   return last
 }
 
-export type AiFeature = 'ask' | 'wiki' | 'indexing' | 'search'
+export type AiFeature = 'ask' | 'wiki' | 'ocr' | 'indexing' | 'search'
 /** The caller's quotas. `ai.spentUsd` counts questions and wiki builds over the last `ai.windowDays` days. */
 export interface Usage {
   accountType: AccountType; plan: string; unlimited: boolean

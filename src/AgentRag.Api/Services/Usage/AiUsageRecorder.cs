@@ -21,6 +21,14 @@ public class AiUsageRecorder(IServiceScopeFactory scopes, IOptions<UsageOptions>
     public virtual async Task RecordAsync(string model, long inputTokens, long cachedInputTokens, long outputTokens)
     {
         if (inputTokens <= 0 && outputTokens <= 0) return;
+        await SaveAsync(model, price => AiPricing.Cost(price, inputTokens, cachedInputTokens, outputTokens), inputTokens, cachedInputTokens, outputTokens);
+    }
+
+    /// <summary>Records an OCR call, billed by the page: the entry has a cost and no token.</summary>
+    public virtual Task RecordPagesAsync(string model, int pages) => SaveAsync(model, price => price.PerThousandPages * pages / 1000m, 0, 0, 0);
+
+    private async Task SaveAsync(string model, Func<ModelPrice, decimal> cost, long inputTokens, long cachedInputTokens, long outputTokens)
+    {
         var current = AiUsageScope.Current;
         var price = AiPricing.Find(options.Value.Pricing, model);
         if (price is null) logger.LogWarning("No price is configured for the model {Model}: its calls are logged at no cost", model);
@@ -32,7 +40,7 @@ public class AiUsageRecorder(IServiceScopeFactory scopes, IOptions<UsageOptions>
             InputTokens = inputTokens,
             CachedInputTokens = cachedInputTokens,
             OutputTokens = outputTokens,
-            CostUsd = price is null ? 0 : AiPricing.Cost(price, inputTokens, cachedInputTokens, outputTokens),
+            CostUsd = price is null ? 0 : cost(price),
             WikiRunId = current?.WikiRunId,
             CreatedUtc = (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime,
         };

@@ -4,6 +4,7 @@ import { Button, Dialog, Field, IconButton, Notice, Select } from '../../compone
 import { FolderSelect } from '../../components/FolderSelect'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
+import { ScanNotes } from './ScanNotes'
 import type { LibraryState } from './useLibrary'
 import { RepositoryDialog } from './RepositoryDialog'
 
@@ -31,7 +32,7 @@ export function LibraryTree({ state, selectedId, onSelect, onAction, onAdd, onOp
       <div className="flex min-w-0 items-center" style={{ paddingLeft: `${Math.min(depth, 3) * 12}px` }}>
         <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-1 text-left text-sm hover:bg-subtle" title={`${document.title} · ${indexing ?? (document.indexed === false ? t.library.notIndexed : t.common.passages(document.chunks))}`} onClick={() => onOpen(document)}>
           <FileTextIcon size={18} className="shrink-0 text-muted" aria-hidden /><span className="min-w-0 truncate">{document.title}</span>
-          {document.indexingStatus === 'pending' && <CircleNotchIcon size={14} className="shrink-0 text-accent motion-safe:animate-spin" role="img" aria-label={indexing} />}
+          {api.inProgress(document) && <CircleNotchIcon size={14} className="shrink-0 text-accent motion-safe:animate-spin" role="img" aria-label={indexing} />}
           {document.indexingStatus === 'failed' && <WarningCircleIcon size={14} weight="fill" className="shrink-0 text-danger" role="img" aria-label={indexing} />}
         </button>
         <IconButton label={t.library.actionsFor(document.title)} onClick={() => onAction({ kind: 'document', document })}><DotsThreeIcon size={21} /></IconButton>
@@ -180,9 +181,10 @@ export function LibraryManager({ action, state, onAction, onClose, onAdd, onOpen
   if (action.kind === 'folder' || action.kind === 'document') return <Dialog title={title} description={folder?.path} onClose={onClose}>
     <p className="mb-4 text-sm leading-6 text-muted">{folder ? t.library.folderSummary(folder.role === 'owner' ? t.common.owner : folder.role === 'write' ? t.common.writeAccess : t.common.readAccess, folder.documentCount, folder.folderCount) : `${document?.indexed === false ? t.library.notIndexedReading : t.common.passages(document?.chunks ?? 0)}${document?.addedBy ? t.library.addedBy(document.addedBy) : ''}`}{inherited && <><br />{t.library.inheritedAll(folder?.shareRootName ?? '')}</>}</p>
     {document && document.indexingStatus !== undefined && document.indexingStatus !== 'ready' && <div className="mb-4 space-y-2">
-      <p className={`text-sm leading-6 ${document.indexingStatus === 'failed' ? 'text-danger' : 'text-muted'}`}>{api.indexingLabel(document)} · {t.sources.indexingProgress(document.indexedChunks ?? 0, document.chunks)}{document.indexingError && <><br />{document.indexingError}</>}</p>
-      {document.indexingStatus === 'failed' && document.canWrite !== false && <Button variant="secondary" busy={busy} onClick={() => void run(() => api.retryIndexing(document.id))}><ArrowClockwiseIcon size={18} aria-hidden />{t.sources.retryIndexing}</Button>}
+      <p className={`text-sm leading-6 ${document.indexingStatus === 'failed' ? 'text-danger' : 'text-muted'}`}>{api.indexingLabel(document)}{document.chunks > 0 && ` · ${t.sources.indexingProgress(document.indexedChunks ?? 0, document.chunks)}`}{document.indexingError && <><br />{document.indexingError}</>}</p>
+      {document.indexingStatus === 'failed' && document.canWrite !== false && <Button variant="secondary" busy={busy} onClick={() => void run(() => api.retryIndexing(document.id))}><ArrowClockwiseIcon size={18} aria-hidden />{api.failedReading(document) ? t.sources.retryReading : t.sources.retryIndexing}</Button>}
     </div>}
+    {document && <ScanNotes document={document} className="mb-4 text-sm leading-6 text-muted" />}
     {repository && <p className="mb-4 break-words text-sm leading-6 text-muted">{api.repositoryHostName(repository.provider)} · {repository.repository} · {t.library.branch(repository.branch)}<br />{api.repositoryStatus(repository)}{repository.lastError && <><br />{t.library.lastAttempt(repository.lastError)}</>}</p>}
     <div className="flex flex-col gap-1">
       {repository?.canSync && <><Button variant="ghost" className="justify-start" onClick={() => change('sync')}><ArrowClockwiseIcon size={18} aria-hidden />{t.library.synchronise}</Button><Button variant="ghost" className="justify-start" onClick={() => change('token')}><KeyIcon size={18} aria-hidden />{t.library.replaceToken}</Button><Button variant="ghost" className="justify-start" onClick={() => change('disconnect')}><GitBranchIcon size={18} aria-hidden />{t.library.disconnect}</Button></>}

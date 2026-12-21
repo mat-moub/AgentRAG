@@ -18,7 +18,7 @@ namespace AgentRag.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -179,10 +179,16 @@ namespace AgentRag.Api.Data.Migrations
                     b.Property<int>("DocumentId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Doubtful")
+                        .HasColumnType("boolean");
+
                     b.Property<HalfVector>("Embedding")
                         .HasColumnType("halfvec(512)");
 
                     b.Property<int>("Index")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Page")
                         .HasColumnType("integer");
 
                     b.Property<int?>("StartLine")
@@ -203,6 +209,44 @@ namespace AgentRag.Api.Data.Migrations
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "halfvec_cosine_ops" });
 
                     b.ToTable("Chunks");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.DocumentScan", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("DocumentId");
+
+                    b.ToTable("DocumentScans");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.DocumentScanPage", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Doubtful")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("text");
+
+                    b.HasKey("DocumentId", "Number");
+
+                    b.ToTable("DocumentScanPages");
                 });
 
             modelBuilder.Entity("AgentRag.Api.Data.DocumentText", b =>
@@ -303,6 +347,9 @@ namespace AgentRag.Api.Data.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.PrimitiveCollection<int[]>("DoubtfulPages")
+                        .HasColumnType("integer[]");
+
                     b.Property<int?>("FolderId")
                         .HasColumnType("integer");
 
@@ -322,6 +369,15 @@ namespace AgentRag.Api.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("ready");
+
+                    b.Property<int>("OcrPages")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OcrPagesRead")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("OcrRetryUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("OwnerId")
                         .IsRequired()
@@ -345,6 +401,9 @@ namespace AgentRag.Api.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.PrimitiveCollection<int[]>("UnreadablePages")
+                        .HasColumnType("integer[]");
+
                     b.HasKey("Id");
 
                     b.HasIndex("FolderId");
@@ -356,6 +415,10 @@ namespace AgentRag.Api.Data.Migrations
                     b.HasIndex("OwnerId");
 
                     b.HasIndex("RepositoryId");
+
+                    b.HasIndex("IndexingStatus", "OcrRetryUtc")
+                        .HasDatabaseName("IX_Documents_OcrPending")
+                        .HasFilter("\"IndexingStatus\" = 'reading'");
 
                     b.ToTable("Documents");
                 });
@@ -1121,6 +1184,26 @@ namespace AgentRag.Api.Data.Migrations
                     b.Navigation("Document");
                 });
 
+            modelBuilder.Entity("AgentRag.Api.Data.DocumentScan", b =>
+                {
+                    b.HasOne("AgentRag.Api.Data.KnowledgeDocument", "Document")
+                        .WithOne("Scan")
+                        .HasForeignKey("AgentRag.Api.Data.DocumentScan", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.DocumentScanPage", b =>
+                {
+                    b.HasOne("AgentRag.Api.Data.DocumentScan", null)
+                        .WithMany("Pages")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AgentRag.Api.Data.DocumentText", b =>
                 {
                     b.HasOne("AgentRag.Api.Data.KnowledgeDocument", "Document")
@@ -1373,9 +1456,16 @@ namespace AgentRag.Api.Data.Migrations
                     b.Navigation("Authorization");
                 });
 
+            modelBuilder.Entity("AgentRag.Api.Data.DocumentScan", b =>
+                {
+                    b.Navigation("Pages");
+                });
+
             modelBuilder.Entity("AgentRag.Api.Data.KnowledgeDocument", b =>
                 {
                     b.Navigation("Chunks");
+
+                    b.Navigation("Scan");
 
                     b.Navigation("Text");
                 });
