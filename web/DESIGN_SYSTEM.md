@@ -10,7 +10,7 @@ DM Sans is the interface font (`font-sans`); Newsreader is reserved for introduc
 
 ## Components
 
-Import shared primitives from `src/components/ui.tsx`: `Button` (primary, secondary, ghost, danger), `IconButton` (requires a label), `Field` (connected label and optional hint), `Notice` (error alert), and `Dialog` (native focus management). Button classes are merged with `tailwind-merge`, so local utility overrides replace defaults reliably. Use `Brand` for the logo and wordmark, and `Mascot` for the decorative Terrier scenes (see Branding). Icons come from [Phosphor](https://github.com/phosphor-icons/react), in regular weight.
+Import shared primitives from `src/components/ui.tsx`: `Button` (primary, secondary, ghost, danger for the final confirmation, dangerGhost for an entry that leads to one), `IconButton` (requires a label), `Field` (connected label and optional hint), `Notice` (error alert), `Dialog` (native focus management; a bottom sheet on phones, a centred window from 640px) and `DialogFooter` (its action row, always in view). Button classes are merged with `tailwind-merge`, so local utility overrides replace defaults reliably. Use `Brand` for the logo and wordmark, and `Mascot` for the decorative Terrier scenes (see Branding). Icons come from [Phosphor](https://github.com/phosphor-icons/react), in regular weight.
 
 ```tsx
 <Field label="Document title" value={title} onChange={onChange} />

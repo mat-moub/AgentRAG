@@ -2,6 +2,21 @@
 
 Use the existing surface, line, ink, muted and accent tokens from `index.css`. Shared controls are exported by `ui.tsx`; Phosphor supplies icons.
 
+## Dialog
+
+`Dialog` is a sheet at the bottom of the screen on phones and a centred window from `sm`. The title stays in view while the content scrolls; the sheet closes by pulling its grabber, with the close button, Escape or a click on the backdrop, unless `dismissible` is false. Put the buttons in `DialogFooter`, as the last child (inside the form when there is one): it stays in view too, and stacks the buttons on phones with the last one, the main action, on top. Mark the control to focus first with `data-autofocus` when it is not the first field.
+
+```tsx
+<Dialog title="Rename folder" onClose={close} dismissible={!busy}>
+  <form onSubmit={save}>
+    <Field label="Name" value={name} onChange={change} />
+    <DialogFooter><Button variant="secondary" onClick={close}>Cancel</Button><Button type="submit">Save name</Button></DialogFooter>
+  </form>
+</Dialog>
+```
+
+The actions of a folder or document use `features/documents/ActionsPanel.tsx`: a non-modal menu beside the row from 1024px, the same sheet elsewhere.
+
 ## Select
 
 `Select` is the controlled single-selection dropdown for AgentRAG. Use it instead of native `<select>` controls to keep the trigger, option list, keyboard highlighting and selected checkmark consistent.

@@ -35,11 +35,12 @@ Style: quiet and editorial — prefer whitespace and dividers over cards and sha
 
 ## Components (`web/src/components`)
 
-- `Button` — variants `primary`, `secondary`, `ghost`, `danger`; `busy` state; classes merged with
+- `Button` — variants `primary`, `secondary`, `ghost`, `danger` (final confirmation), `dangerGhost` (entry leading to one); `busy` state; classes merged with
   `tailwind-merge`, so local overrides win.
 - `IconButton` — requires `label` (accessible name).
 - `Field` — label + input + optional hint, connected ids.
-- `Notice` — error alert. `Dialog` — native `<dialog>` with focus management, `dismissible`, `wide`.
+- `Notice` — error alert. `Dialog` — native `<dialog>` with focus management, `dismissible`, `wide`:
+  bottom sheet on phones, centred window from `sm`; put its buttons in `DialogFooter`, which stays in view.
 - `Select` — controlled single select with keyboard navigation, typeahead, optional search, popover top
   layer; use it instead of native `<select>`. `FolderSelect` wraps it for folder destinations and scope.
 - `Brand` (Terrier head + wordmark), `Mascot` (decorative Terrier scene), `ProgressRing`, `SiteFooter`. Icons: Phosphor, regular weight.

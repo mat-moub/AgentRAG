@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowLeftIcon, ArrowsClockwiseIcon, LinkBreakIcon, WrenchIcon } from '@phosphor-icons/react'
-import { Button, Dialog, Notice } from '../../components/ui'
+import { Button, Dialog, DialogFooter, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { formatDateTime, formatNumber, useI18n } from '../../i18n'
 import { formatDuration } from '../documents/ingestionTiming'
@@ -193,7 +193,7 @@ export function WikiHome({ folder, onOpenDocument }: { folder: api.Folder; onOpe
     </div>
     {rebuilding && <Dialog title={t.wiki.rebuildTitle} onClose={() => setRebuilding(false)} dismissible={!busy}>
       <p className="mb-5 text-sm leading-6 text-muted">{t.wiki.rebuildText}</p>
-      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setRebuilding(false)} disabled={busy}>{t.common.cancel}</Button><Button busy={busy} onClick={() => void start('full')}>{t.wiki.rebuild}</Button></div>
+      <DialogFooter><Button variant="secondary" onClick={() => setRebuilding(false)} disabled={busy}>{t.common.cancel}</Button><Button busy={busy} onClick={() => void start('full')}>{t.wiki.rebuild}</Button></DialogFooter>
     </Dialog>}
   </div>
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Dialog, Field, Notice } from '../../components/ui'
+import { Button, Dialog, DialogFooter, Field, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
 import type { LibraryAction } from './Library'
@@ -64,22 +64,22 @@ export function RepositoryDialog({ action, state, onAction, onClose }: {
       <Field label={t.repositoryDialog.branch} hint={t.repositoryDialog.branchHint} maxLength={255} value={branch} onChange={e => setBranch(e.target.value)} disabled={busy} />
       <Field label={t.repositoryDialog.token} hint={tokenHint} type="password" autoComplete="off" required maxLength={500} value={token} onChange={e => setToken(e.target.value)} disabled={busy} />
       {errorView}
-      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button type="submit" busy={busy} disabled={!name.trim() || !token.trim()}>{t.repositoryDialog.connect}</Button></div>
+      <DialogFooter><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button type="submit" busy={busy} disabled={!name.trim() || !token.trim()}>{t.repositoryDialog.connect}</Button></DialogFooter>
     </form>
   </Dialog>
 
-  if (!repository) return <Dialog title={t.repositoryDialog.unavailableTitle} onClose={onClose}><p className="text-sm leading-6 text-muted">{t.repositoryDialog.unavailableText}</p><Button className="mt-5" onClick={onClose}>{t.common.close}</Button></Dialog>
+  if (!repository) return <Dialog title={t.repositoryDialog.unavailableTitle} onClose={onClose}><p className="text-sm leading-6 text-muted">{t.repositoryDialog.unavailableText}</p><DialogFooter><Button onClick={onClose}>{t.common.close}</Button></DialogFooter></Dialog>
 
   if (action.kind === 'disconnect') return <Dialog title={t.repositoryDialog.disconnectTitle(repository.repository)} onClose={close} dismissible={!busy}>
     <p className="mb-5 text-sm leading-6 text-muted">{t.repositoryDialog.disconnectText(repository.documents, api.repositoryHostName(repository.provider))}</p>
-    {errorView}<div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button variant="danger" busy={busy} onClick={() => void run(() => api.disconnectRepository(repository.id))}>{t.repositoryDialog.disconnect}</Button></div>
+    {errorView}<DialogFooter><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button variant="danger" busy={busy} onClick={() => void run(() => api.disconnectRepository(repository.id))}>{t.repositoryDialog.disconnect}</Button></DialogFooter>
   </Dialog>
 
   if (action.kind === 'token') return <Dialog title={t.repositoryDialog.tokenTitle(repository.repository)} onClose={close} dismissible={!busy}>
     <form className="space-y-5" onSubmit={e => { e.preventDefault(); void run(() => api.replaceRepositoryToken(repository.id, token.trim())) }}>
       <Field label={t.repositoryDialog.newToken} hint={t.repositoryDialog.newTokenHint} type="password" autoComplete="off" autoFocus required maxLength={500} value={token} onChange={e => setToken(e.target.value)} disabled={busy} />
       {errorView}
-      <div className="flex justify-end gap-2"><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button type="submit" busy={busy} disabled={!token.trim()}>{t.repositoryDialog.replace}</Button></div>
+      <DialogFooter><Button variant="secondary" onClick={close} disabled={busy}>{t.common.cancel}</Button><Button type="submit" busy={busy} disabled={!token.trim()}>{t.repositoryDialog.replace}</Button></DialogFooter>
     </form>
   </Dialog>
 
@@ -89,6 +89,6 @@ export function RepositoryDialog({ action, state, onAction, onClose }: {
     {summary && <p role="status" className="mt-4 text-sm leading-6">{t.repositoryDialog.summary(summary.commit.slice(0, 7), summary.added, summary.updated, summary.removed, summary.unchanged, summary.skipped)}</p>}
     {!busy && !summary && repository.lastError && !error && <div className="mt-4"><Notice>{t.repositoryDialog.lastAttempt(repository.lastError)}</Notice></div>}
     {error && <div className="mt-4">{errorView}</div>}
-    <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={close}>{busy ? t.repositoryDialog.stop : t.common.close}</Button>{!summary && <Button busy={busy} onClick={() => void synchronise(repository.id)}>{t.repositoryDialog.syncNow}</Button>}</div>
+    <DialogFooter><Button variant="secondary" onClick={close}>{busy ? t.repositoryDialog.stop : t.common.close}</Button>{!summary && <Button busy={busy} onClick={() => void synchronise(repository.id)}>{t.repositoryDialog.syncNow}</Button>}</DialogFooter>
   </Dialog>
 }

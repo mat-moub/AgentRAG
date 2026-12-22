@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PencilSimpleIcon, ReceiptIcon } from '@phosphor-icons/react'
 import * as api from '../../api'
-import { Button, Dialog, Field, IconButton, Notice, Select } from '../../components/ui'
+import { Button, Dialog, DialogFooter, Field, IconButton, Notice, Select } from '../../components/ui'
 import { formatDateTime, formatNumber, formatUsd, useI18n } from '../../i18n'
 
 const pages = (total: number) => Math.max(1, Math.ceil(total / api.adminPageSize))
@@ -54,10 +54,10 @@ function EditAccount({ user, plans, accountTypes, onSaved, onClose }: {
         <Select id={planId} label={t.admin.plan} value={plan} onValueChange={setPlan} options={plans.map(name => ({ value: name, label: name }))} /></div>
       <Field label={t.admin.credit} hint={t.admin.creditHint} inputMode="decimal" value={credit} onChange={event => setCredit(event.target.value)} />
       {error && <Notice>{error}</Notice>}
-      <div className="flex justify-end gap-2">
+      <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{t.common.cancel}</Button>
         <Button type="submit" busy={busy}>{t.admin.save}</Button>
-      </div>
+      </DialogFooter>
     </form>
   </Dialog>
 }

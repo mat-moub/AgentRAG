@@ -88,7 +88,11 @@ export function Workspace({ onLogout, googleEnabled = false, googleLinked = fals
     if (view === 'chat' || view === 'explore' || view === 'wiki') sourcesReturn.current = view
     setAddFolderId(id); setAction(null); setPanel(null); setSourcesOpened(true); setView('sources')
   }
-  function manage(next: LibraryAction) { rememberFocus(); setPanel(null); setAction(next) }
+  function manage(next: LibraryAction) {
+    // A second press on the button that opened the actions menu closes it.
+    if (next.anchor && next.anchor === action?.anchor) { setAction(null); return }
+    rememberFocus(); setPanel(null); setAction(next)
+  }
   function open(document: Doc) {
     rememberFocus()
     if (view !== 'document' && view !== 'admin') previousView.current = view
@@ -104,7 +108,7 @@ export function Workspace({ onLogout, googleEnabled = false, googleLinked = fals
   function openWiki(folderId: number) {
     setScopeId(folderId); setWikiOpened(true); setView('wiki'); setPanel(null); setAction(null)
   }
-  const tree = <LibraryTree state={library} selectedId={selectedId} onSelect={setSelectedId} onAction={manage} onAdd={add} onOpen={open} />
+  const tree = (inDialog: boolean) => <LibraryTree state={library} selectedId={selectedId} openAction={action} titled={!inDialog} onSelect={setSelectedId} onAction={manage} onAdd={add} onOpen={open} />
   const researchKey = `${effectiveScopeId ?? 'all'}:${library.resetCount}:${scopeUnavailable}`
   // On phones the brand bar shows only while the view is scrolled to its top; the view tabs and source picker stay docked.
   function followScroll(event: UIEvent<HTMLElement>) {
@@ -137,7 +141,7 @@ export function Workspace({ onLogout, googleEnabled = false, googleLinked = fals
         <OptionsMenu onHelp={() => { rememberFocus(); setPanel('information') }} onLogout={onLogout} onAdmin={accountType === 'admin' ? () => { setView('admin'); setPanel(null) } : undefined} />
       </div>
     </header>
-    <aside className="hidden min-h-0 flex-col border-r border-line bg-subtle/35 lg:row-start-2 lg:flex" aria-label={t.workspace.knowledgeBase}><div className="min-h-0 flex-1 overflow-y-auto px-4">{tree}</div></aside>
+    <aside className="hidden min-h-0 flex-col border-r border-line bg-subtle/35 lg:row-start-2 lg:flex" aria-label={t.workspace.knowledgeBase}><div className="min-h-0 flex-1 overflow-y-auto px-4">{tree(false)}</div></aside>
     <main id="research" className="flex min-h-0 min-w-0 flex-col lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <nav aria-label={t.workspace.researchViews} className="flex items-center gap-1 border-b border-line px-3 py-2 sm:gap-2 sm:px-10">
         <Button variant={view === 'chat' ? 'primary' : 'ghost'} className="px-3 whitespace-nowrap md:px-4" aria-label={t.workspace.conversation} title={t.workspace.conversation} aria-pressed={view === 'chat'} onClick={() => setView('chat')}><ChatCircleTextIcon size={18} aria-hidden /><span className="hidden md:inline">{t.workspace.conversation}</span></Button>
@@ -164,7 +168,7 @@ export function Workspace({ onLogout, googleEnabled = false, googleLinked = fals
       </>}
     </main>
     {panel === 'information' && <Dialog title={t.workspace.aboutHelpTitle} onClose={() => setPanel(null)}><nav aria-label={t.footer.siteInformation} className="flex flex-col gap-1"><SiteInformationLinks className="flex min-h-11 items-center rounded-control px-3 py-2 text-sm underline decoration-line underline-offset-4 hover:bg-subtle hover:text-accent" /></nav>{googleEnabled && !googleLinked && <a href={googleLinkUrl()} className="mt-4 flex min-h-11 items-center border-t border-line px-3 pt-4 text-sm underline underline-offset-4">{t.workspace.associateGoogle}</a>}</Dialog>}
-    {panel === 'documents' && <Dialog title={t.workspace.libraryTitle} description={t.workspace.libraryDescription} onClose={() => setPanel(null)}>{tree}</Dialog>}
+    {panel === 'documents' && <Dialog title={t.workspace.libraryTitle} description={t.workspace.libraryDescription} onClose={() => setPanel(null)}>{tree(true)}</Dialog>}
     {action && <LibraryManager key={`${action.kind}:${action.folder?.id ?? action.document?.id ?? action.parentId ?? ''}`} action={action} state={library} onAction={manage} onClose={() => { setAction(null); restoreFocus() }} onAdd={add} onOpenWiki={openWiki} />}
   </div>
 }
