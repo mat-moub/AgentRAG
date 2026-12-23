@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -22,9 +21,8 @@ public record LibraryDto(IReadOnlyList<FolderDto> Folders, IReadOnlyList<Documen
     IReadOnlyList<RepositoryDto>? Repositories = null, bool Ocr = false);
 
 [ApiController, Authorize, Route("api/library")]
-public class LibraryController(AppDbContext db, IOptions<OcrOptions>? ocr = null) : ControllerBase
+public class LibraryController(AppDbContext db, IOptions<OcrOptions>? ocr = null) : UserControllerBase
 {
-    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private LibraryAccess Access => new(db);
 
     [HttpGet]

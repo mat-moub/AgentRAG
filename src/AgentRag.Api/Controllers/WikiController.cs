@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -17,10 +16,8 @@ public record WikiRunEvent(string Type, WikiRunDto? Run = null);
 public record ResolvedDocument(int DocumentId);
 
 [ApiController, Authorize, Route("api/wikis")]
-public class WikiController(WikiService wikis, TimeProvider? timeProvider = null) : ControllerBase
+public class WikiController(WikiService wikis, TimeProvider? timeProvider = null) : UserControllerBase
 {
-    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
     [HttpGet]
     public Task<IReadOnlyList<WikiDto>> List(CancellationToken ct) => wikis.ListAsync(UserId, ct);
 

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AgentRag.Api.Data;
 using AgentRag.Api.Localization;
 using AgentRag.Api.Services;
@@ -28,10 +27,8 @@ public record RepositorySyncEvent(string Type, SyncProgress? Progress = null, Sy
 
 [ApiController, Authorize, Route("api/repositories")]
 public class RepositoriesController(AppDbContext db, RepositoryHosts hosts, RepositoryTokenProtector tokens,
-    RepositorySyncService sync, ILogger<RepositoriesController> logger, TimeProvider? timeProvider = null) : ControllerBase
+    RepositorySyncService sync, ILogger<RepositoriesController> logger, TimeProvider? timeProvider = null) : UserControllerBase
 {
-    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
     [HttpGet]
     public async Task<IReadOnlyList<RepositoryDto>> List(CancellationToken ct) => await ListAsync(db, UserId, ct);
 

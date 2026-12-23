@@ -1,6 +1,5 @@
 using System.ClientModel;
 using System.Data;
-using System.Security.Claims;
 using AgentRag.Api.Data;
 using AgentRag.Api.Localization;
 using AgentRag.Api.Services;
@@ -38,10 +37,8 @@ public record IngestionEvent(string Type, IngestionProgress? Progress = null, Do
 
 [ApiController, Authorize, Route("api/documents")]
 public class DocumentsController(AppDbContext db, RagService rag, ILogger<DocumentsController> logger,
-    TimeProvider? timeProvider = null, DocumentIndexQueue? indexQueue = null, DocumentOcrQueue? ocrQueue = null) : ControllerBase
+    TimeProvider? timeProvider = null, DocumentIndexQueue? indexQueue = null, DocumentOcrQueue? ocrQueue = null) : UserControllerBase
 {
-    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
     [HttpGet]
     public async Task<IEnumerable<DocumentDto>> List(CancellationToken ct)
     {

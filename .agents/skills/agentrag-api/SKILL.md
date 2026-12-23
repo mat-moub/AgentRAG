@@ -56,7 +56,7 @@ database. Tool changes in the API reach it automatically.
 ## Adding or changing an endpoint
 
 1. Put the rule in a service; keep the action short (validate input → call service → return DTO).
-2. Resolve the user with the existing helper pattern in the controller and load access through
+2. Inherit from `UserControllerBase` for the signed-in `UserId`, and load access through
    `LibraryAccess` (`Require(folderId, write: true)` for mutations). Throw `LibraryException(status, msg)`
    for 400/403/404/409; the filter returns `ProblemDetails`. Never return another user's data.
 3. Wrap multi-step mutations of the library in `LibraryAccess.BeginMutationAsync` (serializable on

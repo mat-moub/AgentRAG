@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AgentRag.Api.Data;
 using AgentRag.Api.Localization;
 using AgentRag.Api.Services;
@@ -11,14 +10,14 @@ namespace AgentRag.Api.Controllers;
 public record ExploreRequest(string? Query, int? DocumentId, int? FolderId = null);
 
 [ApiController, Authorize, Route("api/explore")]
-public class ExploreController(AppDbContext db, EmbeddingService embeddings) : ControllerBase
+public class ExploreController(AppDbContext db, EmbeddingService embeddings) : UserControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Explore(ExploreRequest request, CancellationToken ct)
     {
         var query = request.Query?.Trim() ?? "";
         if (query.Length > 2000) return BadRequest(new ProblemDetails { Detail = ServerMessages.Localize("Search text must be 2,000 characters or fewer.") });
-        var owner = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var owner = UserId;
         var access = new LibraryAccess(db);
         var documents = await access.ReadableDocumentsAsync(owner, request.FolderId, ct);
         if (request.DocumentId is { } requestedDocument && !await documents.AnyAsync(d => d.Id == requestedDocument, ct))
