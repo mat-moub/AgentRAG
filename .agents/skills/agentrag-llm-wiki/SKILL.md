@@ -77,7 +77,7 @@ the UI); every model call of a run is charged to `RequestedById` through the `wi
 - Structured output records must stay schema-friendly for OpenAI strict mode (hence `ExtractedItemFact`
   duplicates `ExtractedFact`: no `$ref` reuse).
 - Never let a page leak: any new query path filters by the caller's `LibrarySnapshot` and page sources.
-- Keep the stage names (`WikiStages`) in sync with `web/src/features/wiki/wikiProgress.ts` and the API types in `api.ts`.
+- Keep the stage names (`WikiStages`) in sync with `web/src/features/wiki/wikiProgress.ts` and the API types in `src/api/wiki.ts`.
 - Keep link and kind vocabularies in sync with `WikiPageKinds`/`WikiLinkKinds`, the MCP descriptions and
   `wikiGraphStyle.ts` (shape per kind, color per family — see `agentrag-design-system`).
 - A new stage is a class in `Build/`, registered in `AddWikiBuilder` and called from `WikiBuilder.RunAsync`.

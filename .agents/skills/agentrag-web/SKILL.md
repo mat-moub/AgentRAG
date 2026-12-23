@@ -1,6 +1,6 @@
 ---
 name: agentrag-web
-description: Structure and conventions of the AgentRAG React front end (web/) — Vite 8, React 19, TypeScript, Tailwind CSS 4, feature folders (auth, chat, documents, wiki, workspace), the single API client in src/api.ts with NDJSON streaming, session/CSRF handling, dev proxy and Docker/Nginx deployment. Use this skill for any change in web/: a new screen or component, a new API call, a hook, streaming UI, routing between panels, build/lint errors, Vite proxy or environment variables — even if the user only says "frontend", "UI", "React" or "the page".
+description: Structure and conventions of the AgentRAG React front end (web/) — Vite 8, React 19, TypeScript, Tailwind CSS 4, feature folders (auth, chat, documents, wiki, workspace), the single API client in src/api with NDJSON streaming, session/CSRF handling, dev proxy and Docker/Nginx deployment. Use this skill for any change in web/: a new screen or component, a new API call, a hook, streaming UI, routing between panels, build/lint errors, Vite proxy or environment variables — even if the user only says "frontend", "UI", "React" or "the page".
 ---
 
 # AgentRAG web (`web/`)
@@ -19,7 +19,7 @@ web/
   public/                         brand/, favicons, preview images (no runtime CDN)
   src/
     main.tsx, App.tsx             session bootstrap → Login or Workspace
-    api.ts                        THE API client: types, request(), streaming helpers, every endpoint
+    api/                          THE API client, one module per domain behind index.ts: client.ts (request, NDJSON, errors), endpoints and types
     index.css                     design tokens (@theme) — see agentrag-design-system
     components/                   shared primitives: ui.tsx (Button, IconButton, Field, Notice, Dialog, Select),
                                   Select.tsx, FolderSelect.tsx, Brand, ProgressRing, SiteFooter
@@ -48,7 +48,7 @@ web/
   `formatNumber` so they follow the interface language.
 - Server messages (`problem.detail`), wiki content and the public Razor pages are not translated here.
 
-## API client rules (`src/api.ts`)
+## API client rules (`src/api/`)
 
 - Every HTTP call lives here; components never call `fetch` directly. Add the TypeScript interface next to
   the function and keep it aligned with the C# DTO (camelCase JSON).

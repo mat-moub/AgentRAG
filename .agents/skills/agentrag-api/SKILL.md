@@ -66,7 +66,7 @@ database. Tool changes in the API reach it automatically.
    `RequirePerimeterChange`, the only place that decides who may change the sharing perimeter.
 4. Long operations: `[DisableRequestTimeout]` and `JsonEventStream.WriteAsync` with a heartbeat event;
    honor `CancellationToken`; log scopes and durations, never document text, questions, answers or tokens.
-5. Mirror the change in `web/src/api.ts` and its types (see `agentrag-web`), and in MCP if exposed there.
+5. Mirror the change in `web/src/api/` and its types (see `agentrag-web`), and in MCP if exposed there.
 6. Add tests (see `agentrag-tests`): controller behavior via `TestServer`, access rules, SQL translation.
 
 ## Languages (en, fr, es)

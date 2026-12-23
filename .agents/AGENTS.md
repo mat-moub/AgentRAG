@@ -16,7 +16,7 @@ each one describes the structure of its section, its conventions and its invaria
 | [`agentrag-api`](skills/agentrag-api/SKILL.md) | Controllers, routes, DTOs, EF Core model and migrations, auth/OAuth, NDJSON streaming, MCP tools |
 | [`agentrag-vectorization`](skills/agentrag-vectorization/SKILL.md) | Text extraction, chunking, embeddings and rate limits, pgvector/HNSW, grep and semantic search |
 | [`agentrag-llm-wiki`](skills/agentrag-llm-wiki/SKILL.md) | Wiki pipeline (extract, resolve, write, link, index), runs and worker, pages, links, wiki UI |
-| [`agentrag-web`](skills/agentrag-web/SKILL.md) | React app structure, feature folders, `src/api.ts`, streaming UI, build and deploy |
+| [`agentrag-web`](skills/agentrag-web/SKILL.md) | React app structure, feature folders, `src/api/`, streaming UI, build and deploy |
 | [`agentrag-design-system`](skills/agentrag-design-system/SKILL.md) | INDEX tokens, typography, shared components, accessibility, chart and graph encoding |
 | [`agentrag-tests`](skills/agentrag-tests/SKILL.md) | xUnit and Vitest patterns, fakes, SQL-translation tests, what to cover |
 
@@ -33,7 +33,7 @@ has a relay there with the same `name` and `description` frontmatter and a body 
   `Mcp/` (MCP tools and server instructions), `Views/` and `wwwroot/` (Razor sign-in and public pages).
 - `src/AgentRag.McpBridge/` — stdio MCP proxy to the authenticated `/mcp` endpoint (no database access).
 - `tests/AgentRag.Api.Tests/` — backend xUnit tests.
-- `web/` — React 19 + TypeScript + Vite + Tailwind CSS 4: `src/api.ts` (API client), `src/components/`
+- `web/` — React 19 + TypeScript + Vite + Tailwind CSS 4: `src/api/` (API client), `src/components/`
   (shared primitives), `src/features/{auth,chat,documents,wiki,workspace}`, `src/test/` (Vitest).
 - `plugins/`, `submission/`, `scripts/` — Claude Code/Codex plugin packaging and helper scripts.
 - Further documentation: `README.md`, `MCP.md`, `OAUTH.md`, `web/README.md`, `web/DESIGN_SYSTEM.md`.
@@ -100,7 +100,7 @@ methods, camelCase parameters and locals, `Async` suffix for asynchronous method
 constructors for DI, `CancellationToken` passed through every async call.
 
 React/TypeScript: two-space indentation, single quotes, generally no semicolons, PascalCase components,
-camelCase helpers and hooks. All HTTP calls go through `web/src/api.ts`. Use the semantic Tailwind tokens and
+camelCase helpers and hooks. All HTTP calls go through `web/src/api/`. Use the semantic Tailwind tokens and
 shared components of the design system; interface copy lives in `web/src/i18n` (English is the reference, with
 French and Spanish) and never in components.
 
