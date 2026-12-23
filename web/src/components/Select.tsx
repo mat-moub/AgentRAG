@@ -1,11 +1,12 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { twMerge } from 'tailwind-merge'
 import { useI18n } from '../i18n'
 import { OptionRow } from './select/OptionRow'
 import { filterOptions, matchTyped } from './select/options'
 import type { SelectOption } from './select/options'
+import { SelectSearch } from './select/SelectSearch'
+import { SelectTrigger } from './select/SelectTrigger'
 import { usePopoverPanel } from './select/usePopoverPanel'
 
 export type { SelectOption } from './select/options'
@@ -136,21 +137,12 @@ export function Select({ id, name, label, value, options, onValueChange, disable
 
   return <div ref={root} className={twMerge('relative min-w-0 w-full', className)}>
     {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
-    <button ref={trigger} id={triggerId} type="button" role="combobox" aria-label={label} aria-haspopup="listbox"
-      aria-expanded={expanded} aria-controls={expanded ? listId : undefined} aria-activedescendant={expanded && !searchable ? activeId : undefined}
-      aria-describedby={describedBy} disabled={disabled} autoFocus={autoFocus} onKeyDown={keyDown}
-      onClick={() => expanded ? close() : show()}
-      className={compact
-        ? `flex min-h-9 w-full items-center gap-1 rounded-control px-2 text-left text-sm font-medium tracking-wide text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${expanded ? 'bg-subtle text-ink' : ''}`
-        : `flex min-h-12 w-full items-center gap-2.5 rounded-control border bg-surface px-3.5 py-3 text-left text-sm text-ink transition-colors hover:border-muted/60 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${expanded ? 'border-accent ring-1 ring-accent' : 'border-line'}`}>
-      {!compact && selected?.icon && <span className={`shrink-0 ${selected.accent ? 'text-accent' : 'text-muted'}`} aria-hidden>{selected.icon}</span>}
-      <span className={`min-w-0 ${compact ? '' : 'flex-1'} truncate ${selected ? '' : 'text-muted'}`} title={selected?.selectedLabel ?? selected?.label}>{(compact ? selected?.short : undefined) ?? selected?.selectedLabel ?? selected?.label ?? placeholder}</span>
-      <CaretDownIcon size={16} aria-hidden className={`shrink-0 text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
-    </button>
+    <SelectTrigger ref={trigger} id={triggerId} label={label} listId={listId} activeId={searchable ? undefined : activeId} describedBy={describedBy} expanded={expanded}
+      selected={selected} placeholder={placeholder} compact={compact} disabled={disabled} autoFocus={autoFocus} onKeyDown={keyDown} onClick={() => expanded ? close() : show()} />
     {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- handles keys bubbling from the search field and options */}
     <div ref={popover} popover={nativePopover ? 'auto' : undefined} hidden={!expanded} onToggle={event => { if (event.newState === 'closed') setOpen(false) }} onKeyDown={keyDown}
       className="select-popover fixed inset-auto m-0 flex flex-col overflow-hidden rounded-panel border border-line bg-surface p-0 text-ink shadow-[0_8px_28px_rgb(37_39_36/12%)]">
-      {searchable && <div className="relative shrink-0 border-b border-line p-2"><MagnifyingGlassIcon size={18} aria-hidden className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-muted" /><input ref={search} type="text" role="searchbox" aria-label={searchPlaceholder} aria-controls={listId} aria-activedescendant={activeId} autoComplete="off" spellCheck={false} value={query} onChange={event => { setQuery(event.target.value); setActiveValue(null) }} placeholder={searchPlaceholder} className="min-h-11 w-full rounded-control border-0 bg-transparent py-2 pr-3 pl-9 text-sm placeholder:text-muted focus:outline-none" /></div>}
+      {searchable && <SelectSearch ref={search} label={searchPlaceholder} listId={listId} activeId={activeId} query={query} onQueryChange={next => { setQuery(next); setActiveValue(null) }} />}
       <div ref={list} id={listId} role="listbox" aria-label={t.select.options(label)} className="relative min-h-0 overflow-y-auto overscroll-contain p-1.5">
         {filtered.map(option => <OptionRow key={option.value} id={optionId(option)} option={option} selected={option.value === value} active={option.value === active?.value}
           onActivate={() => setActiveValue(option.value)} onChoose={() => choose(option)} />)}
