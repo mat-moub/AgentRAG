@@ -1,13 +1,10 @@
 using System.ClientModel;
 using System.Data;
 using System.Security.Claims;
-using System.Text.Json;
-using System.Threading.Channels;
 using AgentRag.Api.Data;
 using AgentRag.Api.Localization;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -221,81 +218,36 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         LibraryController.Name(req.Title);
         if (req.FolderId is { } folderId) (await new LibraryAccess(db).LoadAsync(UserId, ct)).Require(folderId, write: true);
 
-        Response.ContentType = "application/x-ndjson";
-        Response.Headers.CacheControl = "no-store, no-transform";
-        Response.Headers["X-Accel-Buffering"] = "no";
-        HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
-        using var clientCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, HttpContext.RequestAborted);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(clientCancellation.Token);
-        var events = Channel.CreateUnbounded<IngestionEvent>(new UnboundedChannelOptions { SingleReader = true });
         var userId = UserId;
-        var heartbeat = SendHeartbeatsAsync();
-        var ingestion = ProduceAsync();
-        try
+        using var scope = logger.BeginScope(new Dictionary<string, object> { ["RequestId"] = HttpContext.TraceIdentifier, ["UserId"] = userId });
+        await JsonEventStream.WriteAsync<IngestionEvent>(HttpContext, async (write, token) =>
         {
-            await foreach (var item in events.Reader.ReadAllAsync(clientCancellation.Token))
-            {
-                await Response.WriteAsync(JsonSerializer.Serialize(item, JsonSerializerOptions.Web) + "\n", clientCancellation.Token);
-                await Response.Body.FlushAsync(clientCancellation.Token);
-            }
-        }
-        catch (OperationCanceledException) when (clientCancellation.IsCancellationRequested)
-        {
-            // The request ended; cleanup below also stops ingestion and heartbeats.
-        }
-        finally
-        {
-            await cancellation.CancelAsync();
-            await ingestion;
-        }
-
-        async Task SendHeartbeatsAsync()
-        {
-            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10), timeProvider ?? TimeProvider.System);
-            try
-            {
-                while (await timer.WaitForNextTickAsync(cancellation.Token))
-                    events.Writer.TryWrite(new("heartbeat"));
-            }
-            catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        }
-
-        async Task ProduceAsync()
-        {
-            using var scope = logger.BeginScope(new Dictionary<string, object> { ["RequestId"] = HttpContext.TraceIdentifier, ["UserId"] = userId });
-            IngestionEvent? terminal = null;
             try
             {
                 // Only the passages are saved here: embedding runs in DocumentIndexWorker, so the upload ends in seconds.
                 var doc = await rag.IngestAsync(userId, req.Title.Trim(), req.Content,
-                    progress => events.Writer.TryWrite(new("progress", Progress: progress)), cancellation.Token, req.FolderId, req.Index, background: true);
-                terminal = new("completed", Document: DocumentDto.From(doc, doc.Chunks.Count, true));
+                    progress => _ = write(new("progress", Progress: progress)).AsTask(), token, req.FolderId, req.Index, background: true);
+                await write(new("completed", Document: DocumentDto.From(doc, doc.Chunks.Count, true)));
             }
-            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
                 logger.LogInformation("Document ingestion cancelled after client disconnected");
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Document ingestion failed");
-                var error = ex switch
-                {
-                    LibraryException => ex.Message,
-                    ClientResultException { Status: 429 } => RateLimitMessage,
-                    _ => "Unable to add your document. Please try again. If the problem continues, contact your administrator.",
-                };
-                terminal = new("error", Error: ServerMessages.Localize(error), AccessChanged: ex is LibraryException);
+                await write(new("error", Error: ServerMessages.Localize(IngestionError(ex)), AccessChanged: ex is LibraryException));
             }
-            finally
-            {
-                await cancellation.CancelAsync();
-                await heartbeat;
-                if (terminal is not null && !clientCancellation.IsCancellationRequested)
-                    events.Writer.TryWrite(terminal);
-                events.Writer.TryComplete();
-            }
-        }
+        }, new IngestionEvent("heartbeat"), ct, timeProvider);
     }
+
+    /// <summary>What the user may read about a failed ingestion; other details stay in the log.</summary>
+    private static string IngestionError(Exception ex) => ex switch
+    {
+        LibraryException => ex.Message,
+        ClientResultException { Status: 429 } => RateLimitMessage,
+        _ => "Unable to add your document. Please try again. If the problem continues, contact your administrator.",
+    };
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
