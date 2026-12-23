@@ -102,17 +102,17 @@ public sealed class LibrarySnapshot(string userId, IReadOnlyList<KnowledgeFolder
     public string? Role(int id)
     {
         if (!Folders.TryGetValue(id, out var folder)) return null;
-        if (folder.OwnerId == UserId) return "owner";
+        if (folder.OwnerId == UserId) return FolderRoles.Owner;
         return ShareRoot(id) is { } root ? Members.FirstOrDefault(m => m.FolderId == root && m.UserId == UserId)?.Role : null;
     }
 
-    public bool CanWrite(int id) => Role(id) is "owner" or "write";
-    public bool CanEditFolder(int id) => Role(id) == "owner" || (Role(id) == "write" && ShareRoot(id) != id);
+    public bool CanWrite(int id) => Role(id) is FolderRoles.Owner or FolderRoles.Write;
+    public bool CanEditFolder(int id) => Role(id) == FolderRoles.Owner || (Role(id) == FolderRoles.Write && ShareRoot(id) != id);
 
     public KnowledgeFolder Require(int id, bool write = false, bool owner = false, bool edit = false)
     {
         if (Role(id) is null) throw new LibraryException(404, "This item is unavailable or you no longer have access.");
-        if ((owner && Role(id) != "owner") || (write && !CanWrite(id)) || (edit && !CanEditFolder(id)))
+        if ((owner && Role(id) != FolderRoles.Owner) || (write && !CanWrite(id)) || (edit && !CanEditFolder(id)))
             throw new LibraryException(403, "Your access does not allow this action.");
         return Folders[id];
     }

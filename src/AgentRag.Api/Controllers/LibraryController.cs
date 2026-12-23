@@ -117,7 +117,7 @@ public class LibraryController(AppDbContext db, IOptions<OcrOptions>? ocr = null
         access.Require(id, edit: true);
         var ids = access.Descendants(id);
         // A writer cannot delete an ancestor containing an independently shared boundary.
-        if (access.Role(id) != "owner" && access.Members.Any(m => ids.Contains(m.FolderId)))
+        if (access.Role(id) != FolderRoles.Owner && access.Members.Any(m => ids.Contains(m.FolderId)))
             throw new LibraryException(403, "Only the owner can delete a shared folder.");
         var documents = await db.Documents.Where(d => d.FolderId != null && ids.Contains(d.FolderId.Value)).ToListAsync(ct);
         db.Documents.RemoveRange(documents);
@@ -211,7 +211,7 @@ public class LibraryController(AppDbContext db, IOptions<OcrOptions>? ocr = null
         await using var transaction = await LibraryAccess.BeginMutationAsync(db, ct);
         var access = await Access.LoadAsync(UserId, ct);
         access.Require(id);
-        if (access.Role(id) == "owner" || access.ShareRoot(id) != id)
+        if (access.Role(id) == FolderRoles.Owner || access.ShareRoot(id) != id)
             throw new LibraryException(400, "Leave the shared root folder instead.");
         var member = await db.FolderMembers.FindAsync([id, UserId], ct);
         if (member is null) return NotFound();
@@ -244,6 +244,6 @@ public class LibraryController(AppDbContext db, IOptions<OcrOptions>? ocr = null
 
     private static void ValidateRole(string role)
     {
-        if (role is not ("read" or "write")) throw new LibraryException(400, "Choose read or write access.");
+        if (role is not (FolderRoles.Read or FolderRoles.Write)) throw new LibraryException(400, "Choose read or write access.");
     }
 }

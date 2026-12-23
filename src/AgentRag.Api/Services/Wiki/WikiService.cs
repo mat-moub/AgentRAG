@@ -453,7 +453,7 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
             .OrderByDescending(r => r.Id).Select(r => r.FinishedUtc).FirstOrDefaultAsync(ct);
         return new(wiki.Id, wiki.FolderId, snapshot.Path(wiki.FolderId), wiki.Language, wiki.Guidelines,
             await VisiblePages(snapshot, wiki.Id).CountAsync(ct), snapshot.CanWrite(wiki.FolderId),
-            snapshot.Role(wiki.FolderId) == "owner", last is null ? null : WikiRunDto.From(last), refreshed,
+            snapshot.Role(wiki.FolderId) == FolderRoles.Owner, last is null ? null : WikiRunDto.From(last), refreshed,
             quotas is not null && snapshot.CanWrite(wiki.FolderId) ? await quotas.NextRefreshAsync(snapshot.UserId, wiki.Id, ct) : null);
     }
 
