@@ -26,6 +26,7 @@
     "no-else-return": "warn",
     "max-depth": ["warn", 4],
     "max-params": ["warn", 6],
+    "complexity": ["warn", 20],
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/no-non-null-assertion": "off",

@@ -86,6 +86,6 @@ the UI); every model call of a run is charged to `RequestedById` through the `wi
 
 ## Frontend
 
-`WikiIntro` (shown while a folder has no wiki or one never built: what an LLM wiki is, diagrams, good and poor fits, create-and-build), `WikiHome` (create/refresh, run progress via `watchWikiRun`), `WikiBrowser` (index and search), `WikiPage`
+`WikiIntro` (shown while a folder has no wiki or one never built: what an LLM wiki is, diagrams, good and poor fits, create-and-build), `WikiHome` (tabs), `useWiki` (create/refresh, run progress via `watchWikiRun`), `WikiHeader`, `WikiBrowser` (index and search), `WikiPage`
 (Markdown via `wikiMarkdown.ts`, resolving `[[slug]]`, `doc:` and `repo:` links), `WikiGraph`
-(react-force-graph-2d, styles in `wikiGraphStyle.ts`).
+(filters and legend; `GraphCanvas` draws with react-force-graph-2d and `graphDrawing.ts`, styles in `wikiGraphStyle.ts`).

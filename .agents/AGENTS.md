@@ -114,7 +114,8 @@ The rules are enforced by tools, not by review comments. Fix a warning rather th
   that conflict with the conventions above are turned off there with a one-line reason. EF Core migrations
   are generated code and are not analyzed.
 - **TypeScript/React** — `web/.oxlintrc.json` enables the correctness (error), suspicious and perf
-  categories plus the react, typescript, unicorn, import, jsx-a11y and vitest plugins.
+  categories plus the react, typescript, unicorn, import, jsx-a11y and vitest plugins, and limits the
+  parameters, nesting and cyclomatic complexity (20) of a function.
 - **Suppressing** — only for a false positive or a deliberate pattern, as close as possible to the code and
   always with the reason: `#pragma warning disable CA1310 // EF Core translates EndsWith(string) to SQL` in
   C#, `// oxlint-disable-next-line <rule> -- <reason>` in TypeScript. Never disable a rule for a whole file
