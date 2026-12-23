@@ -693,6 +693,7 @@ export const fr: Messages = {
     resultCount: (n: number) => `${n} ${p(n, 'résultat', 'résultats')}`,
     noMatch: 'Aucune page ne correspond à cette recherche.',
     exactMatch: 'Correspondance exacte',
+    termsMatch: 'Mots correspondants',
     semanticMatch: 'Correspondance de sens',
     loadingPages: 'Chargement des pages…',
     noPages: 'Le wiki n’a encore aucune page. Actualisez-le pour compiler des pages à partir des documents et dépôts du dossier.',

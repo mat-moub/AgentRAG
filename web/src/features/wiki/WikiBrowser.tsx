@@ -37,6 +37,8 @@ export function WikiBrowser({ wikiId, version, onOpen }: { wikiId: number; versi
   }
 
   const groups = kindOrder.map(kind => ({ kind, pages: (pages ?? []).filter(page => page.kind === kind) })).filter(group => group.pages.length)
+  const matchLabel = { literal: t.wiki.exactMatch, terms: t.wiki.termsMatch, semantic: t.wiki.semanticMatch }
+
   return <div className="space-y-6">
     <form role="search" className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); void search() }}>
       <div className="min-w-0 flex-1 space-y-2">
@@ -53,7 +55,7 @@ export function WikiBrowser({ wikiId, version, onOpen }: { wikiId: number; versi
         <button type="button" className="block w-full text-left" onClick={() => onOpen(hit.slug)}>
           <span className="flex flex-wrap items-center gap-2"><span className="font-medium underline decoration-line underline-offset-4">{hit.title}</span>
             <span className="rounded-full bg-subtle px-2 py-0.5 text-xs text-muted">{kindName(hit.kind)}</span>
-            <span className={`rounded-full border px-2 py-0.5 text-xs ${hit.match === 'literal' ? 'border-primary text-primary' : 'border-secondary text-secondary'}`}>{hit.match === 'literal' ? t.wiki.exactMatch : t.wiki.semanticMatch}</span></span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs ${hit.match === 'semantic' ? 'border-secondary text-secondary' : 'border-primary text-primary'}`}>{matchLabel[hit.match]}</span></span>
           <span className="mt-1 block text-sm leading-6 text-muted">{hit.summary}</span>
           {hit.excerpt && <span className="mt-1 block border-l-2 border-line pl-3 text-sm leading-6 break-words">{hit.excerpt}</span>}
         </button>

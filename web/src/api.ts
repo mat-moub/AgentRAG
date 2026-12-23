@@ -359,7 +359,7 @@ export interface WikiPageDetail {
   wikiId: number; slug: string; title: string; kind: WikiPageKind; aliases: string[]; summary: string; content: string
   stale: boolean; updatedUtc: string; links: WikiLink[]; backlinks: WikiLink[]; sources: WikiSource[]
 }
-export interface WikiPageHit { slug: string; title: string; kind: WikiPageKind; summary: string; match: 'literal' | 'semantic'; excerpt: string | null }
+export interface WikiPageHit { slug: string; title: string; kind: WikiPageKind; summary: string; match: 'literal' | 'terms' | 'semantic'; excerpt: string | null }
 export interface WikiGraphNode { id: string; label: string; kind: string; summary: string | null; degree: number }
 export interface WikiGraphEdge { source: string; target: string; kind: string }
 export interface WikiGraph { nodes: WikiGraphNode[]; edges: WikiGraphEdge[]; truncated: boolean }

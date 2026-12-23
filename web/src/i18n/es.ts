@@ -692,6 +692,7 @@ export const es: Messages = {
     resultCount: (n: number) => `${n} ${p(n, 'resultado', 'resultados')}`,
     noMatch: 'Ninguna página coincide con esta búsqueda.',
     exactMatch: 'Coincidencia exacta',
+    termsMatch: 'Palabras coincidentes',
     semanticMatch: 'Coincidencia semántica',
     loadingPages: 'Cargando las páginas…',
     noPages: 'La wiki aún no tiene páginas. Actualízala para compilar páginas a partir de los documentos y repositorios de la carpeta.',
