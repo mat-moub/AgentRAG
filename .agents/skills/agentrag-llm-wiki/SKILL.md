@@ -63,6 +63,10 @@ and source.
    the code with grep/read tools scoped to the folder and confirms before linking (`MaxLinkedPages`).
 6. **indexing** — links found in text, overview page (`index`), page embeddings, lint checks.
 
+Memory: a run reads far more than it keeps, so extractions are read back one at a time (`WikiResolution`), page briefs are
+gathered when their turn comes (`WikiWriting`), the manifest is compared without its extractions (`WikiListing`: use
+`ExtractAgain` to reset a row), and `WikiRunTracker.Forget` empties the change tracker once a stage has saved its work.
+
 Model calls happen outside transactions; write access of `RequestedById` is re-checked before each save, so a
 revoked writer cannot keep publishing.
 

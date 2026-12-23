@@ -30,12 +30,12 @@ public sealed class DocumentTextExtractor
         string text;
         if (image)
         {
-            var bytes = await BytesAsync(stream, ct);
+            var bytes = await BytesAsync(stream, file.Length, ct);
             return ("", new ScannedFile(bytes, ImageType(bytes), [null]));
         }
         if (extension == ".pdf")
         {
-            var bytes = await BytesAsync(stream, ct);
+            var bytes = await BytesAsync(stream, file.Length, ct);
             var pages = ExtractPdf(bytes, ct);
             if (ocr && Unread(pages) is { } unread) return ("", new ScannedFile(bytes, ScannedFile.Pdf, unread));
             text = string.Concat(pages.Select(p => p.Text + Environment.NewLine + Environment.NewLine));
@@ -71,11 +71,12 @@ public sealed class DocumentTextExtractor
         return (text, null);
     }
 
-    private static async Task<byte[]> BytesAsync(Stream stream, CancellationToken ct)
+    /// <summary>Reads the file into one array of its size: a growing buffer would hold up to four times a large file.</summary>
+    private static async Task<byte[]> BytesAsync(Stream stream, long length, CancellationToken ct)
     {
-        using var buffer = new MemoryStream();
-        await stream.CopyToAsync(buffer, ct);
-        return buffer.ToArray();
+        var content = new byte[length];
+        await stream.ReadExactlyAsync(content, ct);
+        return content;
     }
 
     /// <summary>The type of an image by its first bytes: a renamed file is refused here rather than by the OCR service.</summary>

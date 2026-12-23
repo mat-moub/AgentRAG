@@ -204,6 +204,22 @@ public class RetrievalTests
         Assert.True(chunks.Count >= 3);
         Assert.All(chunks, c => Assert.True(c.Length <= 800));
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(800)]
+    [InlineData(801)]
+    [InlineData(1500)]
+    [InlineData(1501)]
+    [InlineData(2199)]
+    [InlineData(2201)]
+    public void Count_IsTheNumberOfPassages(int length)
+    {
+        var text = "  " + new string('a', length) + "\n";
+
+        Assert.Equal(PassageText.Chunk(text).Count, PassageText.Count(text));
+    }
 }
 
 public class ReconstructTextTests

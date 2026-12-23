@@ -37,15 +37,19 @@ public sealed class DocumentIndexWorker(IServiceScopeFactory scopes, DocumentInd
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.Yield();
+        var worked = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
                 if (await NextAsync(stoppingToken) is not { } documentId)
                 {
+                    if (worked) IdleMemory.Release();
+                    worked = false;
                     await queue.WaitAsync(TimeSpan.FromSeconds(30), stoppingToken);
                     continue;
                 }
+                worked = true;
                 if (await IndexAsync(documentId, stoppingToken) == DocumentIndexOutcome.RateLimited)
                     await Task.Delay(RateLimitPause, timeProvider ?? TimeProvider.System, stoppingToken);
             }
@@ -91,8 +95,11 @@ public sealed class DocumentIndexWorker(IServiceScopeFactory scopes, DocumentInd
                 for (var i = 0; i < batch.Count; i++) batch[i].Embedding = EmbeddingService.ToHalfVector(vectors[i].Vector);
                 (document.IndexedChunks, document.IndexingError) = (batch[^1].Index + 1, null);
                 await db.SaveChangesAsync(ct);
-                // Saved passages are not needed again: keep memory flat on documents with thousands of them.
-                foreach (var chunk in batch) db.Entry(chunk).State = EntityState.Detached;
+                // Saved passages are not needed again: keep memory flat on documents with thousands of them. Detaching
+                // them is not enough, because the document's own list would still hold them with their vectors.
+                db.ChangeTracker.Clear();
+                document.Chunks.Clear();
+                db.Attach(document);
             }
             (document.IndexingStatus, document.IndexedChunks, document.IndexingError) = (DocumentIndexing.Ready, total, null);
             await db.SaveChangesAsync(ct);

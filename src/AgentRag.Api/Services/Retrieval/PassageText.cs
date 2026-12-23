@@ -12,17 +12,27 @@ public static class PassageText
     /// <summary>Most characters of a passage split on line ends.</summary>
     public const int LineChunkSize = 1500;
 
-    public static IReadOnlyList<string> Chunk(string text, int size = ChunkSize, int overlap = ChunkOverlap)
+    public static IReadOnlyList<string> Chunk(string text, int size = ChunkSize, int overlap = ChunkOverlap) => [.. Split(text, size, overlap)];
+
+    /// <summary>The passages of <see cref="Chunk"/>, cut as they are read, so those of a large text are never all in memory.</summary>
+    public static IEnumerable<string> Split(string text, int size = ChunkSize, int overlap = ChunkOverlap)
     {
-        var chunks = new List<string>();
         text = text.Trim();
         for (var start = 0; start < text.Length; start += size - overlap)
         {
             var len = Math.Min(size, text.Length - start);
-            chunks.Add(text.Substring(start, len));
+            yield return text.Substring(start, len);
             if (start + len >= text.Length) break;
         }
-        return chunks;
+    }
+
+    /// <summary>Number of passages <see cref="Split"/> makes, without cutting them.</summary>
+    public static int Count(string text, int size = ChunkSize, int overlap = ChunkOverlap)
+    {
+        var length = text.AsSpan().Trim().Length;
+        if (length <= size) return length == 0 ? 0 : 1;
+        var step = size - overlap;
+        return 1 + ((length - size + step - 1) / step);
     }
 
     /// <summary>Rebuilds the text covered by consecutive chunks, removing the overlap added by <see cref="Chunk"/>.</summary>

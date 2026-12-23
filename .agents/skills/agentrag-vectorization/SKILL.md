@@ -36,6 +36,10 @@ upload / paste / repository file
 - Every document gets passages (so it can be grepped and read); only `Indexed` documents get embeddings.
   Repository source code is stored unindexed; documentation files (Markdown, text) are embedded.
 - Full text is kept in `DocumentText`; `ReconstructText` removes overlaps when reading passages back.
+- Memory: production has 512 MB for the whole process. `PassageText.Split` cuts passages as they are read,
+  `DocumentIngestion` saves them `SaveBatch` at a time in one transaction, and `DocumentIndexWorker` clears the change
+  tracker *and* `document.Chunks` after each batch (detaching the passages leaves them, with their vectors, in that list).
+  See "Memory" in `agentrag-architecture`.
 - Progress events: `chunking` → `embedding` (completed/total) → `rateLimited` (retryAt, attempt) → saved.
 
 ## Embedding service rules

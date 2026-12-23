@@ -33,6 +33,25 @@ public class DocumentIndexWorkerTests
     }
 
     [Fact]
+    public async Task IndexAsync_LargeDocument_KeepsOnlyTheCurrentBatchInMemory()
+    {
+        using var library = new Library(batchSize: 2);
+        var id = await library.AddPendingAsync(passages: 9);
+        var held = new List<int>();
+        library.Generator.OnCall = _ =>
+        {
+            var tracker = library.WorkerDb!.ChangeTracker;
+            held.Add(Math.Max(tracker.Entries<KnowledgeDocument>().Single().Entity.Chunks.Count, tracker.Entries<DocumentChunk>().Count()));
+            return Task.CompletedTask;
+        };
+
+        await library.Worker.IndexAsync(id, default);
+
+        Assert.Equal([2, 2, 2, 2, 1], held);
+        Assert.Equal((DocumentIndexing.Ready, 9), ((await library.DocumentAsync(id)).IndexingStatus, (await library.DocumentAsync(id)).IndexedChunks));
+    }
+
+    [Fact]
     public async Task IndexAsync_AfterRestart_ResumesFromPassagesAlreadyEmbedded()
     {
         using var library = new Library(batchSize: 2);
@@ -250,11 +269,13 @@ public class DocumentIndexWorkerTests
             var services = new ServiceCollection();
             services.AddSingleton(new EmbeddingService(this.generator,
                 Options.Create(new EmbeddingOptions { BatchSize = batchSize, MaxRetries = 0 }), NullLogger<EmbeddingService>.Instance));
-            services.AddScoped<AppDbContext>(_ => Open());
+            services.AddScoped<AppDbContext>(_ => WorkerDb = Open());
             provider = services.BuildServiceProvider();
         }
 
         public Generator Generator { get; } = new();
+        /// <summary>The last context the worker opened.</summary>
+        public WikiTestDb? WorkerDb { get; private set; }
         public DocumentIndexQueue Queue { get; } = new();
         public DocumentIndexWorker Worker => new(provider.GetRequiredService<IServiceScopeFactory>(), Queue, NullLogger<DocumentIndexWorker>.Instance);
 

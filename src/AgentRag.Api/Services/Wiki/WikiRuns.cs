@@ -16,14 +16,22 @@ public sealed class WikiRunWorker(IServiceScopeFactory scopes, WikiRunQueue queu
     {
         await Task.Yield();
         var recovered = false;
+        var worked = false;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
                 // Runs interrupted by a restart or an application-pool recycle go back to the queue once.
                 if (!recovered) recovered = await RecoverAsync(stoppingToken);
-                if (await NextAsync(stoppingToken) is { } runId) await RunAsync(runId, stoppingToken);
-                else await queue.WaitAsync(TimeSpan.FromSeconds(30), stoppingToken);
+                if (await NextAsync(stoppingToken) is { } runId)
+                {
+                    worked = true;
+                    await RunAsync(runId, stoppingToken);
+                    continue;
+                }
+                if (worked) IdleMemory.Release();
+                worked = false;
+                await queue.WaitAsync(TimeSpan.FromSeconds(30), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
             catch (Exception ex)

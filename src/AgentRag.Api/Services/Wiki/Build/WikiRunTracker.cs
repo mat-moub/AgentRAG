@@ -23,6 +23,17 @@ internal sealed class WikiRunTracker(AppDbContext db, LibraryAccess access)
     }
 
     /// <summary>
+    /// Forgets every entity loaded so far except the run and its wiki. A stage saves what it did, and what it read (extractions,
+    /// page contents) would otherwise stay in memory until the end of the run. Call it only once everything is saved.
+    /// </summary>
+    public void Forget(WikiBuild run)
+    {
+        db.ChangeTracker.Clear();
+        db.Attach(run.Wiki);
+        db.Attach(run.Row);
+    }
+
+    /// <summary>
     /// Moves the run to a stage and count. Entering a stage notes when and from which count it started, so readers can
     /// estimate the time left from the pace of this stage only, and adds the time spent in the previous one to the stats.
     /// </summary>

@@ -36,6 +36,26 @@ public class WikiBuilderTests
     }
 
     [Fact]
+    public async Task Forget_KeepsOnlyTheRunAndItsWiki_AndProgressIsStillSaved()
+    {
+        using var library = new WikiLibrary();
+        var (row, _) = await library.BuildAsync();
+        await using var db = library.Open();
+        var run = new WikiBuild(await db.WikiRuns.SingleAsync(r => r.Id == row.Id), await db.Wikis.SingleAsync(w => w.Id == library.WikiId), new WikiRunStats());
+        Assert.NotEmpty(await db.WikiPages.ToListAsync());
+        Assert.NotEmpty(await db.WikiSources.ToListAsync());
+        var tracker = new WikiRunTracker(db, new(db));
+
+        tracker.Forget(run);
+
+        Assert.Equal([run.Row, run.Wiki], db.ChangeTracker.Entries().Select(e => e.Entity).OrderBy(e => e is Wiki));
+        await tracker.ProgressAsync(run, WikiStages.Writing, 3, 7, default);
+        await using var check = library.Open();
+        var saved = await check.WikiRuns.SingleAsync(r => r.Id == row.Id);
+        Assert.Equal((WikiStages.Writing, 3, 7), (saved.Stage, saved.Completed, saved.Total));
+    }
+
+    [Fact]
     public async Task Run_Completed_RecordsTheDurationOfEveryStage()
     {
         using var library = new WikiLibrary();

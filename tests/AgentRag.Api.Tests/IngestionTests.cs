@@ -66,7 +66,7 @@ public class IngestionTests
         using var service = Service(generator);
         using var db = new RecordingDbContext();
         var queue = new DocumentIndexQueue();
-        var document = await TestServices.Ingestion(db, service, queue: queue).IngestAsync("owner", "Guide", new string('a', 2400), null, background: true);
+        var (document, _) = await TestServices.Ingestion(db, service, queue: queue).IngestAsync("owner", "Guide", new string('a', 2400), null, background: true);
 
         Assert.Empty(generator.BatchSizes);
         Assert.Equal((DocumentIndexing.Pending, 0), (document.IndexingStatus, document.IndexedChunks));
@@ -77,13 +77,37 @@ public class IngestionTests
         await queue.WaitAsync(TimeSpan.FromSeconds(30), default).WaitAsync(TimeSpan.FromSeconds(5));
     }
 
+    [Theory]
+    [InlineData(DocumentIngestion.SaveBatch)]
+    [InlineData(DocumentIngestion.SaveBatch + 1)]
+    [InlineData((2 * DocumentIngestion.SaveBatch) + 3)]
+    public async Task IngestAsync_LargeDocument_SavesEveryPassageWithoutHoldingThemAll(int passages)
+    {
+        using var generator = new RecordingGenerator();
+        using var service = Service(generator);
+        var name = Guid.NewGuid().ToString();
+        await using var db = new WikiTestDb(name);
+        var text = string.Concat(Enumerable.Range(0, passages * (PassageText.ChunkSize - PassageText.ChunkOverlap) / 10).Select(i => $"{i,9} ")) + "the end";
+
+        var (document, count) = await TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", text, null, background: true);
+
+        Assert.Equal(passages, count);
+        Assert.InRange(db.ChangeTracker.Entries<DocumentChunk>().Count(), 1, DocumentIngestion.SaveBatch);
+        await using var check = new WikiTestDb(name);
+        var saved = await check.Chunks.AsNoTracking().Where(c => c.DocumentId == document.Id).OrderBy(c => c.Index).ToListAsync();
+        Assert.Equal(Enumerable.Range(0, passages), saved.Select(c => c.Index));
+        Assert.Equal(text.Trim(), PassageText.ReconstructText(saved.ConvertAll(c => c.Content)));
+        Assert.Equal(text.Trim(), (await check.DocumentTexts.SingleAsync(t => t.DocumentId == document.Id)).Content);
+        Assert.Equal(DocumentIndexing.Pending, (await check.Documents.SingleAsync()).IndexingStatus);
+    }
+
     [Fact]
     public async Task IngestAsync_InBackgroundWithoutIndexing_IsReadyAtOnce()
     {
         using var generator = new RecordingGenerator();
         using var service = Service(generator);
         using var db = new RecordingDbContext();
-        var document = await TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", "Document text.", null, index: false, background: true);
+        var (document, _) = await TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", "Document text.", null, index: false, background: true);
 
         Assert.Equal((DocumentIndexing.Ready, false), (document.IndexingStatus, document.Indexed));
     }
@@ -178,7 +202,7 @@ public class IngestionTests
         using var db = new RecordingDbContext();
         var ingestion = TestServices.Ingestion(db, service);
         var progress = new List<IngestionProgress>();
-        var document = await ingestion.IngestAsync("owner", "Guide", new string('a', 2400), progress.Add);
+        var (document, _) = await ingestion.IngestAsync("owner", "Guide", new string('a', 2400), progress.Add);
 
         Assert.Equal(new[] { 2, 2 }, generator.BatchSizes);
         Assert.Equal(new[] { 0, 1, 2, 3 }, document.Chunks.Select(c => c.Index));
@@ -197,7 +221,7 @@ public class IngestionTests
         using var generator = new RecordingGenerator();
         using var service = Service(generator);
         using var db = new RecordingDbContext();
-        var document = await TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", new string('a', 2400), null, index: false);
+        var (document, _) = await TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", new string('a', 2400), null, index: false);
 
         Assert.Empty(generator.BatchSizes);
         Assert.False(document.Indexed);

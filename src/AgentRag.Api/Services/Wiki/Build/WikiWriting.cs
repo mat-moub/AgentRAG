@@ -12,8 +12,8 @@ internal sealed class WikiWriting(AppDbContext db, WikiModel model, WikiRunTrack
     private const int MaxFactsPerPage = 60;
 
     /// <param name="Hash">Hash of everything the page is written from; an unchanged hash means nothing to rewrite.</param>
-    /// <param name="Brief">What the model writes the page from; null for pages composed without it.</param>
-    private sealed record Job(PagePlan Plan, string Hash, PageBrief? Brief);
+    /// <param name="Brief">Gathers what the model writes the page from, when its turn comes; null for pages composed without it.</param>
+    private sealed record Job(PagePlan Plan, string Hash, Func<PageBrief>? Brief);
 
     public async Task RunAsync(WikiBuild run, List<PagePlan> plans, CancellationToken ct)
     {
@@ -77,18 +77,20 @@ internal sealed class WikiWriting(AppDbContext db, WikiModel model, WikiRunTrack
         {
             plan.Title, plan.Kind, Aliases = plan.Aliases.Order(StringComparer.Ordinal), descriptions, facts, wiki.Language, wiki.Guidelines
         }));
-        // Link candidates: named relations first, then the module, then pages written from the same sources.
-        var candidates = plan.Related.Select(k => byName.GetValueOrDefault(k)).Concat(plan.Modules)
+        return new(plan, hash, () => new(plan.Title, plan.Kind, plan.Aliases.Order(StringComparer.Ordinal).ToList(), descriptions, facts,
+            LinkCandidates(plan, byName, bySource), plan.Page?.Content, wiki.Language, wiki.Guidelines));
+    }
+
+    /// <summary>Pages the text may link to: named relations first, then the module, then pages written from the same sources.</summary>
+    private static List<PageReference> LinkCandidates(PagePlan plan, Dictionary<string, PagePlan> byName, ILookup<string, PagePlan> bySource) =>
+        plan.Related.Select(k => byName.GetValueOrDefault(k)).Concat(plan.Modules)
             .Concat(plan.Sources.Keys.Take(20).SelectMany(k => bySource[k]))
             .Where(p => p is not null && !ReferenceEquals(p, plan)).Distinct().Take(40)
             .Select(p => new PageReference(p!.Slug, p.Title, p.Kind, WikiText.Truncate(p.Page?.Summary is { Length: > 0 } s ? s : p.Descriptions.FirstOrDefault() ?? p.FixedSummary, 200)))
             .ToList();
-        return new(plan, hash, new(plan.Title, plan.Kind, plan.Aliases.Order(StringComparer.Ordinal).ToList(), descriptions, facts, candidates,
-            plan.Page?.Content, wiki.Language, wiki.Guidelines));
-    }
 
     private Task<WrittenPage> WritePageAsync(Job job, CancellationToken ct) => job.Brief is { } brief
-        ? model.WritePageAsync(brief, ct)
+        ? model.WritePageAsync(brief(), ct)
         : Task.FromResult(new WrittenPage(job.Plan.FixedSummary!, SourceContent(job.Plan)));
 
     private void Apply(WikiBuild run, Job job, WrittenPage written, Dictionary<string, PagePlan> byName)
