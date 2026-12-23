@@ -16,7 +16,7 @@ Backend in `src/AgentRag.Api/Services/Wiki/`, entities in `Data/WikiEntities.cs`
 | `WikiBuilder.cs` | The staged pipeline for one run; every stage saves what it finished, so a run resumes after a restart |
 | `WikiModel.cs` | All model calls (extract, write, merge duplicates, link implementation, overview) with structured outputs; `WikiOptions`; token counters |
 | `WikiService.cs` | Queries and commands for controllers/MCP: CRUD, runs, pages, search (whole query, then most of its words, then semantic), graph, trace, citations resolved to documentId and passage, freshness overview, access checks |
-| `WikiRuns.cs` | `WikiRunQueue` (signal + cancellation) and `WikiRunWorker` (`BackgroundService`, one run at a time, requeues interrupted runs) |
+| `WikiRuns.cs` | `WikiRunQueue` (signal + cancellation, a `BackgroundWorkQueue`) and `WikiRunWorker` (`BackgroundService`, one run at a time, requeues interrupted runs) |
 | `WikiDelta.cs` | Pure diff between the folder's current sources and the `WikiSource` manifest (added / changed / removed) |
 | `CodeMap.cs` | Pure grouping of repository files into modules by directory under a character budget, plus outlines |
 | `WikiText.cs` | Slugs (accent-free), `[[slug|label]]` links, citations `doc:123#p12` and `repo:5/path#L107` |

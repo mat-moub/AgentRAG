@@ -12,7 +12,7 @@ public sealed record ScannedFile(byte[] Content, string MediaType, IReadOnlyList
 }
 
 /// <summary>Wakes the OCR worker, and lets a deletion stop the reading of a document.</summary>
-public sealed class DocumentOcrQueue : DocumentIndexQueue;
+public sealed class DocumentOcrQueue : BackgroundWorkQueue;
 
 /// <summary>Adds documents whose text is still to be read; <see cref="DocumentOcrWorker"/> does the reading.</summary>
 public sealed class ScannedDocuments(AppDbContext db, DocumentOcrQueue queue, IOptions<OcrOptions> options)

@@ -1,44 +1,10 @@
-using System.Collections.Concurrent;
-using System.Threading.Channels;
 using AgentRag.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace AgentRag.Api.Services;
 
 /// <summary>Wakes the worker when a run is queued and lets a request cancel the run in progress.</summary>
-public sealed class WikiRunQueue
-{
-    private readonly Channel<bool> wake = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
-    private readonly ConcurrentDictionary<int, CancellationTokenSource> running = new();
-
-    public void Signal() => wake.Writer.TryWrite(true);
-
-    /// <summary>Returns when a run was queued, or after the delay: the table is the queue, the signal only avoids waiting.</summary>
-    public async Task WaitAsync(TimeSpan delay, CancellationToken ct)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(delay);
-        try { await wake.Reader.ReadAsync(timeout.Token); }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
-    }
-
-    public CancellationTokenSource Begin(int runId, CancellationToken stopping)
-    {
-        var source = CancellationTokenSource.CreateLinkedTokenSource(stopping);
-        running[runId] = source;
-        return source;
-    }
-
-    public void End(int runId) => running.TryRemove(runId, out _);
-
-    public bool Cancel(int runId)
-    {
-        if (!running.TryGetValue(runId, out var source)) return false;
-        try { source.Cancel(); }
-        catch (ObjectDisposedException) { return false; }
-        return true;
-    }
-}
+public sealed class WikiRunQueue : BackgroundWorkQueue;
 
 /// <summary>
 /// Executes wiki runs outside HTTP requests, one at a time. A build can take longer than any request and must

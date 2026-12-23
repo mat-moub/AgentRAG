@@ -18,7 +18,7 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 |--------|---------|
 | `Program.cs` | Composition root: DbContext (Npgsql + `UseVector`), Identity API endpoints, OAuth, model clients, options validation, hosted worker, CORS, middleware order, `MapFallback` for the SPA |
 | `Controllers/` | `[ApiController, Authorize, Route("api/...")]` classes; DTO records are declared at the top of each controller file |
-| `Services/` | `RagService`, `EmbeddingService`, `LibraryAccess`, `RagAgentFactory`, `DocumentTextExtractor`, `RepositorySyncService`, `IRepositoryHost` (`GitHubClient`, `AzureDevOpsClient`), `JsonEventStream`, `PassageProjection`, `PassageSampling` |
+| `Services/` | `RagService`, `EmbeddingService`, `LibraryAccess`, `RagAgentFactory`, `DocumentTextExtractor`, `RepositorySyncService`, `IRepositoryHost` (`GitHubClient`, `AzureDevOpsClient`), `JsonEventStream`, `BackgroundWorkQueue` (base of the worker queues), `PassageProjection`, `PassageSampling` |
 | `Services/Wiki/` | Wiki pipeline — see `agentrag-llm-wiki` |
 | `Services/Usage/` | Quotas and AI costs: `UsageOptions` (plans, prices), `QuotaService` (rules), `UsageAdminService`, `AiUsageScope`, `MeteredChatClient`/`MeteredEmbeddingGenerator`, `AiUsageRecorder` |
 | `Data/` | `AppDbContext` (Identity + DataProtection keys), `Entities.cs`, `WikiEntities.cs`, `Migrations/`, design-time `AppDbContextFactory` |
