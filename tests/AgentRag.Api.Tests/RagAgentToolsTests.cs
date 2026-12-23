@@ -151,7 +151,7 @@ public class RagAgentToolsTests
     }
 
     private static async Task<JsonElement> CallAsync(AIFunction tool, Dictionary<string, object?> arguments) =>
-        JsonDocument.Parse((await tool.InvokeAsync(new AIFunctionArguments(arguments)))!.ToString()!).RootElement;
+        JsonElement.Parse((await tool.InvokeAsync(new AIFunctionArguments(arguments)))!.ToString()!);
 
     private sealed class ToolCapturingClient : IChatClient
     {
