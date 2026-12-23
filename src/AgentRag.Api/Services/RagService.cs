@@ -31,6 +31,9 @@ public record OutlineEntry(int Line, int Passage, string Text);
 public record DocumentOutline(int DocumentId, string DocumentTitle, int TotalLines, int TotalPassages, IReadOnlyList<OutlineEntry> Entries, bool Truncated);
 public record IngestionProgress(string Stage, int CompletedChunks, int TotalChunks, DateTimeOffset? RetryAt = null, int RetryAttempt = 0);
 
+/// <summary>A grep pattern PostgreSQL refused or could not evaluate in time; the message is safe to show to the caller.</summary>
+public sealed class InvalidPatternException(string message) : Exception(message);
+
 public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<RagService>? logger = null,
     IOptions<EmbeddingOptions>? ingestionOptions = null, DocumentIndexQueue? indexQueue = null)
 {
@@ -257,15 +260,19 @@ public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<Ra
                         : null);
             }, ct);
         }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidRegularExpression)
+        catch (PostgresException ex) when (!ct.IsCancellationRequested && PatternError(ex.SqlState) is { } error)
         {
-            throw new ArgumentException("The pattern is not a valid PostgreSQL regular expression.", nameof(pattern));
-        }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.QueryCanceled && !ct.IsCancellationRequested)
-        {
-            throw new ArgumentException("The pattern took too long to evaluate. Use a simpler or more specific pattern.", nameof(pattern));
+            throw error;
         }
     }
+
+    /// <summary>The caller's mistake behind a PostgreSQL error on a grep; null when the pattern is not to blame.</summary>
+    internal static InvalidPatternException? PatternError(string sqlState) => sqlState switch
+    {
+        PostgresErrorCodes.InvalidRegularExpression => new("The pattern is not a valid PostgreSQL regular expression."),
+        PostgresErrorCodes.QueryCanceled => new("The pattern took too long to evaluate. Use a simpler or more specific pattern."),
+        _ => null,
+    };
 
     public const int MaxGrepDocuments = 20;
 

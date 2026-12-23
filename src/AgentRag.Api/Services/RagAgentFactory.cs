@@ -180,7 +180,7 @@ public class RagAgentFactory(IChatClient chatClient)
                 foreach (var document in found.Documents) sources?.Record(document.DocumentId, document.DocumentTitle);
                 return Serialize(found);
             }
-            catch (ArgumentException ex) { return Serialize(new { error = ex.Message.Split(" (Parameter")[0] }); }
+            catch (InvalidPatternException ex) { return Serialize(new { error = ex.Message }); }
         }
 
         [Description("Read consecutive passages of one document as continuous text, to see a search or grep result in full with what precedes and follows it.")]

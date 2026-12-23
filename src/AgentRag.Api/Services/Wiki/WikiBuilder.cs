@@ -786,7 +786,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
             if (string.IsNullOrWhiteSpace(pattern) || pattern.Trim().Length is < 2 or > 200) return Serialize(new { error = "Provide a pattern of 2 to 200 characters." });
             await using var scope = scopes.CreateAsyncScope();
             try { return Serialize(await scope.ServiceProvider.GetRequiredService<RagService>().GrepAsync(userId, pattern.Trim(), regex, limit: 10, ct: ct, folderId: folderId)); }
-            catch (Exception ex) when (ex is ArgumentException or LibraryException) { return Serialize(new { error = ex.Message.Split(" (Parameter")[0] }); }
+            catch (Exception ex) when (ex is InvalidPatternException or LibraryException) { return Serialize(new { error = ex.Message }); }
         }
 
         [Description("Read consecutive passages of one document or file as continuous text, to confirm a grep match in context.")]

@@ -70,6 +70,15 @@ public class RagServiceTests
     }
 
     [Theory]
+    [InlineData("2201B", "The pattern is not a valid PostgreSQL regular expression.")]
+    [InlineData("57014", "The pattern took too long to evaluate. Use a simpler or more specific pattern.")]
+    [InlineData("08006", null)]
+    public void PatternError_BlamesThePatternOnlyForItsOwnErrors(string sqlState, string? message)
+    {
+        Assert.Equal(message, RagService.PatternError(sqlState)?.Message);
+    }
+
+    [Theory]
     [InlineData(false, false, "ILIKE")]
     [InlineData(false, true, "LIKE")]
     [InlineData(true, false, "~*")]

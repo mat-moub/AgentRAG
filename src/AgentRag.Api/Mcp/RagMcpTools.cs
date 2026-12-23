@@ -80,7 +80,7 @@ public sealed class RagMcpTools(AppDbContext db, RagService rag, RagAgentFactory
         if (offset < 0 || limit is < 1 or > 50) throw new McpException("Offset must be non-negative and limit must be between 1 and 50.");
         if (path is { Length: > 200 }) throw new McpException("Path must be at most 200 characters.");
         try { return await rag.GrepAsync(userId, pattern.Trim(), regex, caseSensitive, offset, limit, cancellationToken, folderId, documentId, path); }
-        catch (ArgumentException ex) { throw new McpException(ex.Message.Split(" (Parameter")[0]); }
+        catch (InvalidPatternException ex) { throw new McpException(ex.Message); }
     }, cancellationToken);
 
     [McpServerTool(Name = "read_passages", ReadOnly = true, Destructive = false, OpenWorld = false)]
