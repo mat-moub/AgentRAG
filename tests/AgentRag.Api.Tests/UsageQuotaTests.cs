@@ -166,7 +166,7 @@ public class UsageQuotaTests
         var folders = Enumerable.Range(1, 6).Select(i => new KnowledgeFolder { Name = $"Folder {i}", OwnerId = "alice" }).ToList();
         db.Folders.AddRange(folders);
         await db.SaveChangesAsync();
-        var service = new WikiService(db, null!, new WikiRunQueue(), usage.Quotas(db));
+        var service = new WikiService(db, new(db), null!, new WikiRunQueue(), usage.Quotas(db));
         var created = new List<WikiDto>();
         foreach (var folder in folders.Take(5)) created.Add(await service.CreateAsync("alice", folder.Id, null, null, default));
         Assert.All(created, w => Assert.Equal("alice", db.Wikis.Single(x => x.Id == w.Id).CreatedById));
@@ -183,7 +183,7 @@ public class UsageQuotaTests
         var folder = new KnowledgeFolder { Name = "Shop", OwnerId = "alice" };
         db.Folders.Add(folder);
         await db.SaveChangesAsync();
-        var service = new WikiService(db, null!, new WikiRunQueue(), usage.Quotas(db));
+        var service = new WikiService(db, new(db), null!, new WikiRunQueue(), usage.Quotas(db));
         return (service, (await service.CreateAsync("alice", folder.Id, null, null, default)).Id);
     }
 

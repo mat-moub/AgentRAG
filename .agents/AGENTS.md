@@ -88,7 +88,7 @@ Frontend, from `web/` (Node.js 22.12+):
 - **Intention-revealing names** from the domain (folder, document, passage, wiki page, run); small methods;
   early returns over deep nesting; pure static functions for algorithms so they are testable in isolation.
 - **Comments explain why**, not what: constraints, trade-offs, provider quirks (see existing comments in
-  `ModelExtensions` and `RagService`). Delete dead code instead of commenting it out.
+  `ModelExtensions` and `DocumentIngestion`). Delete dead code instead of commenting it out.
 - **Fail fast and explicitly**: validate options at startup, validate inputs at the boundary, use typed
   errors (`LibraryException`) rather than magic values. Never swallow exceptions silently.
 - **Small, focused commits and PRs**, each leaving the build and both test suites green.

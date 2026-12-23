@@ -25,7 +25,7 @@ builder.Services.AddAgentRagEmailSignIn(builder.Configuration);
 
 builder.Services.AddUsageQuotas(builder.Configuration);
 builder.Services.AddModelClients(builder.Configuration);
-builder.Services.AddDocuments(builder.Configuration);
+builder.Services.AddLibrary().AddRetrieval().AddDocuments(builder.Configuration);
 builder.Services.AddPersistentDataProtection(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddWiki(builder.Configuration);

@@ -280,7 +280,7 @@ public class OcrTests
     private static OcrOptions Settings() => new() { Endpoint = "https://ocr.test/ocr?api-version=1", ApiKey = "secret", Model = "mistral-ocr-4-0", PagesPerRequest = 2 };
 
     private static DocumentsController Controller(AppDbContext db, Library library) =>
-        new(db, null!, NullLogger<DocumentsController>.Instance, ocrQueue: library.Queue)
+        new(db, TestServices.Access(db), null!, NullLogger<DocumentsController>.Instance, ocrQueue: library.Queue)
         {
             ControllerContext = new ControllerContext
             {
@@ -359,7 +359,7 @@ public class OcrTests
         public DocumentOcrWorker Worker { get; }
 
         public WikiTestDb Open() => new(name);
-        public ScannedDocuments Scans(AppDbContext db) => new(db, Queue, settings);
+        public ScannedDocuments Scans(AppDbContext db) => new(db, new LibraryAccess(db), Queue, settings);
 
         public async Task<int> AddAsync(string?[] pages)
         {

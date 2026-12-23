@@ -39,7 +39,7 @@ public class RepositorySyncTests
 
         var (guide, code) = (documents[0], documents[1]);
         Assert.True(guide.Indexed);
-        Assert.Equal(RagService.ChunkOverlap, guide.PassageOverlap);
+        Assert.Equal(PassageText.ChunkOverlap, guide.PassageOverlap);
         Assert.False(code.Indexed);
         Assert.Equal(0, code.PassageOverlap);
         Assert.Equal(Code, code.Text!.Content);
@@ -183,16 +183,15 @@ public class RepositorySyncTests
         test.GitHub.Files["src/App.cs"] = Code;
         test.GitHub.Files["web/app.ts"] = "const needle = 1\n";
         await test.Sync.SyncAsync("alice", test.RepositoryId);
-        var rag = new RagService(test.Db, null!);
 
-        var grep = await rag.GrepAsync("alice", "needle", path: "src/*.cs");
+        var grep = await TestServices.Grep(test.Db).GrepAsync("alice", "needle", path: "src/*.cs");
 
         var match = Assert.Single(grep.Matches);
         Assert.Equal(("src/App.cs", 77), (match.DocumentTitle, match.Line));
-        Assert.Equal(2, (await rag.GrepAsync("alice", "needle")).TotalPassages);
-        Assert.Equal(0, (await rag.GrepAsync("bob", "needle")).TotalPassages);
+        Assert.Equal(2, (await TestServices.Grep(test.Db).GrepAsync("alice", "needle")).TotalPassages);
+        Assert.Equal(0, (await TestServices.Grep(test.Db).GrepAsync("bob", "needle")).TotalPassages);
 
-        var read = await rag.ReadPassagesAsync("alice", match.DocumentId, match.PassageNumber, 2);
+        var read = await TestServices.Reader(test.Db).ReadPassagesAsync("alice", match.DocumentId, match.PassageNumber, 2);
         var total = (await test.Db.Chunks.Where(c => c.DocumentId == match.DocumentId).ToListAsync()).OrderBy(c => c.Index).ToList();
         Assert.Equal(total[match.PassageNumber - 1].StartLine, read.FirstLine);
         // Line-split passages have no overlap to remove: the text is the file's, character for character.
@@ -206,13 +205,12 @@ public class RepositorySyncTests
         using var test = new Fixture();
         test.GitHub.Files["src/App.cs"] = Code;
         await test.Sync.SyncAsync("alice", test.RepositoryId);
-        var rag = new RagService(test.Db, null!);
-        var match = Assert.Single((await rag.GrepAsync("alice", "needle")).Matches);
+        var match = Assert.Single((await TestServices.Grep(test.Db).GrepAsync("alice", "needle")).Matches);
         var ledger = new SourceLedger();
         ledger.Record(match.DocumentId, match.DocumentTitle);
         var answer = $"The value is computed [src/App.cs · passage {match.PassageNumber}], not stored [Unknown guide · passage 1].";
 
-        var cited = await rag.CitedSourcesAsync("alice", answer, ledger);
+        var cited = await TestServices.CitedSources(test.Db).ReadAsync("alice", answer, ledger);
 
         var passage = Assert.Single(cited!.Passages);
         var chunk = await test.Db.Chunks.SingleAsync(c => c.DocumentId == match.DocumentId && c.Index == match.PassageNumber - 1);
@@ -225,22 +223,22 @@ public class RepositorySyncTests
         Assert.Equal($"[src/App.cs · passage {match.PassageNumber}]", mark.Text);
         Assert.Equal([1], mark.Sources);
         // A user who cannot read the repository's folder gets nothing, even with the same answer and ledger.
-        Assert.Null(await rag.CitedSourcesAsync("bob", answer, ledger));
+        Assert.Null(await TestServices.CitedSources(test.Db).ReadAsync("bob", answer, ledger));
         // Nor does a chat scoped to another of alice's folders.
         var other = new KnowledgeFolder { Name = "Other", OwnerId = "alice" };
         test.Db.Folders.Add(other);
         await test.Db.SaveChangesAsync();
-        Assert.Null(await rag.CitedSourcesAsync("alice", answer, ledger, folderId: other.Id));
+        Assert.Null(await TestServices.CitedSources(test.Db).ReadAsync("alice", answer, ledger, folderId: other.Id));
         // A title the tools did not return (a wiki lead, an earlier answer's citation) names the one readable file with that
         // title or path, still only for its readers.
         var unrecorded = $"Still computed [SRC/App.cs · passage {match.PassageNumber}].";
-        Assert.Equal(match.DocumentId, Assert.Single((await rag.CitedSourcesAsync("alice", unrecorded, new SourceLedger()))!.Passages).DocumentId);
-        Assert.Null(await rag.CitedSourcesAsync("bob", unrecorded, new SourceLedger()));
-        Assert.Null(await rag.CitedSourcesAsync("alice", "No citation here.", ledger));
+        Assert.Equal(match.DocumentId, Assert.Single((await TestServices.CitedSources(test.Db).ReadAsync("alice", unrecorded, new SourceLedger()))!.Passages).DocumentId);
+        Assert.Null(await TestServices.CitedSources(test.Db).ReadAsync("bob", unrecorded, new SourceLedger()));
+        Assert.Null(await TestServices.CitedSources(test.Db).ReadAsync("alice", "No citation here.", ledger));
         // Once another readable document bears that title, the title alone no longer says which one is cited.
         test.Db.Documents.Add(new KnowledgeDocument { OwnerId = "alice", Title = "src/App.cs" });
         await test.Db.SaveChangesAsync();
-        Assert.Null(await rag.CitedSourcesAsync("alice", unrecorded, new SourceLedger()));
+        Assert.Null(await TestServices.CitedSources(test.Db).ReadAsync("alice", unrecorded, new SourceLedger()));
     }
 
     [Fact]
@@ -253,13 +251,12 @@ public class RepositorySyncTests
         test.GitHub.Files["web/src/pages/Page.tsx"] = "import { computeTotal } from '../services/calc'\nconst total = computeTotal(3)\n";
         test.GitHub.Files["docs/guide.md"] = "# Guide\n\nIntro text.\n\n## Totals\n\nHow totals work.";
         await test.Sync.SyncAsync("alice", test.RepositoryId);
-        var rag = new RagService(test.Db, null!);
 
-        var id = await rag.ResolvePathAsync("alice", "services/calc.ts");
-        var outline = await rag.OutlineAsync("alice", id);
-        var read = await rag.ReadPassagesAsync("alice", id, count: 1, line: 100);
-        var grep = await rag.GrepAsync("alice", "computeTotal");
-        var guide = await rag.OutlineAsync("alice", await rag.ResolvePathAsync("alice", "docs/guide.md"));
+        var id = await TestServices.Reader(test.Db).ResolvePathAsync("alice", "services/calc.ts");
+        var outline = await TestServices.Reader(test.Db).OutlineAsync("alice", id);
+        var read = await TestServices.Reader(test.Db).ReadPassagesAsync("alice", id, count: 1, line: 100);
+        var grep = await TestServices.Grep(test.Db).GrepAsync("alice", "computeTotal");
+        var guide = await TestServices.Reader(test.Db).OutlineAsync("alice", await TestServices.Reader(test.Db).ResolvePathAsync("alice", "docs/guide.md"));
 
         Assert.Equal([(1, 1, "export const RATE = 0.5;"), (100, outline.TotalPassages, "export function computeTotal(amount: number) {")],
             outline.Entries.Select(e => (e.Line, e.Passage, e.Text)));
@@ -271,9 +268,9 @@ public class RepositorySyncTests
         Assert.Equal(("web/src/services/calc.ts", true), (grep.Matches[0].DocumentTitle, grep.Matches[0].Definition));
         Assert.All(grep.Matches.Skip(1), m => Assert.Null(m.Definition));
         Assert.Equal(["# Guide", "## Totals"], guide.Entries.Select(e => e.Text));
-        await Assert.ThrowsAsync<LibraryException>(() => rag.ResolvePathAsync("alice", "calc.tsx"));
-        await Assert.ThrowsAsync<LibraryException>(() => rag.ResolvePathAsync("bob", "services/calc.ts"));
-        await Assert.ThrowsAsync<LibraryException>(() => rag.OutlineAsync("bob", id));
+        await Assert.ThrowsAsync<LibraryException>(() => TestServices.Reader(test.Db).ResolvePathAsync("alice", "calc.tsx"));
+        await Assert.ThrowsAsync<LibraryException>(() => TestServices.Reader(test.Db).ResolvePathAsync("bob", "services/calc.ts"));
+        await Assert.ThrowsAsync<LibraryException>(() => TestServices.Reader(test.Db).OutlineAsync("bob", id));
     }
 
     [Fact]
@@ -283,14 +280,13 @@ public class RepositorySyncTests
         test.GitHub.Files["api/Program.cs"] = "class Program {}\n";
         test.GitHub.Files["worker/Program.cs"] = "class Program { /* worker */ }\n";
         await test.Sync.SyncAsync("alice", test.RepositoryId);
-        var rag = new RagService(test.Db, null!);
 
-        var error = await Assert.ThrowsAsync<LibraryException>(() => rag.ResolvePathAsync("alice", "Program.cs"));
+        var error = await Assert.ThrowsAsync<LibraryException>(() => TestServices.Reader(test.Db).ResolvePathAsync("alice", "Program.cs"));
 
         Assert.Equal(400, error.Status);
         Assert.Contains("api/Program.cs", error.Message);
         Assert.Equal(await test.Db.Documents.Where(d => d.SourcePath == "worker/Program.cs").Select(d => d.Id).SingleAsync(),
-            await rag.ResolvePathAsync("alice", "worker/Program.cs"));
+            await TestServices.Reader(test.Db).ResolvePathAsync("alice", "worker/Program.cs"));
     }
 
     [Fact]
@@ -364,7 +360,7 @@ public class RepositorySyncTests
     {
         var text = "first\n" + new string('x', 25) + "\nthird 🙂\n\nfifth";
 
-        var chunks = RagService.ChunkLines(text, size: 10);
+        var chunks = PassageText.ChunkLines(text, size: 10);
 
         Assert.Equal(text, string.Concat(chunks.Select(c => c.Content)));
         Assert.All(chunks, c => Assert.True(c.Content.Length <= 10));
@@ -373,8 +369,8 @@ public class RepositorySyncTests
         Assert.Equal(new[] { 2, 2, 2 }, chunks.Skip(1).Take(3).Select(c => c.StartLine));
         Assert.All(chunks, c => Assert.False(char.IsHighSurrogate(c.Content[^1])));
         Assert.Equal(5, chunks[^1].StartLine);
-        Assert.Empty(RagService.ChunkLines(""));
-        Assert.Equal(new[] { ("one line", 1) }, RagService.ChunkLines("one line"));
+        Assert.Empty(PassageText.ChunkLines(""));
+        Assert.Equal(new[] { ("one line", 1) }, PassageText.ChunkLines("one line"));
     }
 
     [Theory]
@@ -471,7 +467,7 @@ public class RepositorySyncTests
         Assert.Equal((2, 0, 0), (first.Added, first.Updated, first.Removed));
         Assert.Equal(new[] { "docs/guide.md", "src/Orders/OrderService.cs" }, (await test.Db.Documents.AsNoTracking().ToListAsync()).Select(d => d.Title).Order());
         Assert.Equal(new[] { "# Guide\n\nHow orders work." }, test.Embeddings.Inputs);
-        var match = Assert.Single((await new RagService(test.Db, null!).GrepAsync("alice", "needle")).Matches);
+        var match = Assert.Single((await TestServices.Grep(test.Db).GrepAsync("alice", "needle")).Matches);
         Assert.Equal(("src/Orders/OrderService.cs", 77), (match.DocumentTitle, match.Line));
 
         test.Azure.BlobRequests.Clear();
@@ -613,7 +609,7 @@ public class RepositorySyncTests
         {
             embeddingService = new(Embeddings, Options.Create(new EmbeddingOptions()), NullLogger<EmbeddingService>.Instance);
             Hosts = new([GitHub, Azure]);
-            Sync = new(Db, Hosts, embeddingService, Tokens, NullLogger<RepositorySyncService>.Instance);
+            Sync = new(Db, new(Db), Hosts, embeddingService, Tokens, Options.Create(new EmbeddingOptions()), NullLogger<RepositorySyncService>.Instance);
             if (!connect) return;
             var repository = new RepositoryConnection
             {
@@ -633,7 +629,7 @@ public class RepositorySyncTests
                 User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user)], "test"))
             };
             context.Response.Body = new MemoryStream();
-            return new(Db, Hosts, Tokens, Sync, NullLogger<RepositoriesController>.Instance) { ControllerContext = new ControllerContext { HttpContext = context } };
+            return new(Db, new(Db), Hosts, Tokens, Sync, NullLogger<RepositoriesController>.Instance) { ControllerContext = new ControllerContext { HttpContext = context } };
         }
 
         public void Dispose()

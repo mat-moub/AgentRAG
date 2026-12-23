@@ -30,7 +30,7 @@ public class SharedFoldersTests
             // Passages exist so the document can be grepped and read by passage, even without embeddings.
             var passages = await db.Chunks.Where(c => c.DocumentId == document.Id).OrderBy(c => c.Index).Select(c => c.Content).ToListAsync();
             Assert.Equal(document.Chunks, passages.Count);
-            Assert.Equal(original.Trim(), RagService.ReconstructText(passages));
+            Assert.Equal(original.Trim(), PassageText.ReconstructText(passages));
             Assert.Equal(original.Trim(), (await db.DocumentTexts.SingleAsync(t => t.DocumentId == document.Id)).Content);
         });
 
@@ -79,7 +79,7 @@ public class SharedFoldersTests
     {
         await using var host = await Host.StartAsync();
         var original = string.Concat(Enumerable.Range(0, 6000).Select(i => $"Clause {i} applies. "));
-        var chunks = RagService.Chunk(original);
+        var chunks = PassageText.Chunk(original);
         Assert.True(chunks.Count > DocumentsController.LegacyChunkPageSize);
         await host.DatabaseAsync(async db =>
         {
@@ -279,7 +279,7 @@ public class SharedFoldersTests
             [new() { FolderId = 2, UserId = "bob", Role = "read" }]);
         // A search first lists the readable documents, then ranks their passages.
         Assert.Contains("FolderId", snapshot.Documents(db, 2).Select(d => d.Id).ToQueryString());
-        var sql = new RagService(db, null!).SearchChunks([11, 12], new HalfVector(new Half[] { (Half)1, (Half)0 }), 6).ToQueryString();
+        var sql = TestServices.Search(db).SearchChunks([11, 12], new HalfVector(new Half[] { (Half)1, (Half)0 }), 6).ToQueryString();
         Assert.Contains("<=>", sql);
         Assert.Contains("LIMIT", sql);
         var sampling = PassageSampling.SelectAccessibleIds(db, [11, 12]).ToQueryString();
@@ -342,9 +342,11 @@ public class SharedFoldersTests
             builder.Services.AddOptions<EmbeddingOptions>();
             builder.Services.AddSingleton<EmbeddingService>();
             builder.Services.AddSingleton<IChatClient>(new UnusedChatClient());
-            builder.Services.AddSingleton<RagAgentFactory>();
+            builder.Services.AddScoped<RagAgentFactory>();
             builder.Services.AddSingleton<DocumentTextExtractor>();
-            builder.Services.AddScoped<RagService>();
+            builder.Services.AddLibrary().AddRetrieval();
+            builder.Services.AddSingleton<DocumentIndexQueue>();
+            builder.Services.AddScoped<DocumentIngestion>();
             var app = builder.Build();
             app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
             var host = new Host(app, generator);

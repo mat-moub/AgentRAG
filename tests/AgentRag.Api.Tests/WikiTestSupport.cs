@@ -194,6 +194,7 @@ internal sealed class WikiLibrary : IDisposable
         services.AddSingleton(embeddingService);
         services.AddSingleton<IOptions<WikiOptions>>(Microsoft.Extensions.Options.Options.Create(Options));
         services.AddScoped<AppDbContext>(_ => new WikiTestDb(name));
+        services.AddLibrary().AddRetrieval();
         services.AddScoped<WikiBuilder>();
         provider = services.BuildServiceProvider();
         Model.Documents["Order spec"] = new SourceExtraction(null, "The specification of orders.", null, null,
@@ -220,7 +221,7 @@ internal sealed class WikiLibrary : IDisposable
     }
 
     public WikiTestDb Open() => new(name);
-    public WikiService Service(AppDbContext db) => new(db, embeddingService, Queue);
+    public WikiService Service(AppDbContext db) => new(db, new(db), embeddingService, Queue);
     public WikiRunWorker Worker => new(provider.GetRequiredService<IServiceScopeFactory>(), Queue, NullLogger<WikiRunWorker>.Instance);
 
     private static KnowledgeDocument Upload(string title, int folderId, params string[] passages) => new()

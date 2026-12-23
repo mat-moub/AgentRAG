@@ -163,8 +163,10 @@ public class UsageEndpointsTests
             builder.Services.AddOptions<EmbeddingOptions>();
             builder.Services.AddSingleton<EmbeddingService>();
             builder.Services.AddSingleton<IChatClient>(new UnusedChatClient());
-            builder.Services.AddSingleton<RagAgentFactory>();
-            builder.Services.AddScoped<RagService>();
+            builder.Services.AddScoped<RagAgentFactory>();
+            builder.Services.AddLibrary().AddRetrieval();
+            builder.Services.AddSingleton<DocumentIndexQueue>();
+            builder.Services.AddScoped<DocumentIngestion>();
             var app = builder.Build();
             app.UseAuthentication();
             app.UseAuthorization();

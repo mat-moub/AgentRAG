@@ -5,7 +5,7 @@ namespace AgentRag.Api.Services;
 public static class IngestionExtensions
 {
     /// <summary>
-    /// Text extraction, OCR, embedding and retrieval of documents. Uploaded documents are embedded by a background
+    /// Text extraction, OCR and embedding of documents. Uploaded documents are embedded by a background
     /// worker; like the wiki worker, it assumes a single API instance.
     /// </summary>
     public static IServiceCollection AddDocuments(this IServiceCollection services, IConfiguration config)
@@ -17,7 +17,7 @@ public static class IngestionExtensions
             .Validate(o => o.SaveCommandTimeoutSeconds is >= 1 and <= 86400, "Ingestion:SaveCommandTimeoutSeconds must be between 1 and 86400.")
             .ValidateOnStart();
         services.AddSingleton<EmbeddingService>();
-        services.AddScoped<RagService>();
+        services.AddScoped<DocumentIngestion>();
         services.AddSingleton<DocumentTextExtractor>();
         services.AddSingleton<DocumentIndexQueue>();
         services.AddHostedService<DocumentIndexWorker>();

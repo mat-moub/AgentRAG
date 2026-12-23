@@ -66,6 +66,13 @@ public sealed class LibraryAccess(AppDbContext db)
         return snapshot.Documents(db, folderId);
     }
 
+    /// <param name="documentId">Keeps this document only; the query is empty when the user cannot read it.</param>
+    public async Task<IQueryable<KnowledgeDocument>> ReadableDocumentsAsync(string userId, int? folderId, int? documentId, CancellationToken ct)
+    {
+        var documents = await ReadableDocumentsAsync(userId, folderId, ct);
+        return documentId is { } id ? documents.Where(d => d.Id == id) : documents;
+    }
+
     public async Task<string> RevisionAsync(LibrarySnapshot snapshot, CancellationToken ct)
     {
         var documents = await snapshot.Documents(db).OrderBy(d => d.Id).Select(d => new { d.Id, d.FolderId }).ToListAsync(ct);
@@ -77,8 +84,23 @@ public sealed class LibraryAccess(AppDbContext db)
         }))));
     }
 
-    public static async Task<IDbContextTransaction?> BeginMutationAsync(AppDbContext db, CancellationToken ct) =>
-        db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
+    /// <summary>
+    /// Starts a change of several steps to the library, undone unless it is committed. Serializable, so the access checked
+    /// inside still holds when it is saved.
+    /// </summary>
+    public async Task<LibraryMutation> BeginMutationAsync(CancellationToken ct) =>
+        new(db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null);
+}
+
+/// <summary>The transaction of a library change; without a transaction on databases that have none, such as the in-memory one.</summary>
+public sealed class LibraryMutation(IDbContextTransaction? transaction) : IAsyncDisposable
+{
+    /// <summary>For a single save that needs no transaction of its own.</summary>
+    public static readonly LibraryMutation None = new(null);
+
+    public Task CommitAsync(CancellationToken ct) => transaction?.CommitAsync(ct) ?? Task.CompletedTask;
+
+    public ValueTask DisposeAsync() => transaction?.DisposeAsync() ?? ValueTask.CompletedTask;
 }
 
 public sealed class LibrarySnapshot(string userId, IReadOnlyList<KnowledgeFolder> folders, IReadOnlyList<FolderMember> members)

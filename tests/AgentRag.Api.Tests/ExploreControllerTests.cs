@@ -41,7 +41,7 @@ public class ExploreControllerTests
         Assert.Equal(404, error.Status);
     }
 
-    private static ExploreController Controller(WikiTestDb db, string user) => new(db, null!)
+    private static ExploreController Controller(WikiTestDb db, string user) => new(db, TestServices.Access(db), null!)
     {
         ControllerContext = new ControllerContext
         {

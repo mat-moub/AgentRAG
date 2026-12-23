@@ -10,7 +10,7 @@ namespace AgentRag.Api.Controllers;
 public record ExploreRequest(string? Query, int? DocumentId, int? FolderId = null);
 
 [ApiController, Authorize, Route("api/explore")]
-public class ExploreController(AppDbContext db, EmbeddingService embeddings) : UserControllerBase
+public class ExploreController(AppDbContext db, LibraryAccess access, EmbeddingService embeddings) : UserControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Explore(ExploreRequest request, CancellationToken ct)
@@ -18,7 +18,6 @@ public class ExploreController(AppDbContext db, EmbeddingService embeddings) : U
         var query = request.Query?.Trim() ?? "";
         if (query.Length > 2000) return BadRequest(new ProblemDetails { Detail = ServerMessages.Localize("Search text must be 2,000 characters or fewer.") });
         var owner = UserId;
-        var access = new LibraryAccess(db);
         var documents = await access.ReadableDocumentsAsync(owner, request.FolderId, ct);
         if (request.DocumentId is { } requestedDocument && !await documents.AnyAsync(d => d.Id == requestedDocument, ct))
             throw new LibraryException(404, "This document is unavailable in the selected sources.");
@@ -49,7 +48,7 @@ public class ExploreController(AppDbContext db, EmbeddingService embeddings) : U
             // Files split on line ends (an indexed README, say) are shown with their line numbers.
             FirstLine = r.StartLine,
             X = points[i][0], Y = points[i][1],
-            Score = search == null ? (double?)null : RagService.Cosine(vectors[i], search),
+            Score = search == null ? (double?)null : PassageProjection.Cosine(vectors[i], search),
             Exact = query.Length > 0 && r.Content.Contains(query, StringComparison.OrdinalIgnoreCase)
         }) });
     }

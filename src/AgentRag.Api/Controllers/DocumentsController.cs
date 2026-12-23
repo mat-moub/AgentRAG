@@ -36,16 +36,16 @@ public record DocumentContentEvent(string Type, int? Id = null, string? Title = 
 public record IngestionEvent(string Type, IngestionProgress? Progress = null, DocumentDto? Document = null, string? Error = null, bool AccessChanged = false);
 
 [ApiController, Authorize, Route("api/documents")]
-public class DocumentsController(AppDbContext db, RagService rag, ILogger<DocumentsController> logger,
+public class DocumentsController(AppDbContext db, LibraryAccess access, DocumentIngestion ingestion, ILogger<DocumentsController> logger,
     TimeProvider? timeProvider = null, DocumentIndexQueue? indexQueue = null, DocumentOcrQueue? ocrQueue = null) : UserControllerBase
 {
     [HttpGet]
     public async Task<IEnumerable<DocumentDto>> List(CancellationToken ct)
     {
-        var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
-        var rows = await access.Documents(db).OrderByDescending(d => d.CreatedUtc)
+        var snapshot = await access.LoadAsync(UserId, ct);
+        var rows = await snapshot.Documents(db).OrderByDescending(d => d.CreatedUtc)
             .Select(d => new { Document = d, Chunks = d.Chunks.Count }).ToListAsync(ct);
-        return rows.Select(d => DocumentDto.From(d.Document, d.Chunks, access.CanWriteDocument(d.Document)));
+        return rows.Select(d => DocumentDto.From(d.Document, d.Chunks, snapshot.CanWriteDocument(d.Document)));
     }
 
     /// <summary>Characters sent per text event when streaming stored document text.</summary>
@@ -61,8 +61,8 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
     [HttpGet("{id:int}/content"), DisableRequestTimeout]
     public async Task<IActionResult> Content(int id, CancellationToken ct)
     {
-        var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
-        var document = await access.Documents(db).Where(d => d.Id == id)
+        var snapshot = await access.LoadAsync(UserId, ct);
+        var document = await snapshot.Documents(db).Where(d => d.Id == id)
             .Select(d => new { d.Id, d.Title, d.Indexed, Chunks = d.Chunks.Count, HasText = d.Text != null, Lines = d.RepositoryId != null }).SingleOrDefaultAsync(ct);
         if (document is null) return NotFound(new ProblemDetails { Status = 404, Detail = ServerMessages.Localize("This document is unavailable.") });
 
@@ -122,11 +122,11 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         {
             page.Add(chunk);
             if (page.Count < LegacyChunkPageSize) continue;
-            await write(RagService.ReconstructText(page, continuation));
+            await write(PassageText.ReconstructText(page, continuation));
             continuation = true;
             page.Clear();
         }
-        if (page.Count > 0) await write(RagService.ReconstructText(page, continuation));
+        if (page.Count > 0) await write(PassageText.ReconstructText(page, continuation));
     }
 
     /// <summary>Writes text in fixed-size segments without ever splitting a UTF-16 surrogate pair across events.</summary>
@@ -155,7 +155,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
             return BadRequest(ServerMessages.Localize("Title and content are required."));
         try
         {
-            var doc = await rag.IngestAsync(UserId, LibraryController.Name(req.Title), req.Content, null, ct, req.FolderId, req.Index);
+            var doc = await ingestion.IngestAsync(UserId, LibraryController.Name(req.Title), req.Content, null, ct, req.FolderId, req.Index);
             return DocumentDto.From(doc, doc.Chunks.Count, true);
         }
         catch (ClientResultException ex) when (ex.Status == 429)
@@ -174,7 +174,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         [FromServices] DocumentTextExtractor extractor, CancellationToken ct, [FromForm] int? folderId = null, [FromForm] bool index = true,
         [FromForm] bool ocr = true, [FromServices] ScannedDocuments? scans = null)
     {
-        if (folderId is { } id) (await new LibraryAccess(db).LoadAsync(UserId, ct)).Require(id, write: true);
+        if (folderId is { } id) (await access.LoadAsync(UserId, ct)).Require(id, write: true);
         string content;
         ScannedFile? scan;
         try
@@ -213,7 +213,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         }
 
         LibraryController.Name(req.Title);
-        if (req.FolderId is { } folderId) (await new LibraryAccess(db).LoadAsync(UserId, ct)).Require(folderId, write: true);
+        if (req.FolderId is { } folderId) (await access.LoadAsync(UserId, ct)).Require(folderId, write: true);
 
         var userId = UserId;
         using var scope = logger.BeginScope(new Dictionary<string, object> { ["RequestId"] = HttpContext.TraceIdentifier, ["UserId"] = userId });
@@ -222,7 +222,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
             try
             {
                 // Only the passages are saved here: embedding runs in DocumentIndexWorker, so the upload ends in seconds.
-                var doc = await rag.IngestAsync(userId, req.Title.Trim(), req.Content,
+                var doc = await ingestion.IngestAsync(userId, req.Title.Trim(), req.Content,
                     progress => _ = write(new("progress", Progress: progress)).AsTask(), token, req.FolderId, req.Index, background: true);
                 await write(new("completed", Document: DocumentDto.From(doc, doc.Chunks.Count, true)));
             }
@@ -249,16 +249,16 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        await using var transaction = await LibraryAccess.BeginMutationAsync(db, ct);
-        var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
-        var doc = await access.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct);
+        await using var mutation = await access.BeginMutationAsync(ct);
+        var snapshot = await access.LoadAsync(UserId, ct);
+        var doc = await snapshot.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct);
         if (doc is null) return NotFound();
-        if (!access.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow deleting documents.");
+        if (!snapshot.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow deleting documents.");
         indexQueue?.Cancel(id);
         ocrQueue?.Cancel(id);
         db.Documents.Remove(doc);
         await db.SaveChangesAsync(ct);
-        if (transaction is not null) await transaction.CommitAsync(ct);
+        await mutation.CommitAsync(ct);
         return NoContent();
     }
 
@@ -266,10 +266,10 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
     [HttpPost("{id:int}/index")]
     public async Task<ActionResult<DocumentDto>> RetryIndexing(int id, CancellationToken ct)
     {
-        var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
-        var doc = await access.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct)
+        var snapshot = await access.LoadAsync(UserId, ct);
+        var doc = await snapshot.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct)
             ?? throw new LibraryException(404, "This document is unavailable.");
-        if (!access.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow editing documents.");
+        if (!snapshot.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow editing documents.");
         if (doc.IndexingStatus != DocumentIndexing.Failed) throw new LibraryException(409, "This document is not waiting for a new indexing attempt.");
         db.Attach(doc);
         var reading = await db.DocumentScans.AnyAsync(s => s.DocumentId == id, ct);
@@ -286,29 +286,29 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
     public async Task<IActionResult> Rename(int id, RenameRequest request, CancellationToken ct)
     {
         var name = LibraryController.Name(request.Name);
-        await using var transaction = await LibraryAccess.BeginMutationAsync(db, ct);
-        var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
-        var doc = await access.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct)
+        await using var mutation = await access.BeginMutationAsync(ct);
+        var snapshot = await access.LoadAsync(UserId, ct);
+        var doc = await snapshot.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct)
             ?? throw new LibraryException(404, "This document is unavailable.");
-        if (!access.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow editing documents.");
+        if (!snapshot.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow editing documents.");
         db.Attach(doc);
         doc.Title = name;
         await db.SaveChangesAsync(ct);
-        if (transaction is not null) await transaction.CommitAsync(ct);
+        await mutation.CommitAsync(ct);
         return NoContent();
     }
 
     [HttpPost("{id:int}/move")]
     public async Task<IActionResult> Move(int id, MoveRequest request, CancellationToken ct)
     {
-        await using var transaction = await LibraryAccess.BeginMutationAsync(db, ct);
-        var access = await new LibraryAccess(db).LoadAsync(UserId, ct);
-        var doc = await access.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct)
+        await using var mutation = await access.BeginMutationAsync(ct);
+        var snapshot = await access.LoadAsync(UserId, ct);
+        var doc = await snapshot.Documents(db).SingleOrDefaultAsync(d => d.Id == id, ct)
             ?? throw new LibraryException(404, "This document is unavailable.");
-        if (!access.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow moving documents.");
+        if (!snapshot.CanWriteDocument(doc)) throw new LibraryException(403, "Read access does not allow moving documents.");
         if (request.FolderId is { } targetId)
         {
-            var target = access.Require(targetId, write: true);
+            var target = snapshot.Require(targetId, write: true);
             if (target.OwnerId != doc.OwnerId) throw new LibraryException(400, "Moving between different owners is not supported.");
         }
         else if (doc.OwnerId != UserId)
@@ -316,8 +316,8 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
             throw new LibraryException(403, "Only the owner can move content outside a shared folder.");
         }
 
-        var from = doc.FolderId is { } source ? access.ShareRoot(source) : null;
-        var to = request.FolderId is { } destination ? access.ShareRoot(destination) : null;
+        var from = doc.FolderId is { } source ? snapshot.ShareRoot(source) : null;
+        var to = request.FolderId is { } destination ? snapshot.ShareRoot(destination) : null;
         if (from != to)
         {
             if (doc.OwnerId != UserId) throw new LibraryException(403, "Only the owner can change the sharing perimeter.");
@@ -326,7 +326,7 @@ public class DocumentsController(AppDbContext db, RagService rag, ILogger<Docume
         db.Attach(doc);
         doc.FolderId = request.FolderId;
         await db.SaveChangesAsync(ct);
-        if (transaction is not null) await transaction.CommitAsync(ct);
+        await mutation.CommitAsync(ct);
         return NoContent();
     }
 }

@@ -14,7 +14,7 @@ public class RagAgentFactoryTests
             new(title, "Another document with the same title.", 0.8, 8, 12)
         };
 
-        using var json = JsonDocument.Parse(RagAgentFactory.FormatSearchResults(results));
+        using var json = JsonDocument.Parse(AgentSourceTools.Format(results));
         var passages = json.RootElement.GetProperty("passages");
 
         Assert.Equal(2, passages.GetArrayLength());
@@ -29,7 +29,7 @@ public class RagAgentFactoryTests
     [Fact]
     public void SearchResults_EmptySearch_HasNoCitablePassages()
     {
-        using var json = JsonDocument.Parse(RagAgentFactory.FormatSearchResults([]));
+        using var json = JsonDocument.Parse(AgentSourceTools.Format([]));
 
         Assert.Equal(0, json.RootElement.GetProperty("passages").GetArrayLength());
     }

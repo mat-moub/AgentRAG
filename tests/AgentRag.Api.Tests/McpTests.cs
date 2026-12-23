@@ -113,7 +113,7 @@ public class McpTests
             var bob = await db.Documents.SingleAsync(d => d.OwnerId == "bob");
             (aliceDocument, bobDocument) = (alice.Id, bob.Id);
             var text = string.Concat(Enumerable.Range(0, 120).Select(i => $"Sentence {i} about the SAVS service. "));
-            db.Chunks.AddRange(RagService.Chunk(text).Select((content, index) => new DocumentChunk { DocumentId = alice.Id, Index = index, Content = content }));
+            db.Chunks.AddRange(PassageText.Chunk(text).Select((content, index) => new DocumentChunk { DocumentId = alice.Id, Index = index, Content = content }));
             db.Chunks.Add(new DocumentChunk { DocumentId = bob.Id, Index = 0, Content = "Bob also wrote about the SAVS service." });
             await db.SaveChangesAsync();
         }
@@ -312,8 +312,8 @@ public class McpTests
         builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new FailingEmbeddings());
         builder.Services.AddOptions<EmbeddingOptions>();
         builder.Services.AddSingleton<EmbeddingService>();
-        builder.Services.AddSingleton<RagAgentFactory>();
-        builder.Services.AddScoped<RagService>();
+        builder.Services.AddScoped<RagAgentFactory>();
+        builder.Services.AddLibrary().AddRetrieval();
         builder.Services.AddSingleton<WikiRunQueue>();
         builder.Services.AddScoped<WikiService>();
         builder.Services.AddRagMcp();

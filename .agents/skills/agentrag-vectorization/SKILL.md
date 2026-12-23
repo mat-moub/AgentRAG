@@ -5,16 +5,16 @@ description: How AgentRAG turns documents and repository files into searchable p
 
 # Vectorization and retrieval
 
-All of it lives in `src/AgentRag.Api/Services/` (`RagService`, `EmbeddingService`, `DocumentTextExtractor`,
-`RepositorySyncService`, `PassageProjection`, `PassageSampling`) and `Data/AppDbContext.cs` (indexes).
+All of it lives in `src/AgentRag.Api/Services/` (`DocumentIngestion`, `EmbeddingService`, `DocumentTextExtractor`,
+`RepositorySyncService`, `PassageProjection`, `PassageSampling`; retrieval in `Retrieval/`) and `Data/AppDbContext.cs` (indexes).
 
 ## Pipeline
 
 ```
 upload / paste / repository file
   └─ DocumentTextExtractor   PDF (PdfPig, page by page), TXT, MD, CSV; UTF-8 or UTF-16 BOM; 10 MB, 10M chars
-       └─ RagService.Chunk       prose: 800 chars, 100 overlap  (PassageOverlap = 100)
-          RagService.ChunkLines  code:  ≤ 1500 chars on line ends, no overlap, StartLine set (PassageOverlap = 0)
+       └─ PassageText.Chunk      prose: 800 chars, 100 overlap  (PassageOverlap = 100)
+          PassageText.ChunkLines code:  ≤ 1500 chars on line ends, no overlap, StartLine set (PassageOverlap = 0)
             ├─ uploads (IngestAsync background: true): passages saved without vectors, IndexingStatus = pending
             │    └─ DocumentIndexWorker (BackgroundService), one document at a time, oldest first
             │         └─ EmbeddingService.GenerateAsync per batch, SaveChanges per batch with IndexedChunks
@@ -60,15 +60,19 @@ upload / paste / repository file
   not supported.
 - Wiki pages have the same pair of indexes (embedding of title + summary, content trigram).
 
-## Retrieval levels (`RagService`)
+## Retrieval levels (`Services/Retrieval/`)
+
+One class per need: `PassageGrep`, `PassageSearch`, `DocumentReader`, `CitedSourceReader` (passages shown under an
+answer). They share the pure helpers `PassageText` (split and rebuild) and `PassageExcerpt` (locate and cut), the
+`DocumentFilters` extensions, and `AppDbContextExtensions.WithLocalSettingAsync` for the PostgreSQL settings.
 
 | Level | Method | MCP tool | How |
 |-------|--------|----------|-----|
-| Literal / regex | `GrepAsync` / `GrepChunks` | `grep_passages` | `ILIKE` with `EscapeLike`, or POSIX regex with `RegexOptions.Multiline` (`^`/`$` at line ends); `statement_timeout = 15s`; returns totals, top documents (≤ 20), excerpts, line for code, `definition` for declaration lines (moved first among the first 200 matches) and a `hint` above 50 unnarrowed matches; `path` matches the title or `SourcePath` |
-| Indexed semantic | `SearchAsync(exact: false)` | `search_knowledge_base` | `ORDER BY embedding <=> query LIMIT top` with `SET LOCAL hnsw.iterative_scan = relaxed_order` |
-| Exhaustive semantic | `SearchAsync(exact: true)` | `search_exhaustive` | same query with `SET LOCAL enable_indexscan = off` (exact scan) |
-| Read | `ReadPassagesAsync` | `read_passages` | consecutive passages, overlap removed, first and last line for code; can start at the passage holding a line, and take a path (`ResolvePathAsync`) |
-| Outline | `OutlineAsync` | `outline_document` | `CodeMap.Outline` for code (declarations, constants, routes) or Markdown headings, each with its line and passage; no embedding |
+| Literal / regex | `PassageGrep.GrepAsync` / `GrepChunks` | `grep_passages` | `ILIKE` with `EscapeLike`, or POSIX regex with `RegexOptions.Multiline` (`^`/`$` at line ends); `statement_timeout = 15s`; returns totals, top documents (≤ 20), excerpts, line for code, `definition` for declaration lines (moved first among the first 200 matches) and a `hint` above 50 unnarrowed matches; `path` matches the title or `SourcePath` |
+| Indexed semantic | `PassageSearch.SearchAsync(exact: false)` | `search_knowledge_base` | `ORDER BY embedding <=> query LIMIT top` with `SET LOCAL hnsw.iterative_scan = relaxed_order` |
+| Exhaustive semantic | `PassageSearch.SearchAsync(exact: true)` | `search_exhaustive` | same query with `SET LOCAL enable_indexscan = off` (exact scan) |
+| Read | `DocumentReader.ReadPassagesAsync` | `read_passages` | consecutive passages, overlap removed, first and last line for code; can start at the passage holding a line, and take a path (`ResolvePathAsync`) |
+| Outline | `DocumentReader.OutlineAsync` | `outline_document` | `CodeMap.Outline` for code (declarations, constants, routes) or Markdown headings, each with its line and passage; no embedding |
 
 Code and wiki pages get no passage embeddings on purpose: code is reached by grep, outlines and the wiki's
 resolved citations; a wiki page has a single embedding of its title and summary.
@@ -76,7 +80,7 @@ resolved citations; a wiki page has a single embedding of its title and summary.
 `PassageOverlap` has no database default: with one, EF Core leaves out the CLR default 0 of code files and
 PostgreSQL stores the default, which made `read_passages` cut 100 characters at each seam of code.
 
-Performance invariants, protected by SQL-translation tests in `RagServiceTests`:
+Performance invariants, protected by SQL-translation tests in `RetrievalTests`:
 - Accessible document ids are passed as a materialized list (`"DocumentId" = ANY (...)`), not a subquery,
   otherwise PostgreSQL sorts every passage and the HNSW index is skipped.
 - The ORDER BY of the indexed search must be the distance only.
@@ -86,7 +90,7 @@ Performance invariants, protected by SQL-translation tests in `RagServiceTests`:
 ## Explore map
 
 `ExploreController` samples at most 500 passages in stable id order (`PassageSampling`), projects them in 2D
-with power-iteration PCA (`PassageProjection`), and scores with full-vector cosine (`RagService.Cosine`).
+with power-iteration PCA (`PassageProjection`), and scores with full-vector cosine (`PassageProjection.Cosine`).
 
 ## When changing something here
 

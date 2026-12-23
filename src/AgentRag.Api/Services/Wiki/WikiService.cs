@@ -60,7 +60,7 @@ public record WikiTrace(IReadOnlyList<WikiPageSummary> Pages, IReadOnlyList<Wiki
     IReadOnlyList<WikiSourceDto> Sources, IReadOnlyList<WikiCitationDto>? Citations = null);
 
 /// <summary>Reads and administers wikis. Every read of the HTTP API and of the MCP tools goes through here.</summary>
-public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQueue queue, QuotaService? quotas = null)
+public class WikiService(AppDbContext db, LibraryAccess access, EmbeddingService embeddings, WikiRunQueue queue, QuotaService? quotas = null)
 {
     public const int MaxGraphNodes = 1500;
     private const string Unavailable = "This wiki is unavailable or you no longer have access.";
@@ -91,7 +91,7 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
     public async Task<(Wiki Wiki, LibrarySnapshot Snapshot)> RequireAsync(string userId, int wikiId, CancellationToken ct, bool write = false, bool owner = false)
     {
         var wiki = await db.Wikis.SingleOrDefaultAsync(w => w.Id == wikiId, ct) ?? throw new LibraryException(404, Unavailable);
-        var snapshot = await new LibraryAccess(db).LoadAsync(userId, ct);
+        var snapshot = await access.LoadAsync(userId, ct);
         if (snapshot.Role(wiki.FolderId) is null) throw new LibraryException(404, Unavailable);
         snapshot.Require(wiki.FolderId, write, owner);
         return (wiki, snapshot);
@@ -99,7 +99,7 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
 
     public async Task<IReadOnlyList<WikiDto>> ListAsync(string userId, CancellationToken ct)
     {
-        var snapshot = await new LibraryAccess(db).LoadAsync(userId, ct);
+        var snapshot = await access.LoadAsync(userId, ct);
         var readable = snapshot.Folders.Keys.Where(id => snapshot.Role(id) is not null).ToArray();
         var wikis = await db.Wikis.AsNoTracking().Where(w => readable.Contains(w.FolderId)).OrderBy(w => w.Id).ToListAsync(ct);
         var result = new List<WikiDto>();
@@ -115,15 +115,15 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
 
     public async Task<WikiDto> CreateAsync(string userId, int folderId, string? language, string? guidelines, CancellationToken ct)
     {
-        await using var transaction = await LibraryAccess.BeginMutationAsync(db, ct);
-        var snapshot = await new LibraryAccess(db).LoadAsync(userId, ct);
+        await using var mutation = await access.BeginMutationAsync(ct);
+        var snapshot = await access.LoadAsync(userId, ct);
         snapshot.Require(folderId, write: true);
         if (await db.Wikis.AnyAsync(w => w.FolderId == folderId, ct)) throw new LibraryException(409, "This folder already has a wiki.");
         if (quotas is not null) await quotas.EnsureCanCreateWikiAsync(userId, ct);
         var wiki = new Wiki { FolderId = folderId, Language = Language(language), Guidelines = Guidelines(guidelines), CreatedById = userId };
         db.Wikis.Add(wiki);
         await db.SaveChangesAsync(ct);
-        if (transaction is not null) await transaction.CommitAsync(ct);
+        await mutation.CommitAsync(ct);
         return await DescribeAsync(wiki, snapshot, ct);
     }
 
@@ -195,7 +195,7 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
     /// <summary>The wikis the user can read, with their freshness, for agents choosing where to look.</summary>
     public async Task<IReadOnlyList<WikiOverviewDto>> OverviewAsync(string userId, CancellationToken ct)
     {
-        var snapshot = await new LibraryAccess(db).LoadAsync(userId, ct);
+        var snapshot = await access.LoadAsync(userId, ct);
         var readable = snapshot.Folders.Keys.Where(id => snapshot.Role(id) is not null).ToArray();
         var wikis = await db.Wikis.AsNoTracking().Where(w => readable.Contains(w.FolderId)).OrderBy(w => w.Id).ToListAsync(ct);
         var result = new List<WikiOverviewDto>();
@@ -315,7 +315,7 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
             .ThenByDescending(p => p.Summary.Contains(query, StringComparison.OrdinalIgnoreCase))
             .Take(top)
             .Select(p => new WikiPageHit(p.Slug, p.Title, p.Kind, p.Summary, "literal",
-                p.Content.Contains(query, StringComparison.OrdinalIgnoreCase) ? RagService.Excerpt(p.Content, query, false, false) : null))
+                p.Content.Contains(query, StringComparison.OrdinalIgnoreCase) ? PassageExcerpt.Excerpt(p.Content, query, false, false) : null))
             .ToList();
         if (hits.Count < top) hits.AddRange(await TermHitsAsync(visible, query, top - hits.Count, hits.Select(h => h.Slug).ToHashSet(), ct));
         if (hits.Count >= top || !db.Database.IsRelational()) return hits;
@@ -436,7 +436,7 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
     /// <summary>Document that currently holds a repository file, so a repo: citation can be opened.</summary>
     public async Task<int> ResolveRepositoryFileAsync(string userId, int repositoryId, string path, CancellationToken ct)
     {
-        var documents = await new LibraryAccess(db).ReadableDocumentsAsync(userId, ct: ct);
+        var documents = await access.ReadableDocumentsAsync(userId, ct: ct);
         var id = await documents.Where(d => d.RepositoryId == repositoryId && d.SourcePath == path).Select(d => (int?)d.Id).FirstOrDefaultAsync(ct);
         return id ?? throw new LibraryException(404, "This file is no longer in the synchronised repository.");
     }
@@ -500,7 +500,7 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
             .Take(top)
             .Select(p => new WikiPageHit(p.Slug, p.Title, p.Kind, p.Summary, "terms",
                 terms.FirstOrDefault(t => p.Content.Contains(t, StringComparison.OrdinalIgnoreCase)) is { } term
-                    ? RagService.Excerpt(p.Content, term, false, false)
+                    ? PassageExcerpt.Excerpt(p.Content, term, false, false)
                     : null))
             .ToList();
     }
@@ -513,7 +513,7 @@ public class WikiService(AppDbContext db, EmbeddingService embeddings, WikiRunQu
             return pages.Where(p => p.Title.ToLower().Contains(lower) || p.Summary.ToLower().Contains(lower) ||
                                     string.Join("\n", p.Aliases).ToLower().Contains(lower) || (content && p.Content.ToLower().Contains(lower)));
         }
-        var like = "%" + RagService.EscapeLike(text) + "%";
+        var like = "%" + DocumentFilters.EscapeLike(text) + "%";
         return pages.Where(p => EF.Functions.ILike(p.Title, like, @"\") || EF.Functions.ILike(p.Summary, like, @"\") ||
                                 p.Aliases.Any(a => EF.Functions.ILike(a, like, @"\")) || (content && EF.Functions.ILike(p.Content, like, @"\")));
     }

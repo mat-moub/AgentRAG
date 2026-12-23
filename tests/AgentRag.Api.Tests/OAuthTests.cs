@@ -350,12 +350,14 @@ public class OAuthTests
 
             builder.Services.Configure<GoogleOptions>("Google", o => o.Backchannel = new HttpClient(new GoogleBackchannel()));
             builder.Services.AddControllersWithViews().AddApplicationPart(typeof(OAuthController).Assembly);
-            builder.Services.AddScoped<RagService>();
+            builder.Services.AddLibrary().AddRetrieval();
+            builder.Services.AddSingleton<DocumentIndexQueue>();
+            builder.Services.AddScoped<DocumentIngestion>();
             builder.Services.AddSingleton<IChatClient>(new NoModels());
             builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new NoModels());
             builder.Services.AddOptions<EmbeddingOptions>();
             builder.Services.AddSingleton<EmbeddingService>();
-            builder.Services.AddSingleton<RagAgentFactory>();
+            builder.Services.AddScoped<RagAgentFactory>();
             builder.Services.AddRagMcp();
             var app = builder.Build();
             app.UseAgentRagLocalization();

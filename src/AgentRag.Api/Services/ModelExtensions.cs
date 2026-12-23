@@ -51,7 +51,7 @@ public static class ModelExtensions
                 // Ingestion owns retries so the UI sees quota waits rather than hidden SDK retries.
                 RetryPolicy = new ClientRetryPolicy(0)
             }).GetEmbeddingClient(settings.EmbeddingModel).AsIEmbeddingGenerator(), provider.GetRequiredService<AiUsageRecorder>()));
-        services.AddSingleton<RagAgentFactory>();
+        services.AddScoped<RagAgentFactory>();
         return services;
     }
 

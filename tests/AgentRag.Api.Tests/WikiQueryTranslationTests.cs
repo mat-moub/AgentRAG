@@ -22,7 +22,7 @@ public class WikiQueryTranslationTests
     public void VisiblePages_TranslatesToPostgres_HidingPagesWithUnreadableSources()
     {
         using var db = Postgres();
-        var service = new WikiService(db, null!, new WikiRunQueue());
+        var service = new WikiService(db, new(db), null!, new WikiRunQueue());
 
         var sql = service.VisiblePages(Snapshot(), 7).ToQueryString();
 
@@ -42,7 +42,7 @@ public class WikiQueryTranslationTests
     public void Containing_TranslatesAliasSearchOnTextArrayToPostgres()
     {
         using var db = Postgres();
-        var service = new WikiService(db, null!, new WikiRunQueue());
+        var service = new WikiService(db, new(db), null!, new WikiRunQueue());
 
         var sql = service.Containing(db.WikiPages, "50%_off", content: true).ToQueryString();
 
@@ -60,7 +60,7 @@ public class WikiQueryTranslationTests
     public void Containing_WithoutContent_LeavesThePageBodyOutOfThePredicate()
     {
         using var db = Postgres();
-        var service = new WikiService(db, null!, new WikiRunQueue());
+        var service = new WikiService(db, new(db), null!, new WikiRunQueue());
 
         var sql = service.Containing(db.WikiPages, "order", content: false).ToQueryString();
 
@@ -72,7 +72,7 @@ public class WikiQueryTranslationTests
     public void TraceAndGraphQueries_TranslateToPostgres()
     {
         using var db = Postgres();
-        var service = new WikiService(db, null!, new WikiRunQueue());
+        var service = new WikiService(db, new(db), null!, new WikiRunQueue());
         var visible = service.VisiblePages(Snapshot(), 7);
         var suffix = ":src/Orders/OrderService.cs";
         var ids = new[] { 1, 2 };

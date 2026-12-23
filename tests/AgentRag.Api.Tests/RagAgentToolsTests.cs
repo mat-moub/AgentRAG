@@ -145,8 +145,7 @@ public class RagAgentToolsTests
         int? folderId = null, SourceLedger? sources = null, bool wikis = true)
     {
         using var client = new ToolCapturingClient();
-        var agent = new RagAgentFactory(client).Create(new RagService(db, null!), user, folderId: folderId,
-            wikis: wikis ? library.Service(db) : null, db: db, sources: sources);
+        var agent = TestServices.Agents(client, db, wikis ? library.Service(db) : null).Create(user, folderId, sources);
         await agent.RunAsync("Question");
         return client.Tools.ToDictionary(t => t.Name);
     }

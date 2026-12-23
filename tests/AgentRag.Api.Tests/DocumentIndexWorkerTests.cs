@@ -192,7 +192,7 @@ public class DocumentIndexWorkerTests
         Assert.Equal((status, expected), (dto.IndexingStatus, dto.IndexedChunks));
     }
 
-    private static DocumentsController Controller(AppDbContext db, string user, DocumentIndexQueue queue) => new(db, null!,
+    private static DocumentsController Controller(AppDbContext db, string user, DocumentIndexQueue queue) => new(db, TestServices.Access(db), null!,
         NullLogger<DocumentsController>.Instance, indexQueue: queue)
     {
         ControllerContext = new ControllerContext

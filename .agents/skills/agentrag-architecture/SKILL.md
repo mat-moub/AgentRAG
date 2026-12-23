@@ -41,7 +41,7 @@ Browser (web/) ──/api──▶ Controllers ──▶ Services ──▶ AppD
 MCP client ─────/mcp──▶ RagMcpTools ─┘        │
 McpBridge (stdio) ─HTTP─┘                     ├──▶ EmbeddingService ──▶ IEmbeddingGenerator (OpenAI/Azure)
                                               ├──▶ RagAgentFactory ──▶ IChatClient (Responses API)
-WikiRunWorker (BackgroundService) ──▶ WikiBuilder ──▶ WikiModel / RagService tools
+WikiRunWorker (BackgroundService) ──▶ WikiBuilder ──▶ WikiModel / retrieval tools
 DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of uploaded documents)
 ```
 
@@ -84,12 +84,12 @@ DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of u
 ## Design principles applied here
 
 - **Single Responsibility**: one service per concern (`EmbeddingService` only talks to the model and
-  handles rate limits; `RagService` chunks, stores and searches; `LibraryAccess` decides access).
+  handles rate limits; `DocumentIngestion` chunks and stores; the `Retrieval/` classes search and read; `LibraryAccess` decides access).
 - **Open/Closed**: new Git hosts implement `IRepositoryHost` and are registered in DI; `RepositoryHosts`
   picks the right one without changing callers.
 - **Liskov / Interface Segregation**: depend on small abstractions (`IChatClient`, `IEmbeddingGenerator`,
   `IRepositoryHost`) so fakes in tests are drop-in.
 - **Dependency Inversion**: services receive collaborators by primary-constructor injection; only
   the composition root (`Program.cs` and the `*Extensions` it calls) knows concrete providers.
-- Prefer pure static helpers for algorithms (`RagService.Chunk`, `CodeMap`, `WikiText`, `WikiDelta`,
+- Prefer pure static helpers for algorithms (`PassageText.Chunk`, `CodeMap`, `WikiText`, `WikiDelta`,
   `PassageProjection`) so they are testable without a database.

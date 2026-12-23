@@ -45,7 +45,7 @@ public sealed class WikiRunStats
 /// functional documentation and code, then indexing and checks. Every stage saves what it finished, so an
 /// interrupted run continues where it stopped.
 /// </summary>
-public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embeddings, IServiceScopeFactory scopes,
+public class WikiBuilder(AppDbContext db, LibraryAccess access, WikiModel model, EmbeddingService embeddings, IServiceScopeFactory scopes,
     IOptions<WikiOptions> options, ILogger<WikiBuilder> logger)
 {
     public const string OverviewSlug = "index";
@@ -132,7 +132,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
     // so a writer whose access was revoked cannot keep publishing pages from a long run.
     private async Task<LibrarySnapshot> StageAsync(Run run, string stage, int completed, int total, CancellationToken ct)
     {
-        var snapshot = await new LibraryAccess(db).LoadAsync(run.Row.RequestedById, ct);
+        var snapshot = await access.LoadAsync(run.Row.RequestedById, ct);
         snapshot.Require(run.Wiki.FolderId, write: true);
         Record(run.Row, run.Stats, stage, completed, total);
         await db.SaveChangesAsync(ct);
@@ -164,7 +164,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
 
     private async Task<Scope> ScopeAsync(Run run, CancellationToken ct)
     {
-        var snapshot = await new LibraryAccess(db).LoadAsync(run.Row.RequestedById, ct);
+        var snapshot = await access.LoadAsync(run.Row.RequestedById, ct);
         var listed = await WikiService.ScopeDocuments(db, snapshot, run.Wiki.FolderId)
             .Select(d => new ScopeDocument(d.Id, d.Title, d.RepositoryId, d.SourcePath, d.SourceSha)).ToListAsync(ct);
         var folders = snapshot.Descendants(run.Wiki.FolderId).ToArray();
@@ -785,7 +785,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
         {
             if (string.IsNullOrWhiteSpace(pattern) || pattern.Trim().Length is < 2 or > 200) return Serialize(new { error = "Provide a pattern of 2 to 200 characters." });
             await using var scope = scopes.CreateAsyncScope();
-            try { return Serialize(await scope.ServiceProvider.GetRequiredService<RagService>().GrepAsync(userId, pattern.Trim(), regex, limit: 10, ct: ct, folderId: folderId)); }
+            try { return Serialize(await scope.ServiceProvider.GetRequiredService<PassageGrep>().GrepAsync(userId, pattern.Trim(), regex, limit: 10, ct: ct, folderId: folderId)); }
             catch (Exception ex) when (ex is InvalidPatternException or LibraryException) { return Serialize(new { error = ex.Message }); }
         }
 
@@ -796,7 +796,7 @@ public class WikiBuilder(AppDbContext db, WikiModel model, EmbeddingService embe
             [Description("Number of passages, between 1 and 6.")] int count = 3)
         {
             await using var scope = scopes.CreateAsyncScope();
-            try { return Serialize(await scope.ServiceProvider.GetRequiredService<RagService>().ReadPassagesAsync(userId, documentId, Math.Max(from, 1), Math.Clamp(count, 1, 6), ct, folderId)); }
+            try { return Serialize(await scope.ServiceProvider.GetRequiredService<DocumentReader>().ReadPassagesAsync(userId, documentId, Math.Max(from, 1), Math.Clamp(count, 1, 6), ct, folderId)); }
             catch (LibraryException ex) { return Serialize(new { error = ex.Message }); }
         }
 

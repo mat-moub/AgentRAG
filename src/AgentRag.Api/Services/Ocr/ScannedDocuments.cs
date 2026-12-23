@@ -15,7 +15,7 @@ public sealed record ScannedFile(byte[] Content, string MediaType, IReadOnlyList
 public sealed class DocumentOcrQueue : BackgroundWorkQueue;
 
 /// <summary>Adds documents whose text is still to be read; <see cref="DocumentOcrWorker"/> does the reading.</summary>
-public sealed class ScannedDocuments(AppDbContext db, DocumentOcrQueue queue, IOptions<OcrOptions> options)
+public sealed class ScannedDocuments(AppDbContext db, LibraryAccess access, DocumentOcrQueue queue, IOptions<OcrOptions> options)
 {
     public bool Available => options.Value.Available;
 
@@ -32,11 +32,11 @@ public sealed class ScannedDocuments(AppDbContext db, DocumentOcrQueue queue, IO
                 Pages = [.. file.Pages.Select((text, i) => new DocumentScanPage { Number = i + 1, Text = text })],
             },
         };
-        await using var transaction = folderId is not null ? await LibraryAccess.BeginMutationAsync(db, ct) : null;
-        if (folderId is { } folder) document.OwnerId = (await new LibraryAccess(db).LoadAsync(userId, ct)).Require(folder, write: true).OwnerId;
+        await using var mutation = folderId is not null ? await access.BeginMutationAsync(ct) : LibraryMutation.None;
+        if (folderId is { } folder) document.OwnerId = (await access.LoadAsync(userId, ct)).Require(folder, write: true).OwnerId;
         db.Documents.Add(document);
         await db.SaveChangesAsync(ct);
-        if (transaction is not null) await transaction.CommitAsync(ct);
+        await mutation.CommitAsync(ct);
         queue.Signal();
         return document;
     }
@@ -55,14 +55,14 @@ public sealed class ScannedDocuments(AppDbContext db, DocumentOcrQueue queue, IO
             text.Append(trimmed);
         }
         var whole = text.ToString();
-        var passages = RagService.Chunk(whole).Select((content, i) =>
+        var passages = PassageText.Chunk(whole).Select((content, i) =>
         {
-            var from = i * (RagService.ChunkSize - RagService.ChunkOverlap);
+            var from = i * (PassageText.ChunkSize - PassageText.ChunkOverlap);
             return new DocumentChunk
             {
                 Index = i, Content = content,
                 Page = starts.FindLast(s => s.Offset <= from).Number,
-                Doubtful = starts.Exists(s => s.Doubtful && s.Offset < from + RagService.ChunkSize && s.End > from),
+                Doubtful = starts.Exists(s => s.Doubtful && s.Offset < from + PassageText.ChunkSize && s.End > from),
             };
         }).ToList();
         return (whole, passages);
