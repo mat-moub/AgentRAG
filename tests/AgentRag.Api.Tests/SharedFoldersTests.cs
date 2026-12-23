@@ -1,11 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using AgentRag.Api.Controllers;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -13,7 +10,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Pgvector;
 
 public class SharedFoldersTests
@@ -324,16 +320,7 @@ public class SharedFoldersTests
     private sealed class Host(WebApplication app, Generator generator) : IAsyncDisposable
     {
         public Generator Generator { get; } = generator;
-        public HttpClient Client(string user)
-        {
-            var client = app.GetTestClient();
-            var options = app.Services.GetRequiredService<IOptionsMonitor<BearerTokenOptions>>().Get(IdentityConstants.BearerScheme);
-            var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user)], IdentityConstants.BearerScheme));
-            var token = options.BearerTokenProtector.Protect(new AuthenticationTicket(principal,
-                new AuthenticationProperties { ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(30) }, IdentityConstants.BearerScheme));
-            client.DefaultRequestHeaders.Authorization = new("Bearer", token);
-            return client;
-        }
+        public HttpClient Client(string user) => app.SignedInClient(user);
         public async Task DatabaseAsync(Func<AppDbContext, Task> operation)
         {
             using var scope = app.Services.CreateScope();

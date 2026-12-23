@@ -31,6 +31,7 @@ xUnit `[Fact]` (and `[Theory]` for tables of cases), one `*Tests.cs` per unit or
 | Data behavior | `UseInMemoryDatabase(uniqueName)`; ignore `DocumentChunk.Embedding` in a derived context (no vector type in memory) | `WikiTestDb`, `RepositorySyncTests.TestDb` |
 | Model calls | small private fakes implementing `IChatClient` / `IEmbeddingGenerator<string, Embedding<float>>`; `FakeWikiModel` for the wiki (deterministic, counts calls) | `ChatStreamingTests`, `IngestionTests`, `WikiTestSupport` |
 | HTTP / auth / MCP end to end | build the app with `WebHost.UseTestServer()`, replace `AppDbContext` with in-memory, register fakes | `McpTests`, `OAuthTests`, `SharedFoldersTests` |
+| Signed-in requests and OAuth keys of a test host | `app.SignedInClient(user)` / `app.BearerToken(user)`; `o => o.AddTestKeys()` instead of ephemeral keys, which are slow to generate | `TestAuthentication`, `TestSigningKeys` |
 | Time and retries | `FakeTimeProvider` (Microsoft.Extensions.TimeProvider.Testing) | `IngestionTests` (22-minute call, heartbeats) |
 | Git hosts | fake `HttpMessageHandler` responses for GitHub / Azure DevOps | `RepositorySyncTests` |
 

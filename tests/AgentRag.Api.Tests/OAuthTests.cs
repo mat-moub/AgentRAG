@@ -328,7 +328,7 @@ public class OAuthTests
             builder.Services.AddAuthorization();
             builder.Services.AddAgentRagLocalization();
             builder.Services.AddIdentityApiEndpoints<ApplicationUser>().AddEntityFrameworkStores<AppDbContext>();
-            builder.Services.AddAgentRagOAuth(builder.Configuration, builder.Environment, o => o.AddEphemeralEncryptionKey().AddEphemeralSigningKey());
+            builder.Services.AddAgentRagOAuth(builder.Configuration, builder.Environment, o => o.AddTestKeys());
             var mail = new RecordingMailSender();
             builder.Services.AddSingleton<IMailSender>(mail);
             builder.Services.AddAgentRagEmailSignIn(builder.Configuration);
