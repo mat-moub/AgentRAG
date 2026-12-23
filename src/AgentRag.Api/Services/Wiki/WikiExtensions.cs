@@ -14,7 +14,7 @@ public static class WikiExtensions
             .ValidateOnStart();
         services.AddWikiQueries();
         services.AddScoped<WikiModel>();
-        services.AddScoped<WikiBuilder>();
+        services.AddWikiBuilder();
         services.AddHostedService<WikiRunWorker>();
         return services;
     }
@@ -30,6 +30,22 @@ public static class WikiExtensions
         services.AddScoped<WikiPageReader>();
         services.AddScoped<WikiSearch>();
         services.AddScoped<WikiGraphReader>();
+        return services;
+    }
+
+    /// <summary>The stages of a build and what runs them in order.</summary>
+    internal static IServiceCollection AddWikiBuilder(this IServiceCollection services)
+    {
+        services.AddScoped<WikiRunTracker>();
+        services.AddScoped<WikiListing>();
+        services.AddScoped<WikiExtraction>();
+        services.AddScoped<WikiResolution>();
+        services.AddScoped<WikiWriting>();
+        services.AddScoped<WikiStructure>();
+        services.AddScoped<WikiImplementation>();
+        services.AddScoped<WikiOverviewWriter>();
+        services.AddScoped<WikiIndexing>();
+        services.AddScoped<WikiBuilder>();
         return services;
     }
 }

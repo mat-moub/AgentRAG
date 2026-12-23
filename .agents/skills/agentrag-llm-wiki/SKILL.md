@@ -13,9 +13,12 @@ Backend in `src/AgentRag.Api/Services/Wiki/`, entities in `Data/WikiEntities.cs`
 
 | File | Responsibility |
 |------|----------------|
-| `WikiBuilder.cs` | The staged pipeline for one run; every stage saves what it finished, so a run resumes after a restart |
+| `WikiBuilder.cs` | Runs the stages of one run in order; every stage saves what it finished, so a run resumes after a restart |
+| `Build/` | One class per stage (`WikiListing`, `WikiExtraction`, `WikiResolution`, `WikiWriting`, `WikiStructure`, `WikiImplementation`, `WikiIndexing` with `WikiOverviewWriter`), and what they share: `WikiBuild` and `WikiScope`, `WikiStages` (names), `WikiRunTracker` (progress and access re-check), `ModelCalls` (parallel calls, which errors stop a run), `PagePlanner` (in-memory: extractions to `PagePlan`s), `WikiCodeTools` |
 | `WikiModel.cs` | All model calls (extract, write, merge duplicates, link implementation, overview) with structured outputs; `WikiOptions`; token counters |
-| `WikiService.cs` | Queries and commands for controllers/MCP: CRUD, runs, pages, search (whole query, then most of its words, then semantic), graph, trace, citations resolved to documentId and passage, freshness overview, access checks |
+| `WikiAccess.cs` | Which wikis, pages and sources a user may read; every query below goes through it |
+| `WikiService.cs`, `WikiRunService.cs` | The wikis (CRUD, freshness overview) and their runs (start, list, cancel) |
+| `WikiPageReader.cs`, `WikiSearch.cs`, `WikiGraphReader.cs`, `WikiCitations.cs` | Reading: pages; search (whole query, then most of its words, then semantic); graph and trace; citations resolved to documentId and passage |
 | `WikiRuns.cs` | `WikiRunQueue` (signal + cancellation, a `BackgroundWorkQueue`) and `WikiRunWorker` (`BackgroundService`, one run at a time, requeues interrupted runs) |
 | `WikiDelta.cs` | Pure diff between the folder's current sources and the `WikiSource` manifest (added / changed / removed) |
 | `CodeMap.cs` | Pure grouping of repository files into modules by directory under a character budget, plus outlines |
@@ -32,7 +35,7 @@ Backend in `src/AgentRag.Api/Services/Wiki/`, entities in `Data/WikiEntities.cs`
 - `WikiSource` — manifest per source key (`doc:{id}` or `repo:{repoId}:{path}`), fingerprint (blob SHA or
   doc id), cached extraction JSON.
 - `WikiRun` — `incremental` | `full` | `lint`; status `queued` → `running` → `completed`/`failed`/`cancelled`;
-  stage, progress, stats JSON. A filtered unique index allows one active run per wiki. `WikiBuilder.Record`
+  stage, progress, stats JSON. A filtered unique index allows one active run per wiki. `WikiRunTracker.Record`
   notes when each stage started and from which count (`StageStartedUtc`, `StageStartCompleted`), so the UI
   (`WikiRunProgress`) estimates the time a stage has left from its own pace, and adds each stage's duration to
   `Stats.StageSeconds`. `WikiRunDto.Now` carries the server time, so elapsed times do not depend on the browser clock.
@@ -66,7 +69,7 @@ revoked writer cannot keep publishing.
 Quotas (`QuotaService`, see `agentrag-api`): creating a wiki counts in its creator's `MaxWikis` (`Wiki.CreatedById`);
 a non-lint run after the first completed build is a refresh, limited per wiki and week (`WikiDto.NextRefreshUtc` tells
 the UI); every model call of a run is charged to `RequestedById` through the `wiki` `AiUsageScope` opened by
-`WikiRunWorker`, and a spent budget fails the run. The per-stage `catch` blocks let that error through.
+`WikiRunWorker`, and a spent budget fails the run. `ModelCalls.CanContinue` lets that error through.
 
 ## Rules when editing
 
@@ -74,9 +77,10 @@ the UI); every model call of a run is charged to `RequestedById` through the `wi
 - Structured output records must stay schema-friendly for OpenAI strict mode (hence `ExtractedItemFact`
   duplicates `ExtractedFact`: no `$ref` reuse).
 - Never let a page leak: any new query path filters by the caller's `LibrarySnapshot` and page sources.
-- Keep the stage names in sync with `web/src/features/wiki/wikiProgress.ts` and the API types in `api.ts`.
+- Keep the stage names (`WikiStages`) in sync with `web/src/features/wiki/wikiProgress.ts` and the API types in `api.ts`.
 - Keep link and kind vocabularies in sync with `WikiPageKinds`/`WikiLinkKinds`, the MCP descriptions and
   `wikiGraphStyle.ts` (shape per kind, color per family — see `agentrag-design-system`).
+- A new stage is a class in `Build/`, registered in `AddWikiBuilder` and called from `WikiBuilder.RunAsync`.
 - Tests use `WikiTestDb` (in-memory) and `FakeWikiModel` (deterministic, counts calls) from
   `WikiTestSupport.cs`; assert on call counts to prove incremental runs do not redo work.
 

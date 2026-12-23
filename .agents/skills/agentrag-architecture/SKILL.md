@@ -20,7 +20,7 @@ src/AgentRag.Api/              ASP.NET Core API, MCP server, Razor sign-in pages
   Data/                        AppDbContext, entities, WikiEntities, EF Core migrations
   Mcp/                         MCP tools (RagMcpTools) and server instructions (RagMcpExtensions)
   Services/                    Business logic: ingestion, retrieval, access, repositories, agent
-  Services/Wiki/               LLM wiki pipeline (builder, model calls, worker, queries)
+  Services/Wiki/               LLM wiki pipeline (queries, model calls, worker; one class per build stage in Build/)
   Views/, wwwroot/             Razor pages for account/OAuth/public pages; fonts and brand assets
 src/AgentRag.McpBridge/        stdio MCP proxy to the authenticated HTTP /mcp endpoint (no DB access)
 tests/AgentRag.Api.Tests/      xUnit tests (in-memory EF, fake models, TestServer)

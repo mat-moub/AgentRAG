@@ -20,15 +20,15 @@ public class WikiBuilderTests
         var stats = new WikiRunStats();
         var start = new DateTime(2026, 11, 21, 10, 0, 0, DateTimeKind.Utc);
 
-        WikiBuilder.Record(row, stats, "listing", 0, 0, start);
-        WikiBuilder.Record(row, stats, "extracting", 2, 14, start.AddSeconds(10));
-        WikiBuilder.Record(row, stats, "extracting", 5, 14, start.AddSeconds(40));
+        WikiRunTracker.Record(row, stats, "listing", 0, 0, start);
+        WikiRunTracker.Record(row, stats, "extracting", 2, 14, start.AddSeconds(10));
+        WikiRunTracker.Record(row, stats, "extracting", 5, 14, start.AddSeconds(40));
 
         // Progress inside a stage keeps the stage's start, so its pace is 3 sources in 30 seconds.
         Assert.Equal((start.AddSeconds(10), 2, 5, 14), (row.StageStartedUtc, row.StageStartCompleted, row.Completed, row.Total));
         Assert.Equal(10, stats.StageSeconds["listing"]);
 
-        WikiBuilder.Record(row, stats, "writing", 0, 120, start.AddSeconds(70));
+        WikiRunTracker.Record(row, stats, "writing", 0, 120, start.AddSeconds(70));
 
         Assert.Equal((start.AddSeconds(70), 0), (row.StageStartedUtc, row.StageStartCompleted));
         Assert.Equal(60, stats.StageSeconds["extracting"]);

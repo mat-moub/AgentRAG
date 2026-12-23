@@ -208,7 +208,7 @@ internal sealed class WikiLibrary : IDisposable
         services.AddSingleton<IOptions<WikiOptions>>(Microsoft.Extensions.Options.Options.Create(Options));
         services.AddScoped<AppDbContext>(_ => new WikiTestDb(name));
         services.AddLibrary().AddRetrieval();
-        services.AddScoped<WikiBuilder>();
+        services.AddWikiBuilder();
         provider = services.BuildServiceProvider();
         Model.Documents["Order spec"] = new SourceExtraction(null, "The specification of orders.", null, null,
         [
