@@ -194,7 +194,6 @@ export const changeMember = (id: number, userId: string, role: string) => reques
 export const removeMember = (id: number, userId: string) => request<void>(`/api/library/folders/${id}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' })
 export const stopSharing = (id: number) => request<void>(`/api/library/folders/${id}/sharing`, { method: 'DELETE' })
 export const leaveFolder = (id: number) => request<void>(`/api/library/folders/${id}/membership`, { method: 'DELETE' })
-export const listDocs = () => request<Doc[]>('/api/documents')
 export interface IngestionProgress {
   stage: 'chunking' | 'embedding' | 'rateLimited' | 'saving'
   completedChunks: number
@@ -376,15 +375,10 @@ const query = (params: Record<string, string | number | boolean | undefined | nu
   return text ? '?' + text : ''
 }
 export const listWikis = (signal?: AbortSignal) => request<Wiki[]>('/api/wikis', { signal })
-export const getWiki = (id: number, signal?: AbortSignal) => request<Wiki>(wikiPath(id), { signal })
 export const createWiki = (folderId: number, language?: string, guidelines?: string) =>
   request<Wiki>('/api/wikis', { method: 'POST', body: JSON.stringify({ folderId, language, guidelines }) })
-export const updateWiki = (id: number, changes: { language?: string; guidelines?: string }) =>
-  request<Wiki>(wikiPath(id), { method: 'PATCH', body: JSON.stringify(changes) })
-export const deleteWiki = (id: number) => request<void>(wikiPath(id), { method: 'DELETE' })
 export const getWikiStatus = (id: number, signal?: AbortSignal) => request<WikiStatus>(wikiPath(id, '/status'), { signal })
 export const startWikiRun = (id: number, mode?: WikiRunMode) => request<WikiRun>(wikiPath(id, '/runs'), { method: 'POST', body: JSON.stringify({ mode }) })
-export const listWikiRuns = (id: number, signal?: AbortSignal) => request<WikiRun[]>(wikiPath(id, '/runs'), { signal })
 export const cancelWikiRun = (id: number, runId: number) => request<WikiRun>(wikiPath(id, `/runs/${runId}/cancel`), { method: 'POST' })
 export const listWikiPages = (id: number, filter: { kind?: string; q?: string } = {}, signal?: AbortSignal) => request<WikiPageSummary[]>(wikiPath(id, '/pages' + query(filter)), { signal })
 export const getWikiPage = (id: number, slug: string, signal?: AbortSignal) => request<WikiPageDetail>(wikiPath(id, `/pages/${encodeURIComponent(slug)}`), { signal })

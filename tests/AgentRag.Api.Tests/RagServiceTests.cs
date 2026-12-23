@@ -8,21 +8,19 @@ using Pgvector;
 public class RagServiceTests
 {
     [Fact]
-    public void SearchChunks_TranslatesCosineRankingAndOwnerFilterToPostgres()
+    public void SearchChunks_TranslatesCosineRankingAndDocumentFilterToPostgres()
     {
         using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql("Host=localhost;Database=unused", o => o.UseVector()).Options);
         var rag = new RagService(db, null!);
 
-        var sql = rag.SearchChunks("owner-123", new HalfVector(new Half[] { (Half)1, (Half)0, (Half)0 }), 4).ToQueryString();
+        var sql = rag.SearchChunks([4, 5], new HalfVector(new Half[] { (Half)1, (Half)0, (Half)0 }), 4).ToQueryString();
 
         Assert.Contains("<=>", sql);
         Assert.Contains("ORDER BY", sql);
         Assert.Contains("LIMIT", sql);
         Assert.Contains("WHERE", sql);
-        Assert.Contains("\"OwnerId\" =", sql);
-        Assert.Contains("owner-123", sql);
-        Assert.Contains("\"DocumentId\"", sql);
+        Assert.Contains("\"DocumentId\" = ANY (", sql);
         Assert.Contains("\"Index\" + 1", sql);
         Assert.Contains("\"Embedding\" IS NOT NULL", sql);
         Assert.Equal("halfvec(512)", db.Model.FindEntityType(typeof(DocumentChunk))!

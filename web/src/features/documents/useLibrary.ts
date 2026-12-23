@@ -58,7 +58,6 @@ export function useLibrary() {
       await refresh()
       return added
     },
-    remove: async (id: number) => { await api.deleteDoc(id); await refresh() },
     retryIndexing: async (id: number) => { await api.retryIndexing(id); await refresh() },
   }
 }

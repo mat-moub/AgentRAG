@@ -37,7 +37,6 @@ export const nodeStyleOf = (kind: string): NodeStyle => nodeStyles[kind] ?? fall
 
 export const functionalKinds = ['feature', 'rule', 'concept'] as const
 export const codeKinds = ['module', 'component', 'data-entity', 'api'] as const
-export const isCodeKind = (kind: string) => nodeStyleOf(kind).family === 'code'
 export const isSourceKind = (kind: string) => kind === 'source' || kind === 'document' || kind === 'code-file'
 /** Documents and code files are not wiki pages, so there is nothing to open. */
 export const isRawSourceKind = (kind: string) => kind === 'document' || kind === 'code-file'

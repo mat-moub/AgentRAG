@@ -208,12 +208,6 @@ public class RagService(AppDbContext db, EmbeddingService embeddings, ILogger<Ra
         return results.OrderByDescending(r => r.Score).ToList();
     }
 
-    internal IQueryable<SearchResult> SearchChunks(string userId, HalfVector query, int top, bool exact = false) =>
-        SearchChunks(db.Documents.Where(d => d.OwnerId == userId), query, top, exact);
-
-    internal IQueryable<SearchResult> SearchChunks(IQueryable<KnowledgeDocument> documents, HalfVector query, int top, bool exact = false) =>
-        Rank(db.Chunks.AsNoTracking().Where(c => documents.Select(d => d.Id).Contains(c.DocumentId)), query, top, exact);
-
     internal IQueryable<SearchResult> SearchChunks(int[] documentIds, HalfVector query, int top, bool exact = false) =>
         Rank(db.Chunks.AsNoTracking().Where(c => documentIds.Contains(c.DocumentId)), query, top, exact);
 

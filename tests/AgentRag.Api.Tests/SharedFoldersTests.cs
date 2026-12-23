@@ -277,8 +277,9 @@ public class SharedFoldersTests
             .UseNpgsql("Host=localhost;Database=unused", o => o.UseVector()).Options);
         var snapshot = new LibrarySnapshot("bob", [new() { Id = 2, Name = "Shared", OwnerId = "alice" }],
             [new() { FolderId = 2, UserId = "bob", Role = "read" }]);
-        var sql = new RagService(db, null!).SearchChunks(snapshot.Documents(db, 2), new HalfVector(new Half[] { (Half)1, (Half)0 }), 6).ToQueryString();
-        Assert.Contains("FolderId", sql);
+        // A search first lists the readable documents, then ranks their passages.
+        Assert.Contains("FolderId", snapshot.Documents(db, 2).Select(d => d.Id).ToQueryString());
+        var sql = new RagService(db, null!).SearchChunks([11, 12], new HalfVector(new Half[] { (Half)1, (Half)0 }), 6).ToQueryString();
         Assert.Contains("<=>", sql);
         Assert.Contains("LIMIT", sql);
         var sampling = PassageSampling.SelectAccessibleIds(db, [11, 12]).ToQueryString();
