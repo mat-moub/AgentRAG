@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Dialog, DialogFooter, Field, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
-import type { LibraryAction } from './Library'
+import type { LibraryAction } from './library/libraryAction'
 import type { LibraryState } from './useLibrary'
 
 /** Connect, synchronise or disconnect a Git repository (GitHub, Azure DevOps) whose files are mirrored into a library folder. */

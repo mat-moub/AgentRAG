@@ -10,8 +10,10 @@ import { useI18n } from '../../i18n'
 import { Chat } from '../chat/Chat'
 import { AddSources } from '../documents/AddSources'
 import { DocumentReader } from '../documents/DocumentReader'
-import { LibraryManager, LibraryTree } from '../documents/Library'
-import type { LibraryAction } from '../documents/Library'
+import { LibraryManager } from '../documents/library/LibraryManager'
+import { LibraryTree } from '../documents/library/LibraryTree'
+import type { LibraryAction } from '../documents/library/libraryAction'
+import { subtreeIds } from '../documents/library/folderTree'
 import { useLibrary } from '../documents/useLibrary'
 import { Explore } from './Explore'
 import { OptionsMenu } from './OptionsMenu'
@@ -49,15 +51,7 @@ export function Workspace({ onLogout, googleEnabled = false, googleLinked = fals
   const scope = library.folders.find(f => f.id === scopeId)
   const effectiveScopeId = scope?.id
   const scopeLabel = scope?.path ?? t.workspace.allSources
-  const scopedFolderIds = new Set<number>()
-  if (scope) {
-    scopedFolderIds.add(scope.id)
-    let changed = true
-    while (changed) {
-      changed = false
-      for (const folder of library.folders) if (folder.parentId !== null && scopedFolderIds.has(folder.parentId) && !scopedFolderIds.has(folder.id)) { scopedFolderIds.add(folder.id); changed = true }
-    }
-  }
+  const scopedFolderIds = subtreeIds(library.folders, scope?.id)
   const documents = scope ? library.documents.filter(d => d.folderId != null && scopedFolderIds.has(d.folderId)) : library.documents
   // Documents stored for reading only have no passages, so they cannot feed answers or Explore.
   const searchable = documents.filter(d => d.indexed !== false)
