@@ -1,4 +1,4 @@
-import { RepositoryDialog } from '../RepositoryDialog'
+import { RepositoryDialog } from '../repository/RepositoryDialog'
 import { ItemActions } from './ItemActions'
 import { ItemDialog } from './ItemDialog'
 import { libraryItem } from './libraryAction'
