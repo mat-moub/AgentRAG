@@ -1,10 +1,7 @@
 using System.Net;
-using System.Security.Claims;
 using AgentRag.Api.Data;
 using AgentRag.Api.Mcp;
 using AgentRag.Api.Services;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -39,9 +36,9 @@ public class McpTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsync("/mcp", null)).StatusCode);
         http.DefaultRequestHeaders.Authorization = new("Bearer", "invalid");
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsync("/mcp", null)).StatusCode);
-        http.DefaultRequestHeaders.Authorization = new("Bearer", Token(app, "alice", expired: true));
+        http.DefaultRequestHeaders.Authorization = new("Bearer", app.BearerToken("alice", expired: true));
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsync("/mcp", null)).StatusCode);
-        http.DefaultRequestHeaders.Authorization = new("Bearer", Token(app, "alice"));
+        http.DefaultRequestHeaders.Authorization = new("Bearer", app.BearerToken("alice"));
         http.DefaultRequestHeaders.Add("Origin", "https://untrusted.example");
         Assert.Equal(HttpStatusCode.Forbidden, (await http.PostAsync("/mcp", null)).StatusCode);
     }
@@ -51,7 +48,7 @@ public class McpTests
     {
         await using var app = await StartAsync();
         using var http = app.GetTestClient();
-        await using var alice = await ClientAsync(http, Token(app, "alice"));
+        await using var alice = await ClientAsync(http, app.BearerToken("alice"));
         var tools = await alice.ListToolsAsync();
         Assert.Equal(new[]
             {
@@ -70,7 +67,7 @@ public class McpTests
         Assert.Contains("Alice guide", result);
         Assert.DoesNotContain("Bob secret", result);
 
-        await using var bob = await ClientAsync(http, Token(app, "bob"));
+        await using var bob = await ClientAsync(http, app.BearerToken("bob"));
         var other = Text(await bob.CallToolAsync("list_documents"));
         Assert.Contains("Bob secret", other);
         Assert.DoesNotContain("Alice guide", other);
@@ -95,7 +92,7 @@ public class McpTests
     {
         await using var app = await StartAsync();
         using var http = app.GetTestClient();
-        await using var client = await ClientAsync(http, Token(app, "alice"));
+        await using var client = await ClientAsync(http, app.BearerToken("alice"));
         var arguments = new Dictionary<string, object?> { [key] = value };
         if (key == "top") arguments["query"] = "query";
         if (key == "limit") arguments["pattern"] = "pattern";
@@ -116,12 +113,12 @@ public class McpTests
             var bob = await db.Documents.SingleAsync(d => d.OwnerId == "bob");
             (aliceDocument, bobDocument) = (alice.Id, bob.Id);
             var text = string.Concat(Enumerable.Range(0, 120).Select(i => $"Sentence {i} about the SAVS service. "));
-            db.Chunks.AddRange(RagService.Chunk(text).Select((content, index) => new DocumentChunk { DocumentId = alice.Id, Index = index, Content = content }));
+            db.Chunks.AddRange(PassageText.Chunk(text).Select((content, index) => new DocumentChunk { DocumentId = alice.Id, Index = index, Content = content }));
             db.Chunks.Add(new DocumentChunk { DocumentId = bob.Id, Index = 0, Content = "Bob also wrote about the SAVS service." });
             await db.SaveChangesAsync();
         }
         using var http = app.GetTestClient();
-        await using var client = await ClientAsync(http, Token(app, "alice"));
+        await using var client = await ClientAsync(http, app.BearerToken("alice"));
 
         var grep = Text(await client.CallToolAsync("grep_passages", new Dictionary<string, object?> { ["pattern"] = "savs", ["limit"] = 2 }));
         Assert.Contains("Alice guide", grep);
@@ -167,8 +164,8 @@ public class McpTests
             await db.SaveChangesAsync();
         }
         using var http = app.GetTestClient();
-        await using var alice = await ClientAsync(http, Token(app, "alice"));
-        await using var bob = await ClientAsync(http, Token(app, "bob"));
+        await using var alice = await ClientAsync(http, app.BearerToken("alice"));
+        await using var bob = await ClientAsync(http, app.BearerToken("bob"));
 
         var repositories = Text(await alice.CallToolAsync("list_repositories"));
         Assert.Contains("\"repository\":\"acme/shop\"", repositories);
@@ -198,7 +195,7 @@ public class McpTests
             await db.SaveChangesAsync();
         }
         using var http = app.GetTestClient();
-        await using var bob = await ClientAsync(http, Token(app, "bob"));
+        await using var bob = await ClientAsync(http, app.BearerToken("bob"));
         var shared = Text(await bob.CallToolAsync("list_documents", new Dictionary<string, object?> { ["folderId"] = 2 }));
         Assert.Contains("Alice guide", shared);
         Assert.DoesNotContain("Private sibling", shared);
@@ -232,8 +229,8 @@ public class McpTests
             await db.SaveChangesAsync();
         }
         using var http = app.GetTestClient();
-        await using var alice = await ClientAsync(http, Token(app, "alice"));
-        await using var bob = await ClientAsync(http, Token(app, "bob"));
+        await using var alice = await ClientAsync(http, app.BearerToken("alice"));
+        await using var bob = await ClientAsync(http, app.BearerToken("bob"));
         var id = new Dictionary<string, object?> { ["wikiId"] = wikiId };
 
         var wikis = Text(await alice.CallToolAsync("list_wikis"));
@@ -271,7 +268,7 @@ public class McpTests
     {
         await using var app = await StartAsync();
         using var http = app.GetTestClient();
-        await using var client = await ClientAsync(http, Token(app, "alice"));
+        await using var client = await ClientAsync(http, app.BearerToken("alice"));
         var result = await client.CallToolAsync("search_knowledge_base", new Dictionary<string, object?> { ["query"] = "query" });
         Assert.True(result.IsError);
         Assert.DoesNotContain("private provider details", Text(result));
@@ -291,7 +288,7 @@ public class McpTests
             EnvironmentVariables = new Dictionary<string, string?>
             {
                 ["AGENTRAG_MCP_URL"] = app.Urls.Single() + "/mcp",
-                ["AGENTRAG_MCP_TOKEN"] = Token(app, "alice")
+                ["AGENTRAG_MCP_TOKEN"] = app.BearerToken("alice")
             }
         }), cancellationToken: timeout.Token);
         Assert.Equal(14, (await client.ListToolsAsync(cancellationToken: timeout.Token)).Count);
@@ -315,10 +312,8 @@ public class McpTests
         builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new FailingEmbeddings());
         builder.Services.AddOptions<EmbeddingOptions>();
         builder.Services.AddSingleton<EmbeddingService>();
-        builder.Services.AddSingleton<RagAgentFactory>();
-        builder.Services.AddScoped<RagService>();
-        builder.Services.AddSingleton<WikiRunQueue>();
-        builder.Services.AddScoped<WikiService>();
+        builder.Services.AddScoped<RagAgentFactory>();
+        builder.Services.AddLibrary().AddRetrieval().AddWikiQueries();
         builder.Services.AddRagMcp();
         var app = builder.Build();
         app.UseAuthentication();
@@ -333,14 +328,6 @@ public class McpTests
         }
         await app.StartAsync();
         return app;
-    }
-
-    private static string Token(WebApplication app, string owner, bool expired = false)
-    {
-        var options = app.Services.GetRequiredService<IOptionsMonitor<BearerTokenOptions>>().Get(IdentityConstants.BearerScheme);
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, owner)], IdentityConstants.BearerScheme));
-        return options.BearerTokenProtector.Protect(new AuthenticationTicket(principal,
-            new AuthenticationProperties { ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(expired ? -1 : 30) }, IdentityConstants.BearerScheme));
     }
 
     private static Task<McpClient> ClientAsync(HttpClient http, string token) => McpClient.CreateAsync(

@@ -697,6 +697,7 @@ export const en = {
     resultCount: (n: number) => `${n} ${p(n, 'result', 'results')}`,
     noMatch: 'No page matches this search.',
     exactMatch: 'Exact match',
+    termsMatch: 'Matching words',
     semanticMatch: 'Semantic match',
     loadingPages: 'Loading pages…',
     noPages: "The wiki has no pages yet. Refresh it to compile pages from the folder's documents and repositories.",

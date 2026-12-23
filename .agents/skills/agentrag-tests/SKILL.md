@@ -12,7 +12,7 @@ a bug (red → green → refactor) and keep each test focused on one behavior.
 
 ```bash
 dotnet test AgentRag.slnx                                  # backend
-dotnet test AgentRag.slnx --filter "FullyQualifiedName~RagServiceTests"
+dotnet test AgentRag.slnx --filter "FullyQualifiedName~RetrievalTests"
 dotnet test AgentRag.slnx --collect:"XPlat Code Coverage"  # optional coverage
 cd web && npm test                                         # frontend (vitest run)
 cd web && npx vitest run src/test/library.test.tsx         # single file
@@ -26,11 +26,12 @@ xUnit `[Fact]` (and `[Theory]` for tables of cases), one `*Tests.cs` per unit or
 
 | Need | Pattern | Example |
 |------|---------|---------|
-| Pure algorithm | call the static method | `RagService.Chunk`, `ChunkLines`, `CodeMap`, `WikiText`, `WikiDelta`, `PassageProjection` |
-| SQL shape / index usage | `UseNpgsql("Host=localhost;Database=unused", o => o.UseVector())` + `.ToQueryString()`; no DB connection is opened | `RagServiceTests`, `WikiQueryTranslationTests` |
+| Pure algorithm | call the static method | `PassageText.Chunk`, `ChunkLines`, `CodeMap`, `WikiText`, `WikiDelta`, `PassageProjection` |
+| SQL shape / index usage | `UseNpgsql("Host=localhost;Database=unused", o => o.UseVector())` + `.ToQueryString()`; no DB connection is opened | `RetrievalTests`, `WikiQueryTranslationTests` |
 | Data behavior | `UseInMemoryDatabase(uniqueName)`; ignore `DocumentChunk.Embedding` in a derived context (no vector type in memory) | `WikiTestDb`, `RepositorySyncTests.TestDb` |
 | Model calls | small private fakes implementing `IChatClient` / `IEmbeddingGenerator<string, Embedding<float>>`; `FakeWikiModel` for the wiki (deterministic, counts calls) | `ChatStreamingTests`, `IngestionTests`, `WikiTestSupport` |
 | HTTP / auth / MCP end to end | build the app with `WebHost.UseTestServer()`, replace `AppDbContext` with in-memory, register fakes | `McpTests`, `OAuthTests`, `SharedFoldersTests` |
+| Signed-in requests and OAuth keys of a test host | `app.SignedInClient(user)` / `app.BearerToken(user)`; `o => o.AddTestKeys()` instead of ephemeral keys, which are slow to generate | `TestAuthentication`, `TestSigningKeys` |
 | Time and retries | `FakeTimeProvider` (Microsoft.Extensions.TimeProvider.Testing) | `IngestionTests` (22-minute call, heartbeats) |
 | Git hosts | fake `HttpMessageHandler` responses for GitHub / Azure DevOps | `RepositorySyncTests` |
 

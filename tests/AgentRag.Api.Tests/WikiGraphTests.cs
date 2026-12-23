@@ -42,7 +42,7 @@ public class WikiGraphTests
     private static async Task<WikiGraph> GraphAsync(WikiLibrary library, string? center = null, int depth = 1, string[]? kinds = null, bool sources = false)
     {
         await using var db = library.Open();
-        return await library.Service(db).GraphAsync(WikiLibrary.Reader, library.WikiId, default, center, depth, kinds, sources);
+        return await library.Services(db).Graphs.GraphAsync(WikiLibrary.Reader, library.WikiId, default, center, depth, kinds, sources);
     }
 
     private static string[] Slugs(WikiGraph graph) => graph.Nodes.Select(n => n.Id).Order(StringComparer.Ordinal).ToArray();
@@ -133,7 +133,7 @@ public class WikiGraphTests
         await library.BuildAsync();
         await using var db = library.Open();
 
-        var trace = await library.Service(db).TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, "\\" + WikiLibrary.OrderServicePath.Replace('/', '\\'), default);
+        var trace = await library.Services(db).Graphs.TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, "\\" + WikiLibrary.OrderServicePath.Replace('/', '\\'), default);
 
         Assert.Contains(trace.Pages, p => p.Slug == "module-shop-src-orders");
         Assert.Contains(trace.Pages, p => p.Slug == "orderservice");
@@ -152,8 +152,8 @@ public class WikiGraphTests
         await using var db = library.Open();
         var code = await library.DocumentIdAsync(WikiLibrary.OrderServicePath);
 
-        var page = await library.Service(db).ReadPageAsync(WikiLibrary.Reader, library.WikiId, "orderservice", default);
-        var trace = await library.Service(db).TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, WikiLibrary.OrderServicePath, default);
+        var page = await library.Services(db).Pages.ReadAsync(WikiLibrary.Reader, library.WikiId, "orderservice", default);
+        var trace = await library.Services(db).Graphs.TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, WikiLibrary.OrderServicePath, default);
 
         Assert.Contains(new WikiCitationDto(code, WikiLibrary.OrderServicePath, 1, WikiLibrary.OrderServicePath, 5), page.Citations!);
         Assert.Contains(trace.Citations!, c => c.DocumentId == code && c.Line == 12 && c.Passage == 1);
@@ -168,12 +168,12 @@ public class WikiGraphTests
         await library.BuildAsync();
         await using var db = library.Open();
 
-        var hits = await library.Service(db).SearchAsync(WikiLibrary.Reader, library.WikiId, "How does OrderService return the amount?", 5, default);
+        var hits = await library.Services(db).Search.SearchAsync(WikiLibrary.Reader, library.WikiId, "How does OrderService return the amount?", 5, default);
 
         var hit = Assert.Single(hits, h => h.Slug == "orderservice");
         Assert.Equal("terms", hit.Match);
         Assert.Contains("OrderService", hit.Excerpt);
-        Assert.Equal(["OrderService", "return", "amount"], WikiService.Terms("How does OrderService return the amount?"));
+        Assert.Equal(["OrderService", "return", "amount"], WikiSearch.Terms("How does OrderService return the amount?"));
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class WikiGraphTests
         await library.BuildAsync();
         await using var db = library.Open();
 
-        var trace = await library.Service(db).TraceAsync(WikiLibrary.Reader, library.WikiId, "Order checkout", null, null, default);
+        var trace = await library.Services(db).Graphs.TraceAsync(WikiLibrary.Reader, library.WikiId, "Order checkout", null, null, default);
 
         Assert.Equal("order-checkout", Assert.Single(trace.Pages).Slug);
         var module = Assert.Single(trace.Code, l => l.Link == WikiLinkKinds.Implements);
@@ -197,12 +197,12 @@ public class WikiGraphTests
         using var library = new WikiLibrary();
         await library.BuildAsync();
         await using var db = library.Open();
-        var service = library.Service(db);
+        var service = library.Services(db);
 
-        var bySpec = await service.TraceAsync(WikiLibrary.Reader, library.WikiId, null, library.SpecId, null, default);
-        var error = await Assert.ThrowsAsync<LibraryException>(() => service.TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, null, default));
-        var other = await service.TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, "Service.cs", default);
-        var bySuffix = await service.TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, "Orders/OrderService.cs", default);
+        var bySpec = await service.Graphs.TraceAsync(WikiLibrary.Reader, library.WikiId, null, library.SpecId, null, default);
+        var error = await Assert.ThrowsAsync<LibraryException>(() => service.Graphs.TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, null, default));
+        var other = await service.Graphs.TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, "Service.cs", default);
+        var bySuffix = await service.Graphs.TraceAsync(WikiLibrary.Reader, library.WikiId, null, null, "Orders/OrderService.cs", default);
 
         Assert.Equal(new[] { "order-checkout", "free-shipping", "source-order-spec" }.Order(StringComparer.Ordinal), bySpec.Pages.Select(p => p.Slug).Order(StringComparer.Ordinal));
         Assert.Equal(400, error.Status);

@@ -16,9 +16,11 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 
 | Folder | Content |
 |--------|---------|
-| `Program.cs` | Composition root: DbContext (Npgsql + `UseVector`), Identity API endpoints, OAuth, model clients, options validation, hosted worker, CORS, middleware order, `MapFallback` for the SPA |
-| `Controllers/` | `[ApiController, Authorize, Route("api/...")]` classes; DTO records are declared at the top of each controller file |
-| `Services/` | `RagService`, `EmbeddingService`, `LibraryAccess`, `RagAgentFactory`, `DocumentTextExtractor`, `RepositorySyncService`, `IRepositoryHost` (`GitHubClient`, `AzureDevOpsClient`), `JsonEventStream`, `PassageProjection`, `PassageSampling` |
+| `Program.cs` | Composition root: DbContext (Npgsql + `UseVector`), Identity API endpoints, CORS, middleware order, and one `Add…` call per domain |
+| `*Extensions.cs` | What each domain registers and validates, next to its code: `AddUsageQuotas`, `AddModelClients` (and `ModelSettings`, the `OpenAI` section), `AddLibrary`, `AddRetrieval`, `AddDocuments` (ingestion, OCR and their workers), `AddPersistentDataProtection`, `AddRepositories`, `AddWiki`, `AddAgentRagOAuth`, `AddRagMcp`; `MapSpaFallback` serves the web app |
+| `Controllers/` | `[ApiController, Authorize, Route("api/...")]` classes that validate input and call a service; request and stream event records are declared at the top of the controller file, returned DTOs next to the service that builds them |
+| `Services/Library/` | `LibraryAccess` (policy, `LibrarySnapshot`, `LibraryMutation`), `LibraryOverview`, `LibraryFolders`, `FolderSharing`, `LibraryDocuments` (rename, move, delete, retry), `LibraryName` |
+| `Services/` | `DocumentIngestion`, `DocumentContent` (text in segments), `EmbeddingService`, `Retrieval/` (`PassageGrep`, `PassageSearch`, `DocumentReader`, `CitedSourceReader`), `RagAgentFactory` (tools in `AgentSourceTools`, `AgentWikiTools`), `DocumentTextExtractor`, `RepositoryCatalog` (list, shared with MCP), `RepositoryConnector` (connect, token, disconnect), `RepositorySyncService`, `IRepositoryHost` (`GitHubClient`, `AzureDevOpsClient`), `JsonEventStream`, `BackgroundWorkQueue` (base of the worker queues), `PassageProjection`, `PassageSampling` |
 | `Services/Wiki/` | Wiki pipeline — see `agentrag-llm-wiki` |
 | `Services/Usage/` | Quotas and AI costs: `UsageOptions` (plans, prices), `QuotaService` (rules), `UsageAdminService`, `AiUsageScope`, `MeteredChatClient`/`MeteredEmbeddingGenerator`, `AiUsageRecorder` |
 | `Data/` | `AppDbContext` (Identity + DataProtection keys), `Entities.cs`, `WikiEntities.cs`, `Migrations/`, design-time `AppDbContextFactory` |
@@ -56,14 +58,15 @@ database. Tool changes in the API reach it automatically.
 ## Adding or changing an endpoint
 
 1. Put the rule in a service; keep the action short (validate input → call service → return DTO).
-2. Resolve the user with the existing helper pattern in the controller and load access through
+2. Inherit from `UserControllerBase` for the signed-in `UserId`, and load access through
    `LibraryAccess` (`Require(folderId, write: true)` for mutations). Throw `LibraryException(status, msg)`
    for 400/403/404/409; the filter returns `ProblemDetails`. Never return another user's data.
-3. Wrap multi-step mutations of the library in `LibraryAccess.BeginMutationAsync` (serializable on
-   PostgreSQL, no-op on the in-memory provider).
+3. Wrap multi-step mutations of the library in `LibraryAccess.BeginMutationAsync` and commit them (serializable on
+   PostgreSQL, no-op on the in-memory provider). A move goes through `LibrarySnapshot.RequireMove` and
+   `RequirePerimeterChange`, the only place that decides who may change the sharing perimeter.
 4. Long operations: `[DisableRequestTimeout]` and `JsonEventStream.WriteAsync` with a heartbeat event;
    honor `CancellationToken`; log scopes and durations, never document text, questions, answers or tokens.
-5. Mirror the change in `web/src/api.ts` and its types (see `agentrag-web`), and in MCP if exposed there.
+5. Mirror the change in `web/src/api/` and its types (see `agentrag-web`), and in MCP if exposed there.
 6. Add tests (see `agentrag-tests`): controller behavior via `TestServer`, access rules, SQL translation.
 
 ## Languages (en, fr, es)
@@ -110,7 +113,7 @@ password comes from `dotnet user-secrets set "Smtp:Password" ...` or `Smtp__Pass
 
 ## Usage quotas and AI costs
 
-- The shared `IChatClient` and `IEmbeddingGenerator` are wrapped in `Program.cs` by `MeteredChatClient` and
+- The shared `IChatClient` and `IEmbeddingGenerator` are wrapped in `AddModelClients` by `MeteredChatClient` and
   `MeteredEmbeddingGenerator`: every call writes an `AiUsageEntry` (user, feature, model, tokens, cost from
   `Usage:Pricing`) through `AiUsageRecorder`. Never call a model through another client, or its cost escapes the journal.
 - Who pays is ambient: `AiUsageScope.Begin(new(userId, feature, wikiRunId, Enforce))`. A middleware opens a `search`

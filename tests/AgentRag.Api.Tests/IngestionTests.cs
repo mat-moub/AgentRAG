@@ -9,7 +9,6 @@ using AgentRag.Api.Controllers;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -67,7 +66,7 @@ public class IngestionTests
         using var service = Service(generator);
         using var db = new RecordingDbContext();
         var queue = new DocumentIndexQueue();
-        var document = await new RagService(db, service, indexQueue: queue).IngestAsync("owner", "Guide", new string('a', 2400), null, background: true);
+        var document = await TestServices.Ingestion(db, service, queue: queue).IngestAsync("owner", "Guide", new string('a', 2400), null, background: true);
 
         Assert.Empty(generator.BatchSizes);
         Assert.Equal((DocumentIndexing.Pending, 0), (document.IndexingStatus, document.IndexedChunks));
@@ -84,7 +83,7 @@ public class IngestionTests
         using var generator = new RecordingGenerator();
         using var service = Service(generator);
         using var db = new RecordingDbContext();
-        var document = await new RagService(db, service).IngestAsync("owner", "Guide", "Document text.", null, index: false, background: true);
+        var document = await TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", "Document text.", null, index: false, background: true);
 
         Assert.Equal((DocumentIndexing.Ready, false), (document.IndexingStatus, document.Indexed));
     }
@@ -177,9 +176,9 @@ public class IngestionTests
         using var generator = new RecordingGenerator();
         using var service = Service(generator, batchSize: 2);
         using var db = new RecordingDbContext();
-        var rag = new RagService(db, service);
+        var ingestion = TestServices.Ingestion(db, service);
         var progress = new List<IngestionProgress>();
-        var document = await rag.IngestAsync("owner", "Guide", new string('a', 2400), progress.Add);
+        var document = await ingestion.IngestAsync("owner", "Guide", new string('a', 2400), progress.Add);
 
         Assert.Equal(new[] { 2, 2 }, generator.BatchSizes);
         Assert.Equal(new[] { 0, 1, 2, 3 }, document.Chunks.Select(c => c.Index));
@@ -198,7 +197,7 @@ public class IngestionTests
         using var generator = new RecordingGenerator();
         using var service = Service(generator);
         using var db = new RecordingDbContext();
-        var document = await new RagService(db, service).IngestAsync("owner", "Guide", new string('a', 2400), null, index: false);
+        var document = await TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", new string('a', 2400), null, index: false);
 
         Assert.Empty(generator.BatchSizes);
         Assert.False(document.Indexed);
@@ -214,8 +213,8 @@ public class IngestionTests
         using var service = Service(generator);
         using var db = new RecordingDbContext();
         db.Database.SetCommandTimeout(47);
-        var rag = new RagService(db, service, ingestionOptions: Options.Create(new EmbeddingOptions { SaveCommandTimeoutSeconds = 240 }));
-        await rag.IngestAsync("owner", "Guide", "Document text.");
+        var ingestion = TestServices.Ingestion(db, service, new EmbeddingOptions { SaveCommandTimeoutSeconds = 240 });
+        await ingestion.IngestAsync("owner", "Guide", "Document text.");
         Assert.Equal(240, db.TimeoutWhenSaving);
         Assert.Equal(47, db.Database.GetCommandTimeout());
     }
@@ -226,7 +225,7 @@ public class IngestionTests
         using var generator = new RecordingGenerator();
         using var service = Service(generator);
         using var db = new RecordingDbContext { FailSave = true };
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new RagService(db, service).IngestAsync("owner", "Guide", "Document text."));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", "Document text."));
         Assert.Equal(600, db.TimeoutWhenSaving);
         Assert.Null(db.Database.GetCommandTimeout());
     }
@@ -238,7 +237,7 @@ public class IngestionTests
         using var service = Service(generator, batchSize: 2);
         using var db = new RecordingDbContext();
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RagService(db, service).IngestAsync("owner", "Guide", new string('a', 2400)));
+            TestServices.Ingestion(db, service).IngestAsync("owner", "Guide", new string('a', 2400)));
         Assert.Equal(0, db.Saves);
         Assert.Empty(db.ChangeTracker.Entries<KnowledgeDocument>());
     }
@@ -272,10 +271,7 @@ public class IngestionTests
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "owner")], "test"));
         context.Response.Body = body;
-        var controller = new DocumentsController(db, new RagService(db, service), NullLogger<DocumentsController>.Instance, clock)
-        {
-            ControllerContext = new ControllerContext { HttpContext = context }
-        };
+        var controller = TestServices.Documents(context, db, service, clock);
         var ingestion = controller.Ingest(new("Long-running guide", "Document text."), CancellationToken.None);
         await db.SaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -333,10 +329,7 @@ public class IngestionTests
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "owner")], "test"));
         context.Response.Body = new MemoryStream();
-        return new DocumentsController(db, new RagService(db, service), NullLogger<DocumentsController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = context }
-        };
+        return TestServices.Documents(context, db, service);
     }
 
     private static List<IngestionEvent> ReadEvents(DocumentsController controller) =>

@@ -182,13 +182,22 @@ public class KnowledgeFolder
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>What a user may do in a folder. Owner comes from the folder itself; the others are granted by sharing.</summary>
+public static class FolderRoles
+{
+    public const string Owner = "owner";
+    public const string Read = "read";
+    public const string Write = "write";
+}
+
 public class FolderMember
 {
     public int FolderId { get; set; }
     public KnowledgeFolder Folder { get; set; } = default!;
     public string UserId { get; set; } = default!;
     public ApplicationUser User { get; set; } = default!;
-    public string Role { get; set; } = "read";
+    /// <summary><see cref="FolderRoles.Read"/> or <see cref="FolderRoles.Write"/>.</summary>
+    public string Role { get; set; } = FolderRoles.Read;
 }
 
 public class DocumentChunk

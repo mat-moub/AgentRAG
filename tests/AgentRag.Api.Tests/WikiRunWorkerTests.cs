@@ -6,7 +6,7 @@ public class WikiRunWorkerTests
     private static async Task<int> QueueRunAsync(WikiLibrary library, string user = WikiLibrary.Owner)
     {
         await using var db = library.Open();
-        return (await library.Service(db).StartRunAsync(user, library.WikiId, null, default)).Id;
+        return (await library.Services(db).Runs.StartAsync(user, library.WikiId, null, default)).Id;
     }
 
     private static async Task<WikiRun> RunAsync(WikiLibrary library, int id)
@@ -133,11 +133,48 @@ public class WikiRunWorkerTests
         using var library = new WikiLibrary();
         var id = await QueueRunAsync(library);
         await using var db = library.Open();
-        var service = library.Service(db);
+        var service = library.Services(db);
 
-        var cancelled = await service.CancelRunAsync(WikiLibrary.Owner, library.WikiId, id, default);
+        var cancelled = await service.Runs.CancelAsync(WikiLibrary.Owner, library.WikiId, id, default);
 
         Assert.Equal((WikiRunStatus.Cancelled, "cancelled"), (cancelled.Status, cancelled.Stage));
-        Assert.Equal(WikiRunStatus.Queued, (await service.StartRunAsync(WikiLibrary.Owner, library.WikiId, null, default)).Status);
+        Assert.Equal(WikiRunStatus.Queued, (await service.Runs.StartAsync(WikiLibrary.Owner, library.WikiId, null, default)).Status);
+    }
+
+    [Fact]
+    public async Task Execute_RunInterruptedByARestart_IsRequeuedAndBuilt()
+    {
+        using var library = new WikiLibrary();
+        var id = await QueueRunAsync(library);
+        await using (var db = library.Open())
+        {
+            var interrupted = await db.WikiRuns.SingleAsync(r => r.Id == id);
+            (interrupted.Status, interrupted.Stage) = (WikiRunStatus.Running, "extracting");
+            await db.SaveChangesAsync();
+        }
+        var building = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        library.Model.OnExtract = _ => building.TrySetResult();
+        using var worker = library.Worker;
+
+        await worker.StartAsync(default);
+
+        await building.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await worker.StopAsync(default);
+    }
+
+    [Fact]
+    public async Task Execute_IdleWorker_StartsARunAsSoonAsItIsQueued()
+    {
+        using var library = new WikiLibrary();
+        var building = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        library.Model.OnExtract = _ => building.TrySetResult();
+        using var worker = library.Worker;
+        await worker.StartAsync(default);
+
+        await QueueRunAsync(library);
+
+        // Well under the thirty seconds after which an idle worker looks at the table again.
+        await building.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await worker.StopAsync(default);
     }
 }

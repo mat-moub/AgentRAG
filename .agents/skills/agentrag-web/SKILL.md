@@ -1,6 +1,6 @@
 ---
 name: agentrag-web
-description: Structure and conventions of the AgentRAG React front end (web/) — Vite 8, React 19, TypeScript, Tailwind CSS 4, feature folders (auth, chat, documents, wiki, workspace), the single API client in src/api.ts with NDJSON streaming, session/CSRF handling, dev proxy and Docker/Nginx deployment. Use this skill for any change in web/: a new screen or component, a new API call, a hook, streaming UI, routing between panels, build/lint errors, Vite proxy or environment variables — even if the user only says "frontend", "UI", "React" or "the page".
+description: Structure and conventions of the AgentRAG React front end (web/) — Vite 8, React 19, TypeScript, Tailwind CSS 4, feature folders (auth, chat, documents, wiki, workspace), the single API client in src/api with NDJSON streaming, session/CSRF handling, dev proxy and Docker/Nginx deployment. Use this skill for any change in web/: a new screen or component, a new API call, a hook, streaming UI, routing between panels, build/lint errors, Vite proxy or environment variables — even if the user only says "frontend", "UI", "React" or "the page".
 ---
 
 # AgentRAG web (`web/`)
@@ -19,17 +19,21 @@ web/
   public/                         brand/, favicons, preview images (no runtime CDN)
   src/
     main.tsx, App.tsx             session bootstrap → Login or Workspace
-    api.ts                        THE API client: types, request(), streaming helpers, every endpoint
+    api/                          THE API client, one module per domain behind index.ts: client.ts (request, NDJSON, errors), endpoints and types
     index.css                     design tokens (@theme) — see agentrag-design-system
     components/                   shared primitives: ui.tsx (Button, IconButton, Field, Notice, Dialog, Select),
-                                  Select.tsx, FolderSelect.tsx, Brand, ProgressRing, SiteFooter
+                                  Select.tsx (parts in select/), FolderSelect.tsx, Brand, ProgressRing, SiteFooter
     features/
-      auth/        Login (e-mail sign-in link, Google)
-      chat/        Chat (streamed Markdown answer, retry, history scoped to library revision)
-      documents/   Library tree, Documents (add/upload), IngestionProgress, DocumentReader,
-                   RepositoryDialog, useLibrary, useDocuments, ingestionTiming
-      wiki/        WikiHome, WikiBrowser, WikiPage, WikiGraph, wikiMarkdown, wikiGraphStyle, wikiProgress
-      workspace/   Workspace (layout, sidebar, scope), Explore (semantic map), OptionsMenu (language, usage, admin)
+      auth/        Login (e-mail sign-in link, Google), Landing and its demos (HeroStory, one part per file in story/)
+      chat/        Chat (layout, input), useConversation (sending, retry, history scoped to library revision),
+                   ChatMessage (streamed Markdown answer), ChatWelcome
+      documents/   useLibrary, DocumentReader (useDocumentText), IngestionProgress, ingestionTiming
+        library/     LibraryTree, LibraryManager (picks the dialog of a LibraryAction), one file per dialog, useOperation
+        repository/  RepositoryDialog (picks), one file per dialog: connect, synchronise, token, disconnect
+        sources/     parts of the AddSources page: useSourceQueue (list and sending), SourceRow, SourceOptions, FileDrop, PasteText
+      wiki/        WikiHome (tabs), useWiki (wiki, status, runs), WikiHeader, WikiRunSummary, WikiBrowser, WikiPage,
+                   WikiGraph (GraphCanvas, GraphLegend, graphDrawing), wikiMarkdown, wikiGraphStyle, wikiProgress
+      workspace/   Workspace (layout, open pages), WorkspaceMain (views, scope), Explore (semantic map), OptionsMenu (language, usage, admin)
       usage/       UsageSummary (AI budget gauge, wikis used) shown in the options menu
       admin/       AdminPanel (accounts: type, plan, AI credit; AI cost journal), only for session.accountType "admin"
     test/          Vitest + Testing Library suites, one per flow or helper
@@ -48,7 +52,7 @@ web/
   `formatNumber` so they follow the interface language.
 - Server messages (`problem.detail`), wiki content and the public Razor pages are not translated here.
 
-## API client rules (`src/api.ts`)
+## API client rules (`src/api/`)
 
 - Every HTTP call lives here; components never call `fetch` directly. Add the TypeScript interface next to
   the function and keep it aligned with the C# DTO (camelCase JSON).
@@ -63,8 +67,10 @@ web/
 
 ## Component conventions
 
-- Feature components own their state; shared logic goes into hooks (`useLibrary`, `useDocuments`) or pure
+- Feature components own their state; shared logic goes into hooks (`useLibrary`, `useWiki`) or pure
   helpers (`ingestionTiming.ts`, `wikiMarkdown.ts`) that are unit-tested.
+- Oxlint warns above a cyclomatic complexity of 20 (each `&&`, `?:` and `??` of the JSX counts). Move a part of the
+  screen to its own component, or its state to a hook; do not raise the limit.
 - Use primitives from `components/ui.tsx` and `Select`/`FolderSelect` instead of native `<select>`;
   icons from `@phosphor-icons/react` (regular weight).
 - Render model output with `react-markdown` without raw HTML or remote images; never fabricate citations.

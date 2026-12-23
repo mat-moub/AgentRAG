@@ -4,10 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 public class WikiAccessTests
 {
-    private static async Task<T> Async<T>(WikiLibrary library, Func<WikiService, Task<T>> action)
+    private static async Task<T> Async<T>(WikiLibrary library, Func<WikiServices, Task<T>> action)
     {
         await using var db = library.Open();
-        return await action(library.Service(db));
+        return await action(library.Services(db));
     }
 
     private static async Task<int> StatusOfAsync(Func<Task> action) => (await Assert.ThrowsAsync<LibraryException>(action)).Status;
@@ -24,9 +24,9 @@ public class WikiAccessTests
     {
         using var library = await BuiltAsync();
 
-        var wiki = await Async(library, s => s.GetAsync(WikiLibrary.Reader, library.WikiId, default));
-        var pages = await Async(library, s => s.ListPagesAsync(WikiLibrary.Reader, library.WikiId, default));
-        var checkout = await Async(library, s => s.ReadPageAsync(WikiLibrary.Reader, library.WikiId, "order-checkout", default));
+        var wiki = await Async(library, s => s.Wikis.GetAsync(WikiLibrary.Reader, library.WikiId, default));
+        var pages = await Async(library, s => s.Pages.ListAsync(WikiLibrary.Reader, library.WikiId, default));
+        var checkout = await Async(library, s => s.Pages.ReadAsync(WikiLibrary.Reader, library.WikiId, "order-checkout", default));
 
         Assert.False(wiki.CanRefresh);
         Assert.False(wiki.CanDelete);
@@ -36,9 +36,9 @@ public class WikiAccessTests
         Assert.Equal("Order checkout", checkout.Title);
         Assert.Contains(checkout.Backlinks, l => l.Link == WikiLinkKinds.Implements && l.Slug.StartsWith("module-", StringComparison.Ordinal));
         Assert.Equal("Order spec", Assert.Single(checkout.Sources).Title);
-        Assert.Equal(403, await StatusOfAsync(() => Async(library, s => s.StartRunAsync(WikiLibrary.Reader, library.WikiId, null, default))));
-        Assert.Equal(403, await StatusOfAsync(() => Async(library, s => s.UpdateAsync(WikiLibrary.Reader, library.WikiId, "fr", null, default))));
-        Assert.Equal(403, await StatusOfAsync(() => Async(library, s => s.CancelRunAsync(WikiLibrary.Reader, library.WikiId, 1, default))));
+        Assert.Equal(403, await StatusOfAsync(() => Async(library, s => s.Runs.StartAsync(WikiLibrary.Reader, library.WikiId, null, default))));
+        Assert.Equal(403, await StatusOfAsync(() => Async(library, s => s.Wikis.UpdateAsync(WikiLibrary.Reader, library.WikiId, "fr", null, default))));
+        Assert.Equal(403, await StatusOfAsync(() => Async(library, s => s.Runs.CancelAsync(WikiLibrary.Reader, library.WikiId, 1, default))));
         await using var db = library.Open();
         Assert.Equal(1, await db.WikiRuns.CountAsync());
     }
@@ -48,10 +48,10 @@ public class WikiAccessTests
     {
         using var library = await BuiltAsync();
 
-        var run = await Async(library, s => s.StartRunAsync(WikiLibrary.Writer, library.WikiId, "lint", default));
+        var run = await Async(library, s => s.Runs.StartAsync(WikiLibrary.Writer, library.WikiId, "lint", default));
 
         Assert.Equal((WikiRunStatus.Queued, WikiRunModes.Lint), (run.Status, run.Mode));
-        Assert.Equal(403, await StatusOfAsync(() => Async(library, async s => { await s.DeleteAsync(WikiLibrary.Writer, library.WikiId, default); return 0; })));
+        Assert.Equal(403, await StatusOfAsync(() => Async(library, async s => { await s.Wikis.DeleteAsync(WikiLibrary.Writer, library.WikiId, default); return 0; })));
     }
 
     [Fact]
@@ -61,18 +61,18 @@ public class WikiAccessTests
         var id = library.WikiId;
         var who = WikiLibrary.Stranger;
 
-        Assert.Empty(await Async(library, s => s.ListAsync(who, default)));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.GetAsync(who, id, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.ReadPageAsync(who, id, "order-checkout", default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.ListPagesAsync(who, id, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.SearchAsync(who, id, "order", 5, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.GraphAsync(who, id, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.TraceAsync(who, id, "order-checkout", null, null, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.StatusAsync(who, id, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.StartRunAsync(who, id, null, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.ListRunsAsync(who, id, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.ResolveRepositoryFileAsync(who, library.RepositoryId, "README.md", default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.GetAsync(WikiLibrary.Reader, 9999, default))));
+        Assert.Empty(await Async(library, s => s.Wikis.ListAsync(who, default)));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Wikis.GetAsync(who, id, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Pages.ReadAsync(who, id, "order-checkout", default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Pages.ListAsync(who, id, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Search.SearchAsync(who, id, "order", 5, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Graphs.GraphAsync(who, id, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Graphs.TraceAsync(who, id, "order-checkout", null, null, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Wikis.StatusAsync(who, id, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Runs.StartAsync(who, id, null, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Runs.ListAsync(who, id, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Pages.ResolveRepositoryFileAsync(who, library.RepositoryId, "README.md", default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Wikis.GetAsync(WikiLibrary.Reader, 9999, default))));
     }
 
     [Fact]
@@ -80,8 +80,8 @@ public class WikiAccessTests
     {
         using var library = await BuiltAsync();
 
-        Assert.Empty(await Async(library, s => s.ListAsync(WikiLibrary.Carol, default)));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.GetAsync(WikiLibrary.Carol, library.WikiId, default))));
+        Assert.Empty(await Async(library, s => s.Wikis.ListAsync(WikiLibrary.Carol, default)));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Wikis.GetAsync(WikiLibrary.Carol, library.WikiId, default))));
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class WikiAccessTests
             await db.SaveChangesAsync();
         }
 
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.ReadPageAsync(WikiLibrary.Reader, library.WikiId, "order-checkout", default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Pages.ReadAsync(WikiLibrary.Reader, library.WikiId, "order-checkout", default))));
     }
 
     [Fact]
@@ -108,20 +108,20 @@ public class WikiAccessTests
             await db.SaveChangesAsync();
         }
 
-        var reader = await Async(library, s => s.ListPagesAsync(WikiLibrary.Reader, library.WikiId, default));
-        var owner = await Async(library, s => s.ListPagesAsync(WikiLibrary.Owner, library.WikiId, default));
+        var reader = await Async(library, s => s.Pages.ListAsync(WikiLibrary.Reader, library.WikiId, default));
+        var owner = await Async(library, s => s.Pages.ListAsync(WikiLibrary.Owner, library.WikiId, default));
 
         var hidden = new[] { "order-checkout", "free-shipping", "source-order-spec", WikiBuilder.OverviewSlug };
         Assert.All(hidden, slug => Assert.Contains(owner, p => p.Slug == slug));
         Assert.All(hidden, slug => Assert.DoesNotContain(reader, p => p.Slug == slug));
         Assert.Contains(reader, p => p.Slug == "module-shop-src-orders");
         Assert.Equal(owner.Count - hidden.Length, reader.Count);
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.ReadPageAsync(WikiLibrary.Reader, library.WikiId, "order-checkout", default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.ReadPageAsync(WikiLibrary.Reader, library.WikiId, WikiBuilder.OverviewSlug, default))));
-        Assert.Equal(reader.Count, (await Async(library, s => s.GetAsync(WikiLibrary.Reader, library.WikiId, default))).Pages);
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Pages.ReadAsync(WikiLibrary.Reader, library.WikiId, "order-checkout", default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Pages.ReadAsync(WikiLibrary.Reader, library.WikiId, WikiBuilder.OverviewSlug, default))));
+        Assert.Equal(reader.Count, (await Async(library, s => s.Wikis.GetAsync(WikiLibrary.Reader, library.WikiId, default))).Pages);
         // The owner is unaffected, and so are the links the reader still sees.
-        Assert.Equal("Order checkout", (await Async(library, s => s.ReadPageAsync(WikiLibrary.Owner, library.WikiId, "order-checkout", default))).Title);
-        var orders = await Async(library, s => s.ReadPageAsync(WikiLibrary.Reader, library.WikiId, "module-shop-src-orders", default));
+        Assert.Equal("Order checkout", (await Async(library, s => s.Pages.ReadAsync(WikiLibrary.Owner, library.WikiId, "order-checkout", default))).Title);
+        var orders = await Async(library, s => s.Pages.ReadAsync(WikiLibrary.Reader, library.WikiId, "module-shop-src-orders", default));
         Assert.DoesNotContain(orders.Links, l => l.Slug is "order-checkout" or "free-shipping");
     }
 
@@ -136,10 +136,10 @@ public class WikiAccessTests
         }
         var (id, who) = (library.WikiId, WikiLibrary.Reader);
 
-        var hits = await Async(library, s => s.SearchAsync(who, id, "checkout", 10, default));
-        var graph = await Async(library, s => s.GraphAsync(who, id, default, includeSources: true));
-        var trace = await Async(library, s => s.TraceAsync(who, id, null, library.SpecId, null, default));
-        var byFile = await Async(library, s => s.TraceAsync(who, id, null, null, WikiLibrary.OrderServicePath, default));
+        var hits = await Async(library, s => s.Search.SearchAsync(who, id, "checkout", 10, default));
+        var graph = await Async(library, s => s.Graphs.GraphAsync(who, id, default, includeSources: true));
+        var trace = await Async(library, s => s.Graphs.TraceAsync(who, id, null, library.SpecId, null, default));
+        var byFile = await Async(library, s => s.Graphs.TraceAsync(who, id, null, null, WikiLibrary.OrderServicePath, default));
 
         Assert.DoesNotContain(hits, h => h.Slug is "order-checkout" or "source-order-spec");
         Assert.DoesNotContain(graph.Nodes, n => n.Id is "order-checkout" or "free-shipping" or WikiBuilder.OverviewSlug);
@@ -154,14 +154,14 @@ public class WikiAccessTests
     {
         using var library = await BuiltAsync();
 
-        var first = await Async(library, s => s.StartRunAsync(WikiLibrary.Owner, library.WikiId, "incremental", default));
-        var queued = await StatusOfAsync(() => Async(library, s => s.StartRunAsync(WikiLibrary.Owner, library.WikiId, null, default)));
+        var first = await Async(library, s => s.Runs.StartAsync(WikiLibrary.Owner, library.WikiId, "incremental", default));
+        var queued = await StatusOfAsync(() => Async(library, s => s.Runs.StartAsync(WikiLibrary.Owner, library.WikiId, null, default)));
         await using (var db = library.Open())
         {
             (await db.WikiRuns.SingleAsync(r => r.Id == first.Id)).Status = WikiRunStatus.Running;
             await db.SaveChangesAsync();
         }
-        var running = await StatusOfAsync(() => Async(library, s => s.StartRunAsync(WikiLibrary.Writer, library.WikiId, "full", default)));
+        var running = await StatusOfAsync(() => Async(library, s => s.Runs.StartAsync(WikiLibrary.Writer, library.WikiId, "full", default)));
 
         Assert.Equal((409, 409), (queued, running));
         await using (var db = library.Open())
@@ -169,7 +169,7 @@ public class WikiAccessTests
             (await db.WikiRuns.SingleAsync(r => r.Id == first.Id)).Status = WikiRunStatus.Failed;
             await db.SaveChangesAsync();
         }
-        Assert.Equal(WikiRunStatus.Queued, (await Async(library, s => s.StartRunAsync(WikiLibrary.Owner, library.WikiId, null, default))).Status);
+        Assert.Equal(WikiRunStatus.Queued, (await Async(library, s => s.Runs.StartAsync(WikiLibrary.Owner, library.WikiId, null, default))).Status);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class WikiAccessTests
         Assert.Equal(400, await StatusOfAsync(async () =>
         {
             using var library = new WikiLibrary();
-            await Async(library, s => s.StartRunAsync(WikiLibrary.Owner, library.WikiId, "everything", default));
+            await Async(library, s => s.Runs.StartAsync(WikiLibrary.Owner, library.WikiId, "everything", default));
         }));
 
     [Fact]
@@ -185,10 +185,10 @@ public class WikiAccessTests
     {
         using var library = await BuiltAsync();
 
-        Assert.Equal(409, await StatusOfAsync(() => Async(library, s => s.CreateAsync(WikiLibrary.Owner, library.ParentId, null, null, default))));
-        Assert.Equal(403, await StatusOfAsync(() => Async(library, s => s.CreateAsync(WikiLibrary.Reader, library.RepoFolderId, null, null, default))));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.CreateAsync(WikiLibrary.Stranger, library.RepoFolderId, null, null, default))));
-        var created = await Async(library, s => s.CreateAsync(WikiLibrary.Owner, library.RepoFolderId, " fr ", "  Use French.  ", default));
+        Assert.Equal(409, await StatusOfAsync(() => Async(library, s => s.Wikis.CreateAsync(WikiLibrary.Owner, library.ParentId, null, null, default))));
+        Assert.Equal(403, await StatusOfAsync(() => Async(library, s => s.Wikis.CreateAsync(WikiLibrary.Reader, library.RepoFolderId, null, null, default))));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Wikis.CreateAsync(WikiLibrary.Stranger, library.RepoFolderId, null, null, default))));
+        var created = await Async(library, s => s.Wikis.CreateAsync(WikiLibrary.Owner, library.RepoFolderId, " fr ", "  Use French.  ", default));
         Assert.Equal(("fr", "Use French.", 0), (created.Language, created.Guidelines, created.Pages));
     }
 
@@ -198,8 +198,8 @@ public class WikiAccessTests
         using var library = await BuiltAsync();
         var expected = await library.DocumentIdAsync(WikiLibrary.OrderServicePath);
 
-        Assert.Equal(expected, await Async(library, s => s.ResolveRepositoryFileAsync(WikiLibrary.Reader, library.RepositoryId, WikiLibrary.OrderServicePath, default)));
-        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.ResolveRepositoryFileAsync(WikiLibrary.Reader, library.RepositoryId, "missing.cs", default))));
+        Assert.Equal(expected, await Async(library, s => s.Pages.ResolveRepositoryFileAsync(WikiLibrary.Reader, library.RepositoryId, WikiLibrary.OrderServicePath, default)));
+        Assert.Equal(404, await StatusOfAsync(() => Async(library, s => s.Pages.ResolveRepositoryFileAsync(WikiLibrary.Reader, library.RepositoryId, "missing.cs", default))));
     }
 
     [Fact]
@@ -208,10 +208,10 @@ public class WikiAccessTests
         using var library = await BuiltAsync();
         var (id, who) = (library.WikiId, WikiLibrary.Reader);
 
-        var byTitle = await Async(library, s => s.SearchAsync(who, id, "ORDER checkout", 10, default));
-        var byAlias = await Async(library, s => s.SearchAsync(who, id, "checkout", 10, default));
-        var byContent = await Async(library, s => s.SearchAsync(who, id, "confirmed after payment", 10, default));
-        var none = await Async(library, s => s.SearchAsync(who, id, "zebra", 10, default));
+        var byTitle = await Async(library, s => s.Search.SearchAsync(who, id, "ORDER checkout", 10, default));
+        var byAlias = await Async(library, s => s.Search.SearchAsync(who, id, "checkout", 10, default));
+        var byContent = await Async(library, s => s.Search.SearchAsync(who, id, "confirmed after payment", 10, default));
+        var none = await Async(library, s => s.Search.SearchAsync(who, id, "zebra", 10, default));
 
         Assert.Equal("order-checkout", byTitle[0].Slug);
         Assert.Equal("literal", byTitle[0].Match);
@@ -219,7 +219,7 @@ public class WikiAccessTests
         var hit = Assert.Single(byContent, h => h.Slug == "order-checkout");
         Assert.Contains("confirmed after payment", hit.Excerpt);
         Assert.Empty(none);
-        var filtered = await Async(library, s => s.ListPagesAsync(who, id, default, kind: WikiPageKinds.Rule, query: "shipping"));
+        var filtered = await Async(library, s => s.Pages.ListAsync(who, id, default, kind: WikiPageKinds.Rule, query: "shipping"));
         Assert.Equal(["free-shipping"], filtered.Select(p => p.Slug));
     }
 
@@ -228,10 +228,10 @@ public class WikiAccessTests
     {
         using var library = await BuiltAsync();
 
-        var clean = await Async(library, s => s.StatusAsync(WikiLibrary.Reader, library.WikiId, default));
+        var clean = await Async(library, s => s.Wikis.StatusAsync(WikiLibrary.Reader, library.WikiId, default));
         await library.ReplaceRepositoryFileAsync(WikiLibrary.InvoicePath, "class Changed {}", "sha-new");
         await library.DeleteDocumentAsync(library.SpecId);
-        var dirty = await Async(library, s => s.StatusAsync(WikiLibrary.Reader, library.WikiId, default));
+        var dirty = await Async(library, s => s.Wikis.StatusAsync(WikiLibrary.Reader, library.WikiId, default));
 
         Assert.Equal((0, 1), (clean.PendingSources, clean.ExcludedSources));
         Assert.Equal(5, clean.Sources);

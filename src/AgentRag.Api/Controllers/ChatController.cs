@@ -1,6 +1,5 @@
 using System.ClientModel;
 using System.Diagnostics;
-using System.Security.Claims;
 using System.Text;
 using AgentRag.Api.Data;
 using AgentRag.Api.Localization;
@@ -22,17 +21,17 @@ public record ChatEvent(string Type, string? Text = null, string? Error = null, 
     IReadOnlyList<CitedPassage>? Sources = null, IReadOnlyList<CitationMark>? Citations = null, ChatStep? Step = null, string? Code = null);
 
 [ApiController, Authorize, Route("api/chat")]
-public class ChatController(RagService rag, RagAgentFactory factory, ILogger<ChatController> logger, AppDbContext? db = null, WikiService? wikis = null,
-    QuotaService? quotas = null) : ControllerBase
+public class ChatController(RagAgentFactory factory, CitedSourceReader citedSources, LibraryAccess access, ILogger<ChatController> logger,
+    QuotaService? quotas = null) : UserControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<ChatResponse>> Post(ChatRequest req, CancellationToken ct)
     {
         if (Validate(req) is { } error) return BadRequest(error);
         await ValidateSourcesAsync(req, ct);
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var userId = UserId;
         using var usage = AiUsageScope.Begin(new(userId, AiFeatures.Ask, Enforce: true));
-        var agent = factory.Create(rag, userId, ct, req.FolderId, wikis, db);
+        var agent = factory.Create(userId, req.FolderId, ct: ct);
         var result = await agent.RunAsync(ToMessages(req), cancellationToken: ct);
         return new ChatResponse(result.Text);
     }
@@ -49,7 +48,7 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
 
         await ValidateSourcesAsync(req, ct);
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var userId = UserId;
         // Every model call of the answer, tool rounds included, is charged to the user's AI budget.
         using var usage = AiUsageScope.Begin(new(userId, AiFeatures.Ask, Enforce: true));
         using var scope = logger.BeginScope(new Dictionary<string, object> { ["RequestId"] = HttpContext.TraceIdentifier, ["UserId"] = userId });
@@ -62,7 +61,7 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
             {
                 await send(new("started"));
                 var ledger = new SourceLedger();
-                var agent = factory.Create(rag, userId, token, req.FolderId, wikis, db, ledger);
+                var agent = factory.Create(userId, req.FolderId, ledger, token);
                 var calls = new Dictionary<string, ChatStep>();
                 await foreach (var update in agent.RunStreamingAsync(ToMessages(req), cancellationToken: token))
                 {
@@ -85,7 +84,7 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
                 if (answer.Length == 0) throw new InvalidOperationException("The agent returned no answer text.");
                 // An answer without a citation has no passage to show.
                 var text = answer.ToString();
-                if (Citations.Parse(text).Count > 0 && await rag.CitedSourcesAsync(userId, text, ledger, token, req.FolderId) is { } cited)
+                if (Citations.Parse(text).Count > 0 && await citedSources.ReadAsync(userId, text, ledger, token, req.FolderId) is { } cited)
                     await send(new("sources", Sources: cited.Passages, Citations: cited.Citations));
                 await send(new("completed"));
                 logger.LogInformation("RAG response streamed: {CharacterCount} characters in {ElapsedMs} ms", answer.Length, watch.ElapsedMilliseconds);
@@ -112,10 +111,8 @@ public class ChatController(RagService rag, RagAgentFactory factory, ILogger<Cha
     private async Task ValidateSourcesAsync(ChatRequest request, CancellationToken ct)
     {
         // Refused before the stream starts, so the client gets a plain 402 rather than an error event.
-        if (quotas is not null) await quotas.EnsureAiBudgetAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct);
-        if (db is null) return;
-        var access = new LibraryAccess(db);
-        var snapshot = await access.LoadAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct);
+        if (quotas is not null) await quotas.EnsureAiBudgetAsync(UserId, ct);
+        var snapshot = await access.LoadAsync(UserId, ct);
         if (request.FolderId is { } id) snapshot.Require(id);
         if (request.History is { Count: > 0 } && request.LibraryRevision != await access.RevisionAsync(snapshot, ct))
             throw new LibraryException(409, "Your sources or access changed. Start a new conversation.", LibraryException.SourcesChanged);

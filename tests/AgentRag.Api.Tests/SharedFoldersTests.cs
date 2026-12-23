@@ -1,11 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using AgentRag.Api.Controllers;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -13,7 +10,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Pgvector;
 
 public class SharedFoldersTests
@@ -34,7 +30,7 @@ public class SharedFoldersTests
             // Passages exist so the document can be grepped and read by passage, even without embeddings.
             var passages = await db.Chunks.Where(c => c.DocumentId == document.Id).OrderBy(c => c.Index).Select(c => c.Content).ToListAsync();
             Assert.Equal(document.Chunks, passages.Count);
-            Assert.Equal(original.Trim(), RagService.ReconstructText(passages));
+            Assert.Equal(original.Trim(), PassageText.ReconstructText(passages));
             Assert.Equal(original.Trim(), (await db.DocumentTexts.SingleAsync(t => t.DocumentId == document.Id)).Content);
         });
 
@@ -64,7 +60,7 @@ public class SharedFoldersTests
     {
         var text = "ab🙂cd🙂e";
         var segments = new List<string>();
-        await DocumentsController.WriteSegmentsAsync(new StringReader(text), s => { segments.Add(s); return ValueTask.CompletedTask; }, default, segmentCharacters: 3);
+        await DocumentContent.WriteSegmentsAsync(new StringReader(text), s => { segments.Add(s); return ValueTask.CompletedTask; }, default, segmentCharacters: 3);
         Assert.Equal(text, string.Concat(segments));
         Assert.All(segments, s => Assert.False(char.IsHighSurrogate(s[^1])));
     }
@@ -83,8 +79,8 @@ public class SharedFoldersTests
     {
         await using var host = await Host.StartAsync();
         var original = string.Concat(Enumerable.Range(0, 6000).Select(i => $"Clause {i} applies. "));
-        var chunks = RagService.Chunk(original);
-        Assert.True(chunks.Count > DocumentsController.LegacyChunkPageSize);
+        var chunks = PassageText.Chunk(original);
+        Assert.True(chunks.Count > DocumentContent.LegacyChunkPageSize);
         await host.DatabaseAsync(async db =>
         {
             db.Chunks.AddRange(chunks.Select((content, index) => new DocumentChunk { DocumentId = 11, Index = index, Content = content, Embedding = new HalfVector(new Half[] { (Half)1, (Half)0 }) }));
@@ -281,8 +277,9 @@ public class SharedFoldersTests
             .UseNpgsql("Host=localhost;Database=unused", o => o.UseVector()).Options);
         var snapshot = new LibrarySnapshot("bob", [new() { Id = 2, Name = "Shared", OwnerId = "alice" }],
             [new() { FolderId = 2, UserId = "bob", Role = "read" }]);
-        var sql = new RagService(db, null!).SearchChunks(snapshot.Documents(db, 2), new HalfVector(new Half[] { (Half)1, (Half)0 }), 6).ToQueryString();
-        Assert.Contains("FolderId", sql);
+        // A search first lists the readable documents, then ranks their passages.
+        Assert.Contains("FolderId", snapshot.Documents(db, 2).Select(d => d.Id).ToQueryString());
+        var sql = TestServices.Search(db).SearchChunks([11, 12], new HalfVector(new Half[] { (Half)1, (Half)0 }), 6).ToQueryString();
         Assert.Contains("<=>", sql);
         Assert.Contains("LIMIT", sql);
         var sampling = PassageSampling.SelectAccessibleIds(db, [11, 12]).ToQueryString();
@@ -324,16 +321,7 @@ public class SharedFoldersTests
     private sealed class Host(WebApplication app, Generator generator) : IAsyncDisposable
     {
         public Generator Generator { get; } = generator;
-        public HttpClient Client(string user)
-        {
-            var client = app.GetTestClient();
-            var options = app.Services.GetRequiredService<IOptionsMonitor<BearerTokenOptions>>().Get(IdentityConstants.BearerScheme);
-            var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user)], IdentityConstants.BearerScheme));
-            var token = options.BearerTokenProtector.Protect(new AuthenticationTicket(principal,
-                new AuthenticationProperties { ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(30) }, IdentityConstants.BearerScheme));
-            client.DefaultRequestHeaders.Authorization = new("Bearer", token);
-            return client;
-        }
+        public HttpClient Client(string user) => app.SignedInClient(user);
         public async Task DatabaseAsync(Func<AppDbContext, Task> operation)
         {
             using var scope = app.Services.CreateScope();
@@ -354,9 +342,12 @@ public class SharedFoldersTests
             builder.Services.AddOptions<EmbeddingOptions>();
             builder.Services.AddSingleton<EmbeddingService>();
             builder.Services.AddSingleton<IChatClient>(new UnusedChatClient());
-            builder.Services.AddSingleton<RagAgentFactory>();
+            builder.Services.AddScoped<RagAgentFactory>();
             builder.Services.AddSingleton<DocumentTextExtractor>();
-            builder.Services.AddScoped<RagService>();
+            builder.Services.AddLibrary().AddRetrieval().AddWikiQueries();
+            builder.Services.AddSingleton<DocumentIndexQueue>();
+            builder.Services.AddSingleton<DocumentOcrQueue>();
+            builder.Services.AddScoped<DocumentIngestion>();
             var app = builder.Build();
             app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
             var host = new Host(app, generator);

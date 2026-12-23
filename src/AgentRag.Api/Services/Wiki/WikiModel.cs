@@ -13,6 +13,8 @@ public sealed class WikiOptions
     /// <summary>Model that writes and links pages; the chat model when empty.</summary>
     public string? WriteModel { get; set; }
     public int MaxParallelism { get; set; } = 3;
+    /// <summary>Model calls made at once, kept in bounds.</summary>
+    internal int Parallelism => Math.Clamp(MaxParallelism, 1, 16);
     /// <summary>Characters of a document read per extraction call.</summary>
     public int ExtractWindowCharacters { get; set; } = 24_000;
     /// <summary>Characters of source code grouped into one module.</summary>

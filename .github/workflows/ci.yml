@@ -1,0 +1,41 @@
+name: Check pull request
+
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# The same checks as deploy.yml runs before publishing, so a problem shows before the merge.
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      # StyleCop, .NET analyzers and .editorconfig code style run during the build; any warning fails it.
+      - run: dotnet build AgentRag.slnx --configuration Release -warnaserror
+      - run: dotnet test AgentRag.slnx --configuration Release --no-build

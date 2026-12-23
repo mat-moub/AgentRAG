@@ -14,19 +14,20 @@ exploration map, an LLM-compiled wiki and an MCP server all search the same auth
 ```
 AgentRag.slnx                  .NET solution (src/ + tests/)
 src/AgentRag.Api/              ASP.NET Core API, MCP server, Razor sign-in pages, static web host
-  Program.cs                   Composition root: DI, options validation, middleware, routes
+  Program.cs                   Composition root: one Add… extension per domain, middleware, routes
   Auth/                        OAuth server (OpenIddict), Google sign-in, cookie/CSRF protection
   Controllers/                 HTTP endpoints, thin: validate, call a service, map to DTOs
   Data/                        AppDbContext, entities, WikiEntities, EF Core migrations
   Mcp/                         MCP tools (RagMcpTools) and server instructions (RagMcpExtensions)
   Services/                    Business logic: ingestion, retrieval, access, repositories, agent
-  Services/Wiki/               LLM wiki pipeline (builder, model calls, worker, queries)
+  Services/Wiki/               LLM wiki pipeline (queries, model calls, worker; one class per build stage in Build/)
   Views/, wwwroot/             Razor pages for account/OAuth/public pages; fonts and brand assets
 src/AgentRag.McpBridge/        stdio MCP proxy to the authenticated HTTP /mcp endpoint (no DB access)
 tests/AgentRag.Api.Tests/      xUnit tests (in-memory EF, fake models, TestServer)
 web/                           React 19 + TypeScript + Vite + Tailwind 4 front end
 plugins/, submission/          Claude Code / Codex plugin packaging and marketplace review material
 scripts/                       PowerShell helpers (MCP connection, plugin review/submission)
+.github/workflows/ci.yml       Lints, builds and tests web + API on pull requests
 .github/workflows/deploy.yml   Builds web + API and deploys main to IIS with WebDeploy
 ```
 
@@ -40,14 +41,14 @@ Browser (web/) ──/api──▶ Controllers ──▶ Services ──▶ AppD
 MCP client ─────/mcp──▶ RagMcpTools ─┘        │
 McpBridge (stdio) ─HTTP─┘                     ├──▶ EmbeddingService ──▶ IEmbeddingGenerator (OpenAI/Azure)
                                               ├──▶ RagAgentFactory ──▶ IChatClient (Responses API)
-WikiRunWorker (BackgroundService) ──▶ WikiBuilder ──▶ WikiModel / RagService tools
+WikiRunWorker (BackgroundService) ──▶ WikiBuilder ──▶ WikiModel / retrieval tools
 DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of uploaded documents)
 ```
 
 - One process hosts the API, the MCP endpoint, the Razor auth pages and (in production) the built SPA
   (`MapFallback` serves `wwwroot/index.html` for non-API paths).
 - Models are abstracted behind `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddingGenerator`); the agent
-  uses Microsoft Agent Framework (`Microsoft.Agents.AI`). Swap providers in `Program.cs` only.
+  uses Microsoft Agent Framework (`Microsoft.Agents.AI`). Swap providers in `ModelExtensions` only.
 - Long work streams NDJSON (`JsonEventStream`) with heartbeats every 10 s: ingestion, document content,
   repository sync, chat, wiki run events. Wiki builds and the embedding of uploaded documents run in background
   workers, not in a request; both use the database as their queue and assume a single API instance.
@@ -83,12 +84,12 @@ DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of u
 ## Design principles applied here
 
 - **Single Responsibility**: one service per concern (`EmbeddingService` only talks to the model and
-  handles rate limits; `RagService` chunks, stores and searches; `LibraryAccess` decides access).
+  handles rate limits; `DocumentIngestion` chunks and stores; the `Retrieval/` classes search and read; `LibraryAccess` decides access).
 - **Open/Closed**: new Git hosts implement `IRepositoryHost` and are registered in DI; `RepositoryHosts`
   picks the right one without changing callers.
 - **Liskov / Interface Segregation**: depend on small abstractions (`IChatClient`, `IEmbeddingGenerator`,
   `IRepositoryHost`) so fakes in tests are drop-in.
 - **Dependency Inversion**: services receive collaborators by primary-constructor injection; only
-  `Program.cs` knows concrete providers.
-- Prefer pure static helpers for algorithms (`RagService.Chunk`, `CodeMap`, `WikiText`, `WikiDelta`,
+  the composition root (`Program.cs` and the `*Extensions` it calls) knows concrete providers.
+- Prefer pure static helpers for algorithms (`PassageText.Chunk`, `CodeMap`, `WikiText`, `WikiDelta`,
   `PassageProjection`) so they are testable without a database.

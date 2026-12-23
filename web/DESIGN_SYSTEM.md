@@ -17,7 +17,7 @@ Import shared primitives from `src/components/ui.tsx`: `Button` (primary, second
 <Button busy={saving} type="submit">Add document</Button>
 ```
 
-Feature code lives under `src/features/{auth,chat,documents,workspace}`. API operations stay in `src/api.ts`; avoid duplicating fetch calls in components.
+Feature code lives under `src/features/{auth,chat,documents,workspace}`. API operations stay in `src/api/`; avoid duplicating fetch calls in components.
 
 ## Responsive and accessible by default
 

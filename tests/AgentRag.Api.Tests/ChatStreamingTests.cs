@@ -102,7 +102,7 @@ public class ChatStreamingTests
         client.Continue.TrySetResult();
         using var body = new ObservingStream();
         await Controller(client, body).Stream(new("Comment je m'appelle ?",
-            [new("user", "Je m'appelle Mathieu."), new("assistant", "Enchanté, Mathieu !")]), CancellationToken.None);
+            [new("user", "Je m'appelle Mathieu."), new("assistant", "Enchanté, Mathieu !")], LibraryRevision: await RevisionAsync()), CancellationToken.None);
 
         var conversation = client.Messages.Where(message => message.Role == ChatRole.User || message.Role == ChatRole.Assistant).ToList();
         Assert.Equal(new[] { ChatRole.User, ChatRole.Assistant, ChatRole.User }, conversation.Select(message => message.Role));
@@ -114,7 +114,7 @@ public class ChatStreamingTests
     {
         using var client = new StreamingClient();
         using var body = new ObservingStream();
-        await Controller(client, body).Post(new("My name?", [new("user", "My name is Mathieu.")]), CancellationToken.None);
+        await Controller(client, body).Post(new("My name?", [new("user", "My name is Mathieu.")], LibraryRevision: await RevisionAsync()), CancellationToken.None);
 
         Assert.Equal(new[] { "My name is Mathieu.", "My name?" }, client.Messages.Where(message => message.Role == ChatRole.User).Select(message => message.Text));
     }
@@ -166,7 +166,15 @@ public class ChatStreamingTests
         Assert.Contains("Message is required", Encoding.UTF8.GetString(body.ToArray()));
     }
 
-    private static ChatController Controller(IChatClient client, Stream body) => new(null!, new RagAgentFactory(client), NullLogger<ChatController>.Instance)
+    private static async Task<string> RevisionAsync()
+    {
+        var access = TestServices.Access(Db);
+        return await access.RevisionAsync(await access.LoadAsync("owner"), CancellationToken.None);
+    }
+
+    private static readonly WikiTestDb Db = new(Guid.NewGuid().ToString());
+
+    private static ChatController Controller(IChatClient client, Stream body) => new(TestServices.Agents(client, Db), TestServices.CitedSources(Db), TestServices.Access(Db), NullLogger<ChatController>.Instance)
     {
         ControllerContext = new ControllerContext
         {

@@ -16,7 +16,7 @@ each one describes the structure of its section, its conventions and its invaria
 | [`agentrag-api`](skills/agentrag-api/SKILL.md) | Controllers, routes, DTOs, EF Core model and migrations, auth/OAuth, NDJSON streaming, MCP tools |
 | [`agentrag-vectorization`](skills/agentrag-vectorization/SKILL.md) | Text extraction, chunking, embeddings and rate limits, pgvector/HNSW, grep and semantic search |
 | [`agentrag-llm-wiki`](skills/agentrag-llm-wiki/SKILL.md) | Wiki pipeline (extract, resolve, write, link, index), runs and worker, pages, links, wiki UI |
-| [`agentrag-web`](skills/agentrag-web/SKILL.md) | React app structure, feature folders, `src/api.ts`, streaming UI, build and deploy |
+| [`agentrag-web`](skills/agentrag-web/SKILL.md) | React app structure, feature folders, `src/api/`, streaming UI, build and deploy |
 | [`agentrag-design-system`](skills/agentrag-design-system/SKILL.md) | INDEX tokens, typography, shared components, accessibility, chart and graph encoding |
 | [`agentrag-tests`](skills/agentrag-tests/SKILL.md) | xUnit and Vitest patterns, fakes, SQL-translation tests, what to cover |
 
@@ -33,7 +33,7 @@ has a relay there with the same `name` and `description` frontmatter and a body 
   `Mcp/` (MCP tools and server instructions), `Views/` and `wwwroot/` (Razor sign-in and public pages).
 - `src/AgentRag.McpBridge/` — stdio MCP proxy to the authenticated `/mcp` endpoint (no database access).
 - `tests/AgentRag.Api.Tests/` — backend xUnit tests.
-- `web/` — React 19 + TypeScript + Vite + Tailwind CSS 4: `src/api.ts` (API client), `src/components/`
+- `web/` — React 19 + TypeScript + Vite + Tailwind CSS 4: `src/api/` (API client), `src/components/`
   (shared primitives), `src/features/{auth,chat,documents,wiki,workspace}`, `src/test/` (Vitest).
 - `plugins/`, `submission/`, `scripts/` — Claude Code/Codex plugin packaging and helper scripts.
 - Further documentation: `README.md`, `MCP.md`, `OAUTH.md`, `web/README.md`, `web/DESIGN_SYSTEM.md`.
@@ -68,7 +68,8 @@ Frontend, from `web/` (Node.js 22.12+):
   business rules, `LibraryAccess` decides access, `EmbeddingService` talks to the embedding model. Split a
   class when its description needs "and".
 - **Open/Closed** — extend through abstractions rather than editing callers: a new Git host implements
-  `IRepositoryHost` and is registered in DI; a new model provider is wired in `Program.cs` only.
+  `IRepositoryHost` and is registered in DI; a new model provider is wired in
+  `ModelExtensions` only.
 - **Liskov Substitution** — implementations honor the contract of their abstraction (same errors,
   cancellation and ordering semantics), so fakes and real providers are interchangeable.
 - **Interface Segregation** — depend on the narrowest abstraction (`IChatClient`,
@@ -87,7 +88,7 @@ Frontend, from `web/` (Node.js 22.12+):
 - **Intention-revealing names** from the domain (folder, document, passage, wiki page, run); small methods;
   early returns over deep nesting; pure static functions for algorithms so they are testable in isolation.
 - **Comments explain why**, not what: constraints, trade-offs, provider quirks (see existing comments in
-  `Program.cs` and `RagService`). Delete dead code instead of commenting it out.
+  `ModelExtensions` and `DocumentIngestion`). Delete dead code instead of commenting it out.
 - **Fail fast and explicitly**: validate options at startup, validate inputs at the boundary, use typed
   errors (`LibraryException`) rather than magic values. Never swallow exceptions silently.
 - **Small, focused commits and PRs**, each leaving the build and both test suites green.
@@ -99,7 +100,7 @@ methods, camelCase parameters and locals, `Async` suffix for asynchronous method
 constructors for DI, `CancellationToken` passed through every async call.
 
 React/TypeScript: two-space indentation, single quotes, generally no semicolons, PascalCase components,
-camelCase helpers and hooks. All HTTP calls go through `web/src/api.ts`. Use the semantic Tailwind tokens and
+camelCase helpers and hooks. All HTTP calls go through `web/src/api/`. Use the semantic Tailwind tokens and
 shared components of the design system; interface copy lives in `web/src/i18n` (English is the reference, with
 French and Spanish) and never in components.
 
@@ -113,7 +114,8 @@ The rules are enforced by tools, not by review comments. Fix a warning rather th
   that conflict with the conventions above are turned off there with a one-line reason. EF Core migrations
   are generated code and are not analyzed.
 - **TypeScript/React** — `web/.oxlintrc.json` enables the correctness (error), suspicious and perf
-  categories plus the react, typescript, unicorn, import, jsx-a11y and vitest plugins.
+  categories plus the react, typescript, unicorn, import, jsx-a11y and vitest plugins, and limits the
+  parameters, nesting and cyclomatic complexity (20) of a function.
 - **Suppressing** — only for a false positive or a deliberate pattern, as close as possible to the code and
   always with the reason: `#pragma warning disable CA1310 // EF Core translates EndsWith(string) to SQL` in
   C#, `// oxlint-disable-next-line <rule> -- <reason>` in TypeScript. Never disable a rule for a whole file

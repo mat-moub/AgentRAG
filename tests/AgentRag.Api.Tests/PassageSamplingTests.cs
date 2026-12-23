@@ -4,44 +4,35 @@ using Microsoft.EntityFrameworkCore;
 
 public class PassageSamplingTests
 {
-    [Theory]
-    [InlineData(null)]
-    [InlineData(12)]
-    public void SelectIds_ProducesBoundedPerDocumentQueryWithOwnerAndFilter(int? documentId)
+    [Fact]
+    public void SelectAccessibleIds_ProducesABoundedQueryRankedPerDocument()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql("Host=localhost;Database=unused;Username=unused;Password=unused", postgres => postgres.UseVector())
-            .Options;
-        using var db = new AppDbContext(options);
+        using var db = Postgres();
 
-        var query = PassageSampling.SelectIds(db, "test-owner", documentId).ToQueryString();
+        var query = PassageSampling.SelectAccessibleIds(db, [11, 12]).ToQueryString();
 
         Assert.Contains("PARTITION BY c.\"DocumentId\"", query);
         Assert.Contains("ORDER BY c.\"Index\", c.\"Id\"", query);
-        Assert.Contains("d.\"OwnerId\" =", query);
-        Assert.Contains("test-owner", query);
-        Assert.Contains("CAST(", query);
-        Assert.Contains("c.\"DocumentId\" =", query);
+        Assert.Contains("c.\"DocumentId\" = ANY(", query);
         Assert.Contains("LIMIT", query);
         Assert.Contains("500", query);
-        if (documentId.HasValue) Assert.Contains("12", query);
         Assert.DoesNotContain("Embedding", query);
     }
 
     [Fact]
-    public void SelectIds_ComposesWithUserOwnedChunkQuery()
+    public void SelectAccessibleIds_ComposesWithTheChunkQuery()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql("Host=localhost;Database=unused;Username=unused;Password=unused", postgres => postgres.UseVector())
-            .Options;
-        using var db = new AppDbContext(options);
-        var ids = PassageSampling.SelectIds(db, "test-owner", null);
+        using var db = Postgres();
+        var ids = PassageSampling.SelectAccessibleIds(db, [11, 12]);
 
-        var query = db.Chunks.Where(c => c.Document!.OwnerId == "test-owner" && ids.Contains(c.Id))
+        var query = db.Chunks.Where(c => c.Document!.Indexed && ids.Contains(c.Id))
             .Select(c => new { c.Id, c.Embedding }).ToQueryString();
 
         Assert.Contains("IN (", query);
         Assert.Contains("ROW_NUMBER() OVER", query);
-        Assert.Contains("\"OwnerId\"", query);
+        Assert.Contains("\"Indexed\"", query);
     }
+
+    private static AppDbContext Postgres() => new(new DbContextOptionsBuilder<AppDbContext>()
+        .UseNpgsql("Host=localhost;Database=unused;Username=unused;Password=unused", postgres => postgres.UseVector()).Options);
 }

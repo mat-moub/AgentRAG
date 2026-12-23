@@ -166,25 +166,25 @@ public class UsageQuotaTests
         var folders = Enumerable.Range(1, 6).Select(i => new KnowledgeFolder { Name = $"Folder {i}", OwnerId = "alice" }).ToList();
         db.Folders.AddRange(folders);
         await db.SaveChangesAsync();
-        var service = new WikiService(db, null!, new WikiRunQueue(), usage.Quotas(db));
+        var wikis = new WikiServices(db, quotas: usage.Quotas(db));
         var created = new List<WikiDto>();
-        foreach (var folder in folders.Take(5)) created.Add(await service.CreateAsync("alice", folder.Id, null, null, default));
+        foreach (var folder in folders.Take(5)) created.Add(await wikis.Wikis.CreateAsync("alice", folder.Id, null, null, default));
         Assert.All(created, w => Assert.Equal("alice", db.Wikis.Single(x => x.Id == w.Id).CreatedById));
 
-        var error = await Assert.ThrowsAsync<LibraryException>(() => service.CreateAsync("alice", folders[5].Id, null, null, default));
+        var error = await Assert.ThrowsAsync<LibraryException>(() => wikis.Wikis.CreateAsync("alice", folders[5].Id, null, null, default));
         Assert.Equal((403, LibraryException.WikiLimitReached), (error.Status, error.Code));
 
-        await service.DeleteAsync("alice", created[0].Id, default);
-        await service.CreateAsync("alice", folders[5].Id, null, null, default);
+        await wikis.Wikis.DeleteAsync("alice", created[0].Id, default);
+        await wikis.Wikis.CreateAsync("alice", folders[5].Id, null, null, default);
     }
 
-    private static async Task<(WikiService Service, int WikiId)> WikiAsync(Usage usage, AppDbContext db)
+    private static async Task<(WikiServices Wikis, int WikiId)> WikiAsync(Usage usage, AppDbContext db)
     {
         var folder = new KnowledgeFolder { Name = "Shop", OwnerId = "alice" };
         db.Folders.Add(folder);
         await db.SaveChangesAsync();
-        var service = new WikiService(db, null!, new WikiRunQueue(), usage.Quotas(db));
-        return (service, (await service.CreateAsync("alice", folder.Id, null, null, default)).Id);
+        var wikis = new WikiServices(db, quotas: usage.Quotas(db));
+        return (wikis, (await wikis.Wikis.CreateAsync("alice", folder.Id, null, null, default)).Id);
     }
 
     private static async Task FinishAsync(AppDbContext db, int runId, string status = WikiRunStatus.Completed)
@@ -199,25 +199,25 @@ public class UsageQuotaTests
     {
         using var usage = new Usage();
         await using var db = usage.Open();
-        var (service, wikiId) = await WikiAsync(usage, db);
+        var (wikis, wikiId) = await WikiAsync(usage, db);
 
         // The first build and its retries after a failure do not count.
-        await FinishAsync(db, (await service.StartRunAsync("alice", wikiId, null, default)).Id, WikiRunStatus.Failed);
-        await FinishAsync(db, (await service.StartRunAsync("alice", wikiId, "full", default)).Id);
-        Assert.Null((await service.GetAsync("alice", wikiId, default)).NextRefreshUtc);
+        await FinishAsync(db, (await wikis.Runs.StartAsync("alice", wikiId, null, default)).Id, WikiRunStatus.Failed);
+        await FinishAsync(db, (await wikis.Runs.StartAsync("alice", wikiId, "full", default)).Id);
+        Assert.Null((await wikis.Wikis.GetAsync("alice", wikiId, default)).NextRefreshUtc);
 
         usage.Clock.Advance(TimeSpan.FromHours(1));
         var refreshed = usage.Clock.GetUtcNow().UtcDateTime;
-        await FinishAsync(db, (await service.StartRunAsync("alice", wikiId, null, default)).Id);
+        await FinishAsync(db, (await wikis.Runs.StartAsync("alice", wikiId, null, default)).Id);
 
-        var error = await Assert.ThrowsAsync<LibraryException>(() => service.StartRunAsync("alice", wikiId, null, default));
+        var error = await Assert.ThrowsAsync<LibraryException>(() => wikis.Runs.StartAsync("alice", wikiId, null, default));
         Assert.Equal((429, LibraryException.WikiRefreshLimit, refreshed.AddDays(7)), (error.Status, error.Code, error.RetryAfterUtc));
-        Assert.Equal(refreshed.AddDays(7), (await service.GetAsync("alice", wikiId, default)).NextRefreshUtc);
+        Assert.Equal(refreshed.AddDays(7), (await wikis.Wikis.GetAsync("alice", wikiId, default)).NextRefreshUtc);
         // A lint run calls no model and is always allowed.
-        await FinishAsync(db, (await service.StartRunAsync("alice", wikiId, "lint", default)).Id);
+        await FinishAsync(db, (await wikis.Runs.StartAsync("alice", wikiId, "lint", default)).Id);
 
         usage.Clock.Advance(TimeSpan.FromDays(7));
-        await service.StartRunAsync("alice", wikiId, null, default);
+        await wikis.Runs.StartAsync("alice", wikiId, null, default);
     }
 
     [Fact]
@@ -225,16 +225,16 @@ public class UsageQuotaTests
     {
         using var usage = new Usage(("alice", AccountTypes.Standard), ("admin", AccountTypes.Admin));
         await using var db = usage.Open();
-        var (service, wikiId) = await WikiAsync(usage, db);
+        var (wikis, wikiId) = await WikiAsync(usage, db);
         db.FolderMembers.Add(new FolderMember { FolderId = db.Wikis.Single().FolderId, UserId = "admin", Role = "write" });
         await db.SaveChangesAsync();
-        await FinishAsync(db, (await service.StartRunAsync("alice", wikiId, null, default)).Id);
+        await FinishAsync(db, (await wikis.Runs.StartAsync("alice", wikiId, null, default)).Id);
 
-        await FinishAsync(db, (await service.StartRunAsync("alice", wikiId, null, default)).Id, WikiRunStatus.Failed);
-        await FinishAsync(db, (await service.StartRunAsync("alice", wikiId, null, default)).Id);
-        await Assert.ThrowsAsync<LibraryException>(() => service.StartRunAsync("alice", wikiId, null, default));
+        await FinishAsync(db, (await wikis.Runs.StartAsync("alice", wikiId, null, default)).Id, WikiRunStatus.Failed);
+        await FinishAsync(db, (await wikis.Runs.StartAsync("alice", wikiId, null, default)).Id);
+        await Assert.ThrowsAsync<LibraryException>(() => wikis.Runs.StartAsync("alice", wikiId, null, default));
 
-        await FinishAsync(db, (await service.StartRunAsync("admin", wikiId, null, default)).Id);
+        await FinishAsync(db, (await wikis.Runs.StartAsync("admin", wikiId, null, default)).Id);
     }
 
     [Fact]
@@ -242,10 +242,10 @@ public class UsageQuotaTests
     {
         using var usage = new Usage();
         await using var db = usage.Open();
-        var (service, wikiId) = await WikiAsync(usage, db);
+        var (wikis, wikiId) = await WikiAsync(usage, db);
         await usage.SpendAsync("alice", 5m, AiFeatures.Wiki);
 
-        var error = await Assert.ThrowsAsync<LibraryException>(() => service.StartRunAsync("alice", wikiId, null, default));
+        var error = await Assert.ThrowsAsync<LibraryException>(() => wikis.Runs.StartAsync("alice", wikiId, null, default));
         Assert.Equal(LibraryException.AiBudgetExhausted, error.Code);
         Assert.Empty(db.WikiRuns);
     }
@@ -377,7 +377,7 @@ public class UsageQuotaTests
                 LibraryException.AiBudgetExhausted);
         };
         int runId;
-        await using (var db = library.Open()) runId = (await library.Service(db).StartRunAsync(WikiLibrary.Writer, library.WikiId, null, default)).Id;
+        await using (var db = library.Open()) runId = (await library.Services(db).Runs.StartAsync(WikiLibrary.Writer, library.WikiId, null, default)).Id;
 
         await library.Worker.RunAsync(runId, default);
 

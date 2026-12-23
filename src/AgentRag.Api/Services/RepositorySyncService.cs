@@ -19,8 +19,8 @@ public sealed class RepositoryTokenProtector(IDataProtectionProvider provider)
 }
 
 /// <summary>Mirrors the text files of a connected Git repository as documents of the connection's folder.</summary>
-public class RepositorySyncService(AppDbContext db, RepositoryHosts hosts, EmbeddingService embeddings,
-    RepositoryTokenProtector tokens, ILogger<RepositorySyncService> logger, IOptions<EmbeddingOptions>? options = null)
+public class RepositorySyncService(AppDbContext db, LibraryAccess access, RepositoryHosts hosts, EmbeddingService embeddings,
+    RepositoryTokenProtector tokens, IOptions<EmbeddingOptions> options, ILogger<RepositorySyncService> logger)
 {
     public const int MaxFiles = 20_000;
     private const int BatchFiles = 40;
@@ -33,7 +33,7 @@ public class RepositorySyncService(AppDbContext db, RepositoryHosts hosts, Embed
     {
         var repository = await db.Repositories.AsNoTracking().SingleOrDefaultAsync(r => r.Id == repositoryId, ct);
         if (repository is null) throw new LibraryException(404, "This item is unavailable or you no longer have access.");
-        (await new LibraryAccess(db).LoadAsync(userId, ct)).Require(repository.FolderId, write: true);
+        (await access.LoadAsync(userId, ct)).Require(repository.FolderId, write: true);
         if (!Running.TryAdd(repositoryId, true)) throw new LibraryException(409, "This repository is already being synchronised.");
         try
         {
@@ -121,19 +121,19 @@ public class RepositorySyncService(AppDbContext db, RepositoryHosts hosts, Embed
         {
             OwnerId = ownerId, AddedById = userId, FolderId = repository.FolderId, Title = RepositoryFiles.Title(file.Path),
             RepositoryId = repository.Id, SourcePath = file.Path, SourceSha = file.Sha, Indexed = prose,
-            PassageOverlap = prose ? RagService.ChunkOverlap : 0
+            PassageOverlap = prose ? PassageText.ChunkOverlap : 0
         };
         if (!prose)
         {
             // Code keeps its exact text so line numbers match the repository.
             document.Text = new DocumentText { Content = text };
-            var passages = RagService.ChunkLines(text);
+            var passages = PassageText.ChunkLines(text);
             for (var i = 0; i < passages.Count; i++)
                 document.Chunks.Add(new DocumentChunk { Index = i, Content = passages[i].Content, StartLine = passages[i].StartLine });
             return document;
         }
         document.Text = new DocumentText { Content = text.Trim() };
-        var parts = RagService.Chunk(text);
+        var parts = PassageText.Chunk(text);
         for (var start = 0; start < parts.Count; start += embeddings.BatchSize)
         {
             var slice = parts.Skip(start).Take(embeddings.BatchSize).ToArray();
@@ -149,8 +149,8 @@ public class RepositorySyncService(AppDbContext db, RepositoryHosts hosts, Embed
     private async Task SaveBatchAsync(string userId, int folderId, List<(KnowledgeDocument Version, int? Existing)> batch, List<int> replaced, CancellationToken ct)
     {
         if (batch.Count == 0 && replaced.Count == 0) return;
-        await using var transaction = await LibraryAccess.BeginMutationAsync(db, ct);
-        (await new LibraryAccess(db).LoadAsync(userId, ct)).Require(folderId, write: true);
+        await using var mutation = await access.BeginMutationAsync(ct);
+        (await access.LoadAsync(userId, ct)).Require(folderId, write: true);
         var ids = replaced.ToArray();
         var targets = batch.Where(b => b.Existing is not null).Select(b => b.Existing!.Value).ToArray();
         await MarkWikiPagesStaleAsync([.. ids, .. targets], ct);
@@ -161,8 +161,8 @@ public class RepositorySyncService(AppDbContext db, RepositoryHosts hosts, Embed
             if (existing is { } id && stored.TryGetValue(id, out var document)) Update(document, version);
             else db.Documents.Add(version);
         }
-        await SaveWithLongTimeoutAsync(ct);
-        if (transaction is not null) await transaction.CommitAsync(ct);
+        await db.SaveWithTimeoutAsync(options.Value.SaveCommandTimeoutSeconds, ct);
+        await mutation.CommitAsync(ct);
         db.ChangeTracker.Clear();
         batch.Clear();
         replaced.Clear();
@@ -170,12 +170,12 @@ public class RepositorySyncService(AppDbContext db, RepositoryHosts hosts, Embed
 
     private async Task DeleteAsync(string userId, int folderId, int[] ids, CancellationToken ct)
     {
-        await using var transaction = await LibraryAccess.BeginMutationAsync(db, ct);
-        (await new LibraryAccess(db).LoadAsync(userId, ct)).Require(folderId, write: true);
+        await using var mutation = await access.BeginMutationAsync(ct);
+        (await access.LoadAsync(userId, ct)).Require(folderId, write: true);
         await MarkWikiPagesStaleAsync(ids, ct);
         db.Documents.RemoveRange(await db.Documents.Where(d => ids.Contains(d.Id)).ToListAsync(ct));
-        await SaveWithLongTimeoutAsync(ct);
-        if (transaction is not null) await transaction.CommitAsync(ct);
+        await db.SaveWithTimeoutAsync(options.Value.SaveCommandTimeoutSeconds, ct);
+        await mutation.CommitAsync(ct);
         db.ChangeTracker.Clear();
     }
 
@@ -202,18 +202,6 @@ public class RepositorySyncService(AppDbContext db, RepositoryHosts hosts, Embed
             .Where(p => !p.Stale && p.Sources.Any(s => s.DocumentId != null && documentIds.Contains(s.DocumentId.Value)))
             .ToListAsync(ct);
         foreach (var page in pages) page.Stale = true;
-    }
-
-    private async Task SaveWithLongTimeoutAsync(CancellationToken ct)
-    {
-        var relational = db.Database.IsRelational();
-        var previous = relational ? db.Database.GetCommandTimeout() : null;
-        try
-        {
-            if (relational) db.Database.SetCommandTimeout(options?.Value.SaveCommandTimeoutSeconds ?? 600);
-            await db.SaveChangesAsync(ct);
-        }
-        finally { if (relational) db.Database.SetCommandTimeout(previous); }
     }
 
     private async Task SaveStateAsync(int repositoryId, string? commit, string? error, CancellationToken ct)

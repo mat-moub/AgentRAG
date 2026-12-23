@@ -66,6 +66,13 @@ public sealed class LibraryAccess(AppDbContext db)
         return snapshot.Documents(db, folderId);
     }
 
+    /// <param name="documentId">Keeps this document only; the query is empty when the user cannot read it.</param>
+    public async Task<IQueryable<KnowledgeDocument>> ReadableDocumentsAsync(string userId, int? folderId, int? documentId, CancellationToken ct)
+    {
+        var documents = await ReadableDocumentsAsync(userId, folderId, ct);
+        return documentId is { } id ? documents.Where(d => d.Id == id) : documents;
+    }
+
     public async Task<string> RevisionAsync(LibrarySnapshot snapshot, CancellationToken ct)
     {
         var documents = await snapshot.Documents(db).OrderBy(d => d.Id).Select(d => new { d.Id, d.FolderId }).ToListAsync(ct);
@@ -77,8 +84,23 @@ public sealed class LibraryAccess(AppDbContext db)
         }))));
     }
 
-    public static async Task<IDbContextTransaction?> BeginMutationAsync(AppDbContext db, CancellationToken ct) =>
-        db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
+    /// <summary>
+    /// Starts a change of several steps to the library, undone unless it is committed. Serializable, so the access checked
+    /// inside still holds when it is saved.
+    /// </summary>
+    public async Task<LibraryMutation> BeginMutationAsync(CancellationToken ct) =>
+        new(db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null);
+}
+
+/// <summary>The transaction of a library change; without a transaction on databases that have none, such as the in-memory one.</summary>
+public sealed class LibraryMutation(IDbContextTransaction? transaction) : IAsyncDisposable
+{
+    /// <summary>For a single save that needs no transaction of its own.</summary>
+    public static readonly LibraryMutation None = new(null);
+
+    public Task CommitAsync(CancellationToken ct) => transaction?.CommitAsync(ct) ?? Task.CompletedTask;
+
+    public ValueTask DisposeAsync() => transaction?.DisposeAsync() ?? ValueTask.CompletedTask;
 }
 
 public sealed class LibrarySnapshot(string userId, IReadOnlyList<KnowledgeFolder> folders, IReadOnlyList<FolderMember> members)
@@ -102,19 +124,44 @@ public sealed class LibrarySnapshot(string userId, IReadOnlyList<KnowledgeFolder
     public string? Role(int id)
     {
         if (!Folders.TryGetValue(id, out var folder)) return null;
-        if (folder.OwnerId == UserId) return "owner";
+        if (folder.OwnerId == UserId) return FolderRoles.Owner;
         return ShareRoot(id) is { } root ? Members.FirstOrDefault(m => m.FolderId == root && m.UserId == UserId)?.Role : null;
     }
 
-    public bool CanWrite(int id) => Role(id) is "owner" or "write";
-    public bool CanEditFolder(int id) => Role(id) == "owner" || (Role(id) == "write" && ShareRoot(id) != id);
+    public bool CanWrite(int id) => Role(id) is FolderRoles.Owner or FolderRoles.Write;
+    public bool CanEditFolder(int id) => Role(id) == FolderRoles.Owner || (Role(id) == FolderRoles.Write && ShareRoot(id) != id);
 
     public KnowledgeFolder Require(int id, bool write = false, bool owner = false, bool edit = false)
     {
         if (Role(id) is null) throw new LibraryException(404, "This item is unavailable or you no longer have access.");
-        if ((owner && Role(id) != "owner") || (write && !CanWrite(id)) || (edit && !CanEditFolder(id)))
+        if ((owner && Role(id) != FolderRoles.Owner) || (write && !CanWrite(id)) || (edit && !CanEditFolder(id)))
             throw new LibraryException(403, "Your access does not allow this action.");
         return Folders[id];
+    }
+
+    /// <summary>Checks that content of this owner may be moved to a folder, or to the root when the target is null.</summary>
+    public void RequireMove(string ownerId, int? targetFolderId)
+    {
+        if (targetFolderId is { } target)
+        {
+            if (Require(target, write: true).OwnerId != ownerId) throw new LibraryException(400, "Moving between different owners is not supported.");
+        }
+        else if (ownerId != UserId)
+        {
+            throw new LibraryException(403, "Only the owner can move content outside a shared folder.");
+        }
+    }
+
+    /// <summary>
+    /// Checks a move that changes who can read the content: only its owner may do it, after confirming.
+    /// </summary>
+    /// <param name="fromRoot">Shared folder the content is read through before the move; null when it is private.</param>
+    /// <param name="toRoot">Shared folder the content will be read through.</param>
+    public void RequirePerimeterChange(string ownerId, int? fromRoot, int? toRoot, bool confirmed)
+    {
+        if (fromRoot == toRoot) return;
+        if (ownerId != UserId) throw new LibraryException(403, "Only the owner can change the sharing perimeter.");
+        if (!confirmed) throw new LibraryException(409, "Confirm the change to who can access this content.");
     }
 
     public HashSet<int> Descendants(int id)
