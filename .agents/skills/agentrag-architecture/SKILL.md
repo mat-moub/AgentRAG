@@ -27,6 +27,7 @@ tests/AgentRag.Api.Tests/      xUnit tests (in-memory EF, fake models, TestServe
 web/                           React 19 + TypeScript + Vite + Tailwind 4 front end
 plugins/, submission/          Claude Code / Codex plugin packaging and marketplace review material
 scripts/                       PowerShell helpers (MCP connection, plugin review/submission)
+.github/workflows/ci.yml       Lints, builds and tests web + API on pull requests
 .github/workflows/deploy.yml   Builds web + API and deploys main to IIS with WebDeploy
 ```
 
