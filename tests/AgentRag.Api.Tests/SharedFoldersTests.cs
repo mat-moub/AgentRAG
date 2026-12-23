@@ -344,7 +344,7 @@ public class SharedFoldersTests
             builder.Services.AddSingleton<IChatClient>(new UnusedChatClient());
             builder.Services.AddScoped<RagAgentFactory>();
             builder.Services.AddSingleton<DocumentTextExtractor>();
-            builder.Services.AddLibrary().AddRetrieval();
+            builder.Services.AddLibrary().AddRetrieval().AddWikiQueries();
             builder.Services.AddSingleton<DocumentIndexQueue>();
             builder.Services.AddSingleton<DocumentOcrQueue>();
             builder.Services.AddScoped<DocumentIngestion>();

@@ -165,7 +165,7 @@ public class WikiBuilder(AppDbContext db, LibraryAccess access, WikiModel model,
     private async Task<Scope> ScopeAsync(Run run, CancellationToken ct)
     {
         var snapshot = await access.LoadAsync(run.Row.RequestedById, ct);
-        var listed = await WikiService.ScopeDocuments(db, snapshot, run.Wiki.FolderId)
+        var listed = await WikiAccess.ScopeDocuments(db, snapshot, run.Wiki.FolderId)
             .Select(d => new ScopeDocument(d.Id, d.Title, d.RepositoryId, d.SourcePath, d.SourceSha)).ToListAsync(ct);
         var folders = snapshot.Descendants(run.Wiki.FolderId).ToArray();
         run.Stats.SourcesExcluded = await db.Documents.CountAsync(d => d.FolderId != null && folders.Contains(d.FolderId.Value), ct) - listed.Count;

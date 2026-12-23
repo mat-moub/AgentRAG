@@ -313,9 +313,7 @@ public class McpTests
         builder.Services.AddOptions<EmbeddingOptions>();
         builder.Services.AddSingleton<EmbeddingService>();
         builder.Services.AddScoped<RagAgentFactory>();
-        builder.Services.AddLibrary().AddRetrieval();
-        builder.Services.AddSingleton<WikiRunQueue>();
-        builder.Services.AddScoped<WikiService>();
+        builder.Services.AddLibrary().AddRetrieval().AddWikiQueries();
         builder.Services.AddRagMcp();
         var app = builder.Build();
         app.UseAuthentication();

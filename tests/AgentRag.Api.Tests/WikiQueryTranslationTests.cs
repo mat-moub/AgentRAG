@@ -22,9 +22,8 @@ public class WikiQueryTranslationTests
     public void VisiblePages_TranslatesToPostgres_HidingPagesWithUnreadableSources()
     {
         using var db = Postgres();
-        var service = new WikiService(db, new(db), null!, new WikiRunQueue());
 
-        var sql = service.VisiblePages(Snapshot(), 7).ToQueryString();
+        var sql = new WikiAccess(db, new(db)).VisiblePages(Snapshot(), 7).ToQueryString();
 
         Assert.Contains("FROM \"WikiPages\"", sql);
         Assert.Contains("-- @wikiId='7'", sql);
@@ -42,9 +41,8 @@ public class WikiQueryTranslationTests
     public void Containing_TranslatesAliasSearchOnTextArrayToPostgres()
     {
         using var db = Postgres();
-        var service = new WikiService(db, new(db), null!, new WikiRunQueue());
 
-        var sql = service.Containing(db.WikiPages, "50%_off", content: true).ToQueryString();
+        var sql = db.WikiPages.Containing(db, "50%_off", content: true).ToQueryString();
 
         Assert.Contains("ILIKE", sql);
         Assert.Contains("\"Title\" ILIKE", sql);
@@ -60,9 +58,8 @@ public class WikiQueryTranslationTests
     public void Containing_WithoutContent_LeavesThePageBodyOutOfThePredicate()
     {
         using var db = Postgres();
-        var service = new WikiService(db, new(db), null!, new WikiRunQueue());
 
-        var sql = service.Containing(db.WikiPages, "order", content: false).ToQueryString();
+        var sql = db.WikiPages.Containing(db, "order", content: false).ToQueryString();
 
         Assert.DoesNotContain("\"Content\" ILIKE", sql);
         Assert.Contains("\"Summary\" ILIKE", sql);
@@ -72,12 +69,11 @@ public class WikiQueryTranslationTests
     public void TraceAndGraphQueries_TranslateToPostgres()
     {
         using var db = Postgres();
-        var service = new WikiService(db, new(db), null!, new WikiRunQueue());
-        var visible = service.VisiblePages(Snapshot(), 7);
+        var visible = new WikiAccess(db, new(db)).VisiblePages(Snapshot(), 7);
         var suffix = ":src/Orders/OrderService.cs";
         var ids = new[] { 1, 2 };
 
-#pragma warning disable CA1310 // Same query as WikiService.TraceAsync, which EF Core translates to SQL.
+#pragma warning disable CA1310 // Same query as WikiGraphReader.TraceAsync, which EF Core translates to SQL.
         var byPath = visible.Where(p => p.Sources.Any(s => s.SourceKey.EndsWith(suffix))).OrderBy(p => p.Kind).ThenBy(p => p.Title).Take(50).ToQueryString();
 #pragma warning restore CA1310
         var links = db.WikiLinks.Where(l => (ids.Contains(l.FromPageId) && visible.Any(p => p.Id == l.ToPageId)) || (ids.Contains(l.ToPageId) && visible.Any(p => p.Id == l.FromPageId)))

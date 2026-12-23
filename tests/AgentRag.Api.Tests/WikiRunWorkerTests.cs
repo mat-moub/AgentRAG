@@ -6,7 +6,7 @@ public class WikiRunWorkerTests
     private static async Task<int> QueueRunAsync(WikiLibrary library, string user = WikiLibrary.Owner)
     {
         await using var db = library.Open();
-        return (await library.Service(db).StartRunAsync(user, library.WikiId, null, default)).Id;
+        return (await library.Services(db).Runs.StartAsync(user, library.WikiId, null, default)).Id;
     }
 
     private static async Task<WikiRun> RunAsync(WikiLibrary library, int id)
@@ -133,12 +133,12 @@ public class WikiRunWorkerTests
         using var library = new WikiLibrary();
         var id = await QueueRunAsync(library);
         await using var db = library.Open();
-        var service = library.Service(db);
+        var service = library.Services(db);
 
-        var cancelled = await service.CancelRunAsync(WikiLibrary.Owner, library.WikiId, id, default);
+        var cancelled = await service.Runs.CancelAsync(WikiLibrary.Owner, library.WikiId, id, default);
 
         Assert.Equal((WikiRunStatus.Cancelled, "cancelled"), (cancelled.Status, cancelled.Stage));
-        Assert.Equal(WikiRunStatus.Queued, (await service.StartRunAsync(WikiLibrary.Owner, library.WikiId, null, default)).Status);
+        Assert.Equal(WikiRunStatus.Queued, (await service.Runs.StartAsync(WikiLibrary.Owner, library.WikiId, null, default)).Status);
     }
 
     [Fact]

@@ -17,6 +17,19 @@ internal sealed class WikiTestDb(string name) : AppDbContext(new DbContextOption
     }
 }
 
+/// <summary>The services that read and administer wikis, on the database of a test.</summary>
+internal sealed class WikiServices(AppDbContext db, EmbeddingService? embeddings = null, WikiRunQueue? queue = null, QuotaService? quotas = null)
+{
+    private readonly WikiRunQueue queue = queue ?? new();
+
+    public WikiAccess Access { get; } = new(db, new(db));
+    public WikiService Wikis => new(db, new(db), Access, queue, quotas);
+    public WikiRunService Runs => new(db, Access, queue, quotas);
+    public WikiPageReader Pages => new(db, new(db), Access, new(db));
+    public WikiSearch Search => new(db, Access, embeddings!);
+    public WikiGraphReader Graphs => new(db, Access, new(db));
+}
+
 /// <summary>A deterministic stand-in for the language model that counts its calls.</summary>
 internal sealed class FakeWikiModel : WikiModel
 {
@@ -221,7 +234,8 @@ internal sealed class WikiLibrary : IDisposable
     }
 
     public WikiTestDb Open() => new(name);
-    public WikiService Service(AppDbContext db) => new(db, new(db), embeddingService, Queue);
+    public WikiServices Services(AppDbContext db) => new(db, embeddingService, Queue);
+    public EmbeddingService Embeddings => embeddingService;
     public WikiRunWorker Worker => new(provider.GetRequiredService<IServiceScopeFactory>(), Queue, NullLogger<WikiRunWorker>.Instance);
 
     private static KnowledgeDocument Upload(string title, int folderId, params string[] passages) => new()
@@ -276,7 +290,7 @@ internal sealed class WikiLibrary : IDisposable
     public async Task<(WikiRun Run, WikiRunStats Stats)> BuildAsync(string mode = WikiRunModes.Incremental, string user = Owner)
     {
         int id;
-        await using (var db = Open()) id = (await Service(db).StartRunAsync(user, WikiId, mode, default)).Id;
+        await using (var db = Open()) id = (await Services(db).Runs.StartAsync(user, WikiId, mode, default)).Id;
         await Worker.RunAsync(id, default);
         await using var read = Open();
         var run = await read.WikiRuns.AsNoTracking().SingleAsync(r => r.Id == id);

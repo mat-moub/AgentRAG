@@ -219,7 +219,7 @@ public class WikiEndpointsTests
         public async Task<int> QueueRunAsync()
         {
             await using var db = Library.Open();
-            return (await Library.Service(db).StartRunAsync(WikiLibrary.Owner, Library.WikiId, null, default)).Id;
+            return (await Library.Services(db).Runs.StartAsync(WikiLibrary.Owner, Library.WikiId, null, default)).Id;
         }
 
         public async Task UpdateRunAsync(int id, Action<WikiRun> change)
@@ -265,7 +265,9 @@ public class WikiEndpointsTests
             builder.Services.AddAuthorization();
             builder.Services.AddSingleton<TimeProvider>(clock);
             builder.Services.AddScoped<AppDbContext>(_ => library.Open());
-            builder.Services.AddScoped(services => library.Service(services.GetRequiredService<AppDbContext>()));
+            builder.Services.AddLibrary().AddWikiQueries();
+            builder.Services.AddSingleton(library.Queue);
+            builder.Services.AddSingleton(library.Embeddings);
             builder.Services.AddControllers(o => o.Filters.Add<LibraryExceptionFilter>()).AddApplicationPart(typeof(WikiController).Assembly);
             var app = builder.Build();
             app.UseAuthentication();

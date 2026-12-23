@@ -5,7 +5,8 @@ namespace AgentRag.Api.Services;
 
 /// <summary>The agent's tools on wikis, limited to what one user can read in the folder of one conversation.</summary>
 /// <param name="sources">Records the documents a wiki page leads to, when given.</param>
-internal sealed class AgentWikiTools(WikiService wikis, LibraryAccess access, string userId, int? folderId, SourceLedger? sources, CancellationToken ct)
+internal sealed class AgentWikiTools(WikiService wikis, WikiSearch search, WikiPageReader pages, LibraryAccess access, string userId, int? folderId,
+    SourceLedger? sources, CancellationToken ct)
 {
     public IEnumerable<AITool> All =>
     [
@@ -31,7 +32,7 @@ internal sealed class AgentWikiTools(WikiService wikis, LibraryAccess access, st
                 results.Add(new
                 {
                     wikiId = wiki.Id, folder = wiki.Folder, refreshedUtc = wiki.RefreshedUtc,
-                    pages = await wikis.SearchAsync(userId, wiki.Id, query.Trim(), 5, ct)
+                    pages = await search.SearchAsync(userId, wiki.Id, query.Trim(), 5, ct)
                 });
             }
 
@@ -51,7 +52,7 @@ internal sealed class AgentWikiTools(WikiService wikis, LibraryAccess access, st
             // A wiki outside the chat's folder scope is as unavailable as one the user cannot read.
             var wiki = (await ScopedWikisAsync()).FirstOrDefault(w => w.Id == wikiId)
                 ?? throw new LibraryException(404, "This item is unavailable or you no longer have access.");
-            var page = await wikis.ReadPageAsync(userId, wiki.Id, slug.Trim(), ct);
+            var page = await pages.ReadAsync(userId, wiki.Id, slug.Trim(), ct);
             // The page's sources and citations are leads the answer may cite, by the titles given here.
             foreach (var citation in page.Citations ?? []) sources?.Record(citation.DocumentId, citation.Title);
             foreach (var source in page.Sources) if (source.DocumentId is { } id) sources?.Record(id, source.Title);
@@ -60,7 +61,7 @@ internal sealed class AgentWikiTools(WikiService wikis, LibraryAccess access, st
         catch (LibraryException ex) { return AgentTools.Serialize(new { error = ex.Message }); }
     }
 
-    /// <summary>Wikis of the folder itself or any descendant. Access is checked by WikiService on each call.</summary>
+    /// <summary>Wikis of the folder itself or any descendant. Access is checked by the wiki services on each call.</summary>
     private async Task<List<WikiDto>> ScopedWikisAsync()
     {
         var all = await wikis.ListAsync(userId, ct);

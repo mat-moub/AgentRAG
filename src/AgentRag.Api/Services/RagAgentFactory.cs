@@ -5,7 +5,8 @@ using Microsoft.Extensions.AI;
 namespace AgentRag.Api.Services;
 
 /// <summary>Builds the agent that answers questions about one user's documents.</summary>
-public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSearch search, DocumentReader reader, LibraryAccess access, WikiService? wikis = null)
+public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSearch search, DocumentReader reader, LibraryAccess access,
+    WikiService wikis, WikiSearch wikiSearch, WikiPageReader wikiPages)
 {
     private const string Instructions = """
         You are Terrier, the document research assistant of Terrier Hub. Answer in the user's language.
@@ -99,13 +100,12 @@ public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSe
     /// </param>
     public AIAgent Create(string userId, int? folderId = null, SourceLedger? sources = null, CancellationToken ct = default)
     {
-        var instructions = Instructions + "\n" + (sources is null ? SourceListInstructions : InlineSourcesInstructions);
-        List<AITool> tools = [.. new AgentSourceTools(grep, search, reader, userId, folderId, sources, ct).All];
-        if (wikis is not null)
-        {
-            instructions += WikiInstructions;
-            tools.AddRange(new AgentWikiTools(wikis, access, userId, folderId, sources, ct).All);
-        }
+        var instructions = Instructions + "\n" + (sources is null ? SourceListInstructions : InlineSourcesInstructions) + WikiInstructions;
+        AITool[] tools =
+        [
+            .. new AgentSourceTools(grep, search, reader, userId, folderId, sources, ct).All,
+            .. new AgentWikiTools(wikis, wikiSearch, wikiPages, access, userId, folderId, sources, ct).All
+        ];
         return chatClient.AsAIAgent(instructions: instructions, name: "RagAgent", tools: tools);
     }
 }

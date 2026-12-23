@@ -6,12 +6,11 @@ using Microsoft.Extensions.AI;
 public class RagAgentToolsTests
 {
     [Fact]
-    public async Task Create_OffersTheWikiToolsOnlyWithAWiki()
+    public async Task Create_OffersSourceAndWikiTools()
     {
         using var library = new WikiLibrary();
         await using var db = library.Open();
 
-        Assert.Equal(["grep_passages", "read_passages", "search_knowledge_base"], (await ToolsAsync(db, library, wikis: false)).Keys.Order());
         Assert.Equal(["grep_passages", "read_passages", "search_knowledge_base", "wiki_read_page", "wiki_search"],
             (await ToolsAsync(db, library)).Keys.Order());
     }
@@ -142,10 +141,10 @@ public class RagAgentToolsTests
     }
 
     private static async Task<Dictionary<string, AIFunction>> ToolsAsync(WikiTestDb db, WikiLibrary library, string user = WikiLibrary.Reader,
-        int? folderId = null, SourceLedger? sources = null, bool wikis = true)
+        int? folderId = null, SourceLedger? sources = null)
     {
         using var client = new ToolCapturingClient();
-        var agent = TestServices.Agents(client, db, wikis ? library.Service(db) : null).Create(user, folderId, sources);
+        var agent = TestServices.Agents(client, db).Create(user, folderId, sources);
         await agent.RunAsync("Question");
         return client.Tools.ToDictionary(t => t.Name);
     }

@@ -350,7 +350,7 @@ public class OAuthTests
 
             builder.Services.Configure<GoogleOptions>("Google", o => o.Backchannel = new HttpClient(new GoogleBackchannel()));
             builder.Services.AddControllersWithViews().AddApplicationPart(typeof(OAuthController).Assembly);
-            builder.Services.AddLibrary().AddRetrieval();
+            builder.Services.AddLibrary().AddRetrieval().AddWikiQueries();
             builder.Services.AddSingleton<DocumentIndexQueue>();
             builder.Services.AddSingleton<DocumentOcrQueue>();
             builder.Services.AddScoped<DocumentIngestion>();

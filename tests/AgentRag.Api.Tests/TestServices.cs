@@ -27,6 +27,9 @@ internal static class TestServices
             ControllerContext = new ControllerContext { HttpContext = context }
         };
 
-    public static RagAgentFactory Agents(IChatClient client, AppDbContext db, WikiService? wikis = null) =>
-        new(client, Grep(db), Search(db), Reader(db), Access(db), wikis);
+    public static RagAgentFactory Agents(IChatClient client, AppDbContext db)
+    {
+        var wikis = new WikiServices(db);
+        return new(client, Grep(db), Search(db), Reader(db), Access(db), wikis.Wikis, wikis.Search, wikis.Pages);
+    }
 }

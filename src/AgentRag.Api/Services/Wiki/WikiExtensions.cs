@@ -12,11 +12,24 @@ public static class WikiExtensions
                 "Wiki:ExtractWindowCharacters, Wiki:ModuleCharacters and Wiki:ModulePromptCharacters must be at least 2000.")
             .Validate(o => o.MaxPages >= 1 && o.MaxLinkedPages >= 0, "Wiki:MaxPages must be at least 1 and Wiki:MaxLinkedPages must not be negative.")
             .ValidateOnStart();
-        services.AddSingleton<WikiRunQueue>();
+        services.AddWikiQueries();
         services.AddScoped<WikiModel>();
-        services.AddScoped<WikiService>();
         services.AddScoped<WikiBuilder>();
         services.AddHostedService<WikiRunWorker>();
+        return services;
+    }
+
+    /// <summary>What reads and administers wikis, without the background build.</summary>
+    public static IServiceCollection AddWikiQueries(this IServiceCollection services)
+    {
+        services.AddSingleton<WikiRunQueue>();
+        services.AddScoped<WikiAccess>();
+        services.AddScoped<WikiCitations>();
+        services.AddScoped<WikiService>();
+        services.AddScoped<WikiRunService>();
+        services.AddScoped<WikiPageReader>();
+        services.AddScoped<WikiSearch>();
+        services.AddScoped<WikiGraphReader>();
         return services;
     }
 }
