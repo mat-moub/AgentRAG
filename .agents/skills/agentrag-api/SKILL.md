@@ -16,7 +16,8 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 
 | Folder | Content |
 |--------|---------|
-| `Program.cs` | Composition root: DbContext (Npgsql + `UseVector`), Identity API endpoints, OAuth, model clients, options validation, hosted worker, CORS, middleware order, `MapFallback` for the SPA |
+| `Program.cs` | Composition root: DbContext (Npgsql + `UseVector`), Identity API endpoints, CORS, middleware order, and one `Add…` call per domain |
+| `*Extensions.cs` | What each domain registers and validates, next to its code: `AddUsageQuotas`, `AddModelClients` (and `ModelSettings`, the `OpenAI` section), `AddDocuments` (ingestion, OCR and their workers), `AddPersistentDataProtection`, `AddRepositories`, `AddWiki`, `AddAgentRagOAuth`, `AddRagMcp`; `MapSpaFallback` serves the web app |
 | `Controllers/` | `[ApiController, Authorize, Route("api/...")]` classes; DTO records are declared at the top of each controller file |
 | `Services/` | `RagService`, `EmbeddingService`, `LibraryAccess`, `RagAgentFactory`, `DocumentTextExtractor`, `RepositorySyncService`, `IRepositoryHost` (`GitHubClient`, `AzureDevOpsClient`), `JsonEventStream`, `BackgroundWorkQueue` (base of the worker queues), `PassageProjection`, `PassageSampling` |
 | `Services/Wiki/` | Wiki pipeline — see `agentrag-llm-wiki` |
@@ -110,7 +111,7 @@ password comes from `dotnet user-secrets set "Smtp:Password" ...` or `Smtp__Pass
 
 ## Usage quotas and AI costs
 
-- The shared `IChatClient` and `IEmbeddingGenerator` are wrapped in `Program.cs` by `MeteredChatClient` and
+- The shared `IChatClient` and `IEmbeddingGenerator` are wrapped in `AddModelClients` by `MeteredChatClient` and
   `MeteredEmbeddingGenerator`: every call writes an `AiUsageEntry` (user, feature, model, tokens, cost from
   `Usage:Pricing`) through `AiUsageRecorder`. Never call a model through another client, or its cost escapes the journal.
 - Who pays is ambient: `AiUsageScope.Begin(new(userId, feature, wikiRunId, Enforce))`. A middleware opens a `search`

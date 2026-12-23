@@ -68,7 +68,8 @@ Frontend, from `web/` (Node.js 22.12+):
   business rules, `LibraryAccess` decides access, `EmbeddingService` talks to the embedding model. Split a
   class when its description needs "and".
 - **Open/Closed** — extend through abstractions rather than editing callers: a new Git host implements
-  `IRepositoryHost` and is registered in DI; a new model provider is wired in `Program.cs` only.
+  `IRepositoryHost` and is registered in DI; a new model provider is wired in
+  `ModelExtensions` only.
 - **Liskov Substitution** — implementations honor the contract of their abstraction (same errors,
   cancellation and ordering semantics), so fakes and real providers are interchangeable.
 - **Interface Segregation** — depend on the narrowest abstraction (`IChatClient`,
@@ -87,7 +88,7 @@ Frontend, from `web/` (Node.js 22.12+):
 - **Intention-revealing names** from the domain (folder, document, passage, wiki page, run); small methods;
   early returns over deep nesting; pure static functions for algorithms so they are testable in isolation.
 - **Comments explain why**, not what: constraints, trade-offs, provider quirks (see existing comments in
-  `Program.cs` and `RagService`). Delete dead code instead of commenting it out.
+  `ModelExtensions` and `RagService`). Delete dead code instead of commenting it out.
 - **Fail fast and explicitly**: validate options at startup, validate inputs at the boundary, use typed
   errors (`LibraryException`) rather than magic values. Never swallow exceptions silently.
 - **Small, focused commits and PRs**, each leaving the build and both test suites green.

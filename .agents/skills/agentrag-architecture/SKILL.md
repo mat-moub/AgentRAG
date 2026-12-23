@@ -14,7 +14,7 @@ exploration map, an LLM-compiled wiki and an MCP server all search the same auth
 ```
 AgentRag.slnx                  .NET solution (src/ + tests/)
 src/AgentRag.Api/              ASP.NET Core API, MCP server, Razor sign-in pages, static web host
-  Program.cs                   Composition root: DI, options validation, middleware, routes
+  Program.cs                   Composition root: one Add… extension per domain, middleware, routes
   Auth/                        OAuth server (OpenIddict), Google sign-in, cookie/CSRF protection
   Controllers/                 HTTP endpoints, thin: validate, call a service, map to DTOs
   Data/                        AppDbContext, entities, WikiEntities, EF Core migrations
@@ -48,7 +48,7 @@ DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of u
 - One process hosts the API, the MCP endpoint, the Razor auth pages and (in production) the built SPA
   (`MapFallback` serves `wwwroot/index.html` for non-API paths).
 - Models are abstracted behind `Microsoft.Extensions.AI` (`IChatClient`, `IEmbeddingGenerator`); the agent
-  uses Microsoft Agent Framework (`Microsoft.Agents.AI`). Swap providers in `Program.cs` only.
+  uses Microsoft Agent Framework (`Microsoft.Agents.AI`). Swap providers in `ModelExtensions` only.
 - Long work streams NDJSON (`JsonEventStream`) with heartbeats every 10 s: ingestion, document content,
   repository sync, chat, wiki run events. Wiki builds and the embedding of uploaded documents run in background
   workers, not in a request; both use the database as their queue and assume a single API instance.
@@ -90,6 +90,6 @@ DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of u
 - **Liskov / Interface Segregation**: depend on small abstractions (`IChatClient`, `IEmbeddingGenerator`,
   `IRepositoryHost`) so fakes in tests are drop-in.
 - **Dependency Inversion**: services receive collaborators by primary-constructor injection; only
-  `Program.cs` knows concrete providers.
+  the composition root (`Program.cs` and the `*Extensions` it calls) knows concrete providers.
 - Prefer pure static helpers for algorithms (`RagService.Chunk`, `CodeMap`, `WikiText`, `WikiDelta`,
   `PassageProjection`) so they are testable without a database.
