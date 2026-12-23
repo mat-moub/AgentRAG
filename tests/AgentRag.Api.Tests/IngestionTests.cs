@@ -9,7 +9,6 @@ using AgentRag.Api.Controllers;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -272,10 +271,7 @@ public class IngestionTests
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "owner")], "test"));
         context.Response.Body = body;
-        var controller = new DocumentsController(db, TestServices.Access(db), TestServices.Ingestion(db, service), NullLogger<DocumentsController>.Instance, clock)
-        {
-            ControllerContext = new ControllerContext { HttpContext = context }
-        };
+        var controller = TestServices.Documents(context, db, service, clock);
         var ingestion = controller.Ingest(new("Long-running guide", "Document text."), CancellationToken.None);
         await db.SaveStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -333,10 +329,7 @@ public class IngestionTests
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "owner")], "test"));
         context.Response.Body = new MemoryStream();
-        return new DocumentsController(db, TestServices.Access(db), TestServices.Ingestion(db, service), NullLogger<DocumentsController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = context }
-        };
+        return TestServices.Documents(context, db, service);
     }
 
     private static List<IngestionEvent> ReadEvents(DocumentsController controller) =>

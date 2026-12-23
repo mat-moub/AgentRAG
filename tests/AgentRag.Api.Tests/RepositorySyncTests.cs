@@ -629,7 +629,7 @@ public class RepositorySyncTests
                 User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user)], "test"))
             };
             context.Response.Body = new MemoryStream();
-            return new(Db, new(Db), Hosts, Tokens, Sync, NullLogger<RepositoriesController>.Instance) { ControllerContext = new ControllerContext { HttpContext = context } };
+            return new(new(Db, new(Db)), new(Db, new(Db), Hosts, Tokens), Sync, NullLogger<RepositoriesController>.Instance) { ControllerContext = new ControllerContext { HttpContext = context } };
         }
 
         public void Dispose()

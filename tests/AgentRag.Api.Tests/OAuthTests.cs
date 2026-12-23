@@ -352,6 +352,7 @@ public class OAuthTests
             builder.Services.AddControllersWithViews().AddApplicationPart(typeof(OAuthController).Assembly);
             builder.Services.AddLibrary().AddRetrieval();
             builder.Services.AddSingleton<DocumentIndexQueue>();
+            builder.Services.AddSingleton<DocumentOcrQueue>();
             builder.Services.AddScoped<DocumentIngestion>();
             builder.Services.AddSingleton<IChatClient>(new NoModels());
             builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new NoModels());

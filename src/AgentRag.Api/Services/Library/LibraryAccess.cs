@@ -139,6 +139,31 @@ public sealed class LibrarySnapshot(string userId, IReadOnlyList<KnowledgeFolder
         return Folders[id];
     }
 
+    /// <summary>Checks that content of this owner may be moved to a folder, or to the root when the target is null.</summary>
+    public void RequireMove(string ownerId, int? targetFolderId)
+    {
+        if (targetFolderId is { } target)
+        {
+            if (Require(target, write: true).OwnerId != ownerId) throw new LibraryException(400, "Moving between different owners is not supported.");
+        }
+        else if (ownerId != UserId)
+        {
+            throw new LibraryException(403, "Only the owner can move content outside a shared folder.");
+        }
+    }
+
+    /// <summary>
+    /// Checks a move that changes who can read the content: only its owner may do it, after confirming.
+    /// </summary>
+    /// <param name="fromRoot">Shared folder the content is read through before the move; null when it is private.</param>
+    /// <param name="toRoot">Shared folder the content will be read through.</param>
+    public void RequirePerimeterChange(string ownerId, int? fromRoot, int? toRoot, bool confirmed)
+    {
+        if (fromRoot == toRoot) return;
+        if (ownerId != UserId) throw new LibraryException(403, "Only the owner can change the sharing perimeter.");
+        if (!confirmed) throw new LibraryException(409, "Confirm the change to who can access this content.");
+    }
+
     public HashSet<int> Descendants(int id)
     {
         var result = new HashSet<int> { id };

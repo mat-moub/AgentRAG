@@ -6,7 +6,6 @@ using AgentRag.Api.Controllers;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -280,17 +279,11 @@ public class OcrTests
     private static OcrOptions Settings() => new() { Endpoint = "https://ocr.test/ocr?api-version=1", ApiKey = "secret", Model = "mistral-ocr-4-0", PagesPerRequest = 2 };
 
     private static DocumentsController Controller(AppDbContext db, Library library) =>
-        new(db, TestServices.Access(db), null!, NullLogger<DocumentsController>.Instance, ocrQueue: library.Queue)
+        TestServices.Documents(new DefaultHttpContext
         {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Owner)], "test")),
-                    Response = { Body = new MemoryStream() },
-                },
-            },
-        };
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Owner)], "test")),
+            Response = { Body = new MemoryStream() },
+        }, db, ocrQueue: library.Queue);
 
     private sealed class Handler(HttpStatusCode status, string answer, string? retryAfter = null) : HttpMessageHandler
     {

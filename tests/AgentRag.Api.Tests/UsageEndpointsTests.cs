@@ -166,6 +166,7 @@ public class UsageEndpointsTests
             builder.Services.AddScoped<RagAgentFactory>();
             builder.Services.AddLibrary().AddRetrieval();
             builder.Services.AddSingleton<DocumentIndexQueue>();
+            builder.Services.AddSingleton<DocumentOcrQueue>();
             builder.Services.AddScoped<DocumentIngestion>();
             var app = builder.Build();
             app.UseAuthentication();

@@ -34,6 +34,7 @@ public static class RepositoryExtensions
         services.AddTransient<IRepositoryHost>(provider => provider.GetRequiredService<GitHubClient>());
         services.AddTransient<IRepositoryHost>(provider => provider.GetRequiredService<AzureDevOpsClient>());
         services.AddTransient<RepositoryHosts>();
+        services.AddScoped<RepositoryConnector>();
         services.AddScoped<RepositorySyncService>();
         return services;
     }

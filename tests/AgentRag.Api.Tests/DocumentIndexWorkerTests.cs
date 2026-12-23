@@ -8,7 +8,6 @@ using AgentRag.Api.Controllers;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -192,14 +191,9 @@ public class DocumentIndexWorkerTests
         Assert.Equal((status, expected), (dto.IndexingStatus, dto.IndexedChunks));
     }
 
-    private static DocumentsController Controller(AppDbContext db, string user, DocumentIndexQueue queue) => new(db, TestServices.Access(db), null!,
-        NullLogger<DocumentsController>.Instance, indexQueue: queue)
-    {
-        ControllerContext = new ControllerContext
-        {
-            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user)], "test")) }
-        }
-    };
+    private static DocumentsController Controller(AppDbContext db, string user, DocumentIndexQueue queue) => TestServices.Documents(
+        new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user)], "test")) },
+        db, indexQueue: queue);
 
     private static IEmbeddingGenerator<string, Embedding<float>> RateLimitedGenerator(HttpMessageHandler handler) =>
         new OpenAIClient(new ApiKeyCredential("unit-test"), new OpenAIClientOptions

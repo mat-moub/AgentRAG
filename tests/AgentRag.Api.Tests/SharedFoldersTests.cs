@@ -60,7 +60,7 @@ public class SharedFoldersTests
     {
         var text = "ab🙂cd🙂e";
         var segments = new List<string>();
-        await DocumentsController.WriteSegmentsAsync(new StringReader(text), s => { segments.Add(s); return ValueTask.CompletedTask; }, default, segmentCharacters: 3);
+        await DocumentContent.WriteSegmentsAsync(new StringReader(text), s => { segments.Add(s); return ValueTask.CompletedTask; }, default, segmentCharacters: 3);
         Assert.Equal(text, string.Concat(segments));
         Assert.All(segments, s => Assert.False(char.IsHighSurrogate(s[^1])));
     }
@@ -80,7 +80,7 @@ public class SharedFoldersTests
         await using var host = await Host.StartAsync();
         var original = string.Concat(Enumerable.Range(0, 6000).Select(i => $"Clause {i} applies. "));
         var chunks = PassageText.Chunk(original);
-        Assert.True(chunks.Count > DocumentsController.LegacyChunkPageSize);
+        Assert.True(chunks.Count > DocumentContent.LegacyChunkPageSize);
         await host.DatabaseAsync(async db =>
         {
             db.Chunks.AddRange(chunks.Select((content, index) => new DocumentChunk { DocumentId = 11, Index = index, Content = content, Embedding = new HalfVector(new Half[] { (Half)1, (Half)0 }) }));
@@ -346,6 +346,7 @@ public class SharedFoldersTests
             builder.Services.AddSingleton<DocumentTextExtractor>();
             builder.Services.AddLibrary().AddRetrieval();
             builder.Services.AddSingleton<DocumentIndexQueue>();
+            builder.Services.AddSingleton<DocumentOcrQueue>();
             builder.Services.AddScoped<DocumentIngestion>();
             var app = builder.Build();
             app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
