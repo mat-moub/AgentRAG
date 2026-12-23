@@ -38,7 +38,11 @@ internal sealed class WikiListing(AppDbContext db, LibraryAccess access, WikiRun
     /// <summary>Brings the manifest of the wiki in line with its sources, and marks the pages of touched sources stale.</summary>
     public async Task UpdateManifestAsync(WikiBuild run, WikiScope scope, CancellationToken ct)
     {
-        var manifest = await db.WikiSources.Where(s => s.WikiId == run.Wiki.Id).ToListAsync(ct);
+        // Read without the extractions, which weigh far more than the rest of the manifest and are not compared.
+        var manifest = await db.WikiSources.Where(s => s.WikiId == run.Wiki.Id).Select(s => new WikiSource
+        {
+            Id = s.Id, WikiId = s.WikiId, SourceKey = s.SourceKey, DocumentId = s.DocumentId, Fingerprint = s.Fingerprint, Type = s.Type, ProcessedUtc = s.ProcessedUtc
+        }).ToListAsync(ct);
         var delta = WikiDelta.Compute(scope.Documents.Values, manifest.Where(s => s.Type != WikiDelta.Module));
         (run.Stats.SourcesAdded, run.Stats.SourcesChanged, run.Stats.SourcesRemoved) = (delta.Added.Count, delta.Changed.Count, delta.Removed.Count);
 
@@ -58,12 +62,13 @@ internal sealed class WikiListing(AppDbContext db, LibraryAccess access, WikiRun
         }
         foreach (var (source, document) in delta.Changed)
         {
-            (source.DocumentId, source.Fingerprint, source.Type, source.Extraction, source.ProcessedUtc) =
-                (document.Id, WikiDelta.Fingerprint(document), WikiDelta.Type(document), null, DateTime.UtcNow);
+            ExtractAgain(source, WikiDelta.Fingerprint(document));
+            (source.DocumentId, source.Type) = (document.Id, WikiDelta.Type(document));
             touched[source.SourceKey] = (document.Id, true);
         }
         foreach (var (source, document) in delta.Relinked)
         {
+            db.WikiSources.Attach(source);
             source.DocumentId = document.Id;
             touched[source.SourceKey] = (document.Id, false);
         }
@@ -104,8 +109,17 @@ internal sealed class WikiListing(AppDbContext db, LibraryAccess access, WikiRun
             if (!moduleRows.TryGetValue(key, out var source))
                 db.WikiSources.Add(new WikiSource { WikiId = wikiId, SourceKey = key, Type = WikiDelta.Module, Fingerprint = fingerprint });
             else if (source.Fingerprint != fingerprint)
-                (source.Fingerprint, source.Extraction, source.ProcessedUtc) = (fingerprint, null, DateTime.UtcNow);
+                ExtractAgain(source, fingerprint);
         }
         db.WikiSources.RemoveRange(moduleRows.Values.Where(s => !scope.Modules.ContainsKey(s.SourceKey)));
+    }
+
+    /// <summary>Drops the extraction of a manifest row whose source has a new version.</summary>
+    private void ExtractAgain(WikiSource source, string fingerprint)
+    {
+        var entry = db.WikiSources.Attach(source);
+        (source.Fingerprint, source.Extraction, source.ProcessedUtc) = (fingerprint, null, DateTime.UtcNow);
+        // The row was read without its extraction, so Entity Framework cannot see that it changes.
+        entry.Property(s => s.Extraction).IsModified = true;
     }
 }

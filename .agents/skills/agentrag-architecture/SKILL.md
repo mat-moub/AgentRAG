@@ -70,6 +70,16 @@ DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of u
 6. **Schema changes are EF migrations** in `Data/Migrations` (Development applies them at startup;
    production applies them manually before deploying).
 
+## Memory
+
+Production has 512 MB for the whole process, of which code and native memory take about 100 MB.
+
+- `AgentRag.Api.csproj` selects the workstation GC with a 300 MB heap limit, memory conservation and no JIT profiling. They
+  are published in `runtimeconfig.json`; `DOTNET_GCHeapHardLimit` (hexadecimal) and `DOTNET_gcServer` override them on a larger server.
+- Read and save large things in parts, and clear the change tracker between parts: a tracked entity, and everything its
+  navigation lists hold, stays in memory as long as its context.
+- Background workers call `IdleMemory.Release` once their queue is empty, never between two items.
+
 ## Where to go next
 
 | Task | Skill |

@@ -28,18 +28,11 @@ internal sealed class WikiBuilder(AppDbContext db, WikiModel model, WikiRunTrack
             db.WikiSources.RemoveRange(await db.WikiSources.Where(s => s.WikiId == wiki.Id).ToListAsync(ct));
             foreach (var page in await db.WikiPages.Where(p => p.WikiId == wiki.Id).ToListAsync(ct)) page.InputHash = "";
             await db.SaveChangesAsync(ct);
+            tracker.Forget(run);
         }
 
         var scope = await listing.ScopeAsync(run, ct);
-        if (row.Mode != WikiRunModes.Lint)
-        {
-            await listing.UpdateManifestAsync(run, scope, ct);
-            await extraction.RunAsync(run, scope, ct);
-            var plans = await resolution.RunAsync(run, scope, ct);
-            await writing.RunAsync(run, plans, ct);
-            await structure.LinkStructureAsync(run, plans, ct);
-            await implementation.LinkAsync(run, plans, ct);
-        }
+        if (row.Mode != WikiRunModes.Lint) await BuildPagesAsync(run, scope, ct);
         await indexing.RunAsync(run, scope, ct);
 
         (run.Stats.InputTokens, run.Stats.OutputTokens) = (model.InputTokens, model.OutputTokens);
@@ -48,5 +41,18 @@ internal sealed class WikiBuilder(AppDbContext db, WikiModel model, WikiRunTrack
         row.Stats = JsonSerializer.Serialize(run.Stats, JsonSerializerOptions.Web);
         await tracker.EnterAsync(run, WikiStages.Completed, 0, 0, ct);
         logger.LogInformation("Wiki {WikiId} run {RunId} completed: {Pages} pages, {Links} links", wiki.Id, runId, run.Stats.Pages, run.Stats.Links);
+    }
+
+    /// <summary>Every stage that needs the page plans, in a method of its own so that they are freed before the indexing stage.</summary>
+    private async Task BuildPagesAsync(WikiBuild run, WikiScope scope, CancellationToken ct)
+    {
+        await listing.UpdateManifestAsync(run, scope, ct);
+        tracker.Forget(run);
+        await extraction.RunAsync(run, scope, ct);
+        var plans = await resolution.RunAsync(run, scope, ct);
+        await writing.RunAsync(run, plans, ct);
+        await structure.LinkStructureAsync(run, plans, ct);
+        await implementation.LinkAsync(run, plans, ct);
+        tracker.Forget(run);
     }
 }

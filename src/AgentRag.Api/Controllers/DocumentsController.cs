@@ -54,8 +54,8 @@ public class DocumentsController(LibraryDocuments documents, DocumentContent rea
             return BadRequest(ServerMessages.Localize("Title and content are required."));
         try
         {
-            var doc = await ingestion.IngestAsync(UserId, LibraryName.Require(req.Title), req.Content, null, ct, req.FolderId, req.Index);
-            return DocumentDto.From(doc, doc.Chunks.Count, true);
+            var (doc, passages) = await ingestion.IngestAsync(UserId, LibraryName.Require(req.Title), req.Content, null, ct, req.FolderId, req.Index);
+            return DocumentDto.From(doc, passages, true);
         }
         catch (ClientResultException ex) when (ex.Status == 429)
         {
@@ -121,9 +121,9 @@ public class DocumentsController(LibraryDocuments documents, DocumentContent rea
             try
             {
                 // Only the passages are saved here: embedding runs in DocumentIndexWorker, so the upload ends in seconds.
-                var doc = await ingestion.IngestAsync(userId, req.Title.Trim(), req.Content,
+                var (doc, passages) = await ingestion.IngestAsync(userId, req.Title.Trim(), req.Content,
                     progress => _ = write(new("progress", Progress: progress)).AsTask(), token, req.FolderId, req.Index, background: true);
-                await write(new("completed", Document: DocumentDto.From(doc, doc.Chunks.Count, true)));
+                await write(new("completed", Document: DocumentDto.From(doc, passages, true)));
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {

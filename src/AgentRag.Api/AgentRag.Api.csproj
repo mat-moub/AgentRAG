@@ -5,7 +5,20 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>AgentRag.Api</UserSecretsId>
+    <!-- Production has 512 MB for the whole process, so memory comes before throughput: the web default (server GC, profiled
+         JIT) keeps far more than the application needs. DOTNET_* environment variables override these on a larger server. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 300 MB of managed heap at most; the code and native memory take about 100 MB more. The collector also sizes its
+         allocation budget on this limit instead of the processor cache, which is what keeps the memory low in practice. -->
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="314572800" />
+    <!-- Compact when a generation is more than half empty (0 to 9), rather than keep the holes left by large documents. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="OpenIddict.AspNetCore" Version="7.7.2" />

@@ -10,10 +10,11 @@ internal sealed class WikiResolution(AppDbContext db, WikiModel model, WikiRunTr
     public async Task<List<PagePlan>> RunAsync(WikiBuild run, WikiScope scope, CancellationToken ct)
     {
         await tracker.EnterAsync(run, WikiStages.Resolving, 0, 0, ct);
-        var sources = await db.WikiSources.AsNoTracking().Where(s => s.WikiId == run.Wiki.Id && s.Extraction != null && s.Type != WikiDelta.Code)
-            .OrderBy(s => s.Id).ToListAsync(ct);
         var planner = new PagePlanner(scope, await LineCountsAsync(scope, ct));
-        foreach (var source in sources) planner.Add(source);
+        // One extraction at a time: together they are the largest thing a run reads.
+        await foreach (var source in db.WikiSources.AsNoTracking().Where(s => s.WikiId == run.Wiki.Id && s.Extraction != null && s.Type != WikiDelta.Code)
+                           .OrderBy(s => s.Id).AsAsyncEnumerable().WithCancellation(ct))
+            planner.Add(source);
 
         var pages = await db.WikiPages.Where(p => p.WikiId == run.Wiki.Id).ToListAsync(ct);
         Claim(planner.SubjectPlans(), pages);

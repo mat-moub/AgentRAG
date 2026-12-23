@@ -10,11 +10,15 @@ public record IngestionProgress(string Stage, int CompletedChunks, int TotalChun
 public class DocumentIngestion(AppDbContext db, LibraryAccess access, EmbeddingService embeddings, IOptions<EmbeddingOptions> options,
     DocumentIndexQueue queue, ILogger<DocumentIngestion> log)
 {
+    /// <summary>Passages saved at once. Entity Framework keeps several copies of what it saves, so a large document goes in parts.</summary>
+    internal const int SaveBatch = 500;
+
     /// <param name="background">
     /// True saves the passages without vectors and leaves the embedding to <see cref="DocumentIndexWorker"/>, so a large
     /// document is added in seconds and indexed even after the browser is closed.
     /// </param>
-    public async Task<KnowledgeDocument> IngestAsync(string userId, string title, string text,
+    /// <returns>The document, with at most its first passages loaded, and how many passages it has.</returns>
+    public async Task<(KnowledgeDocument Document, int Passages)> IngestAsync(string userId, string title, string text,
         Action<IngestionProgress>? report = null, CancellationToken ct = default, int? folderId = null, bool index = true, bool background = false)
     {
         if (folderId is { } folder) (await access.LoadAsync(userId, ct)).Require(folder, write: true);
@@ -31,51 +35,71 @@ public class DocumentIngestion(AppDbContext db, LibraryAccess access, EmbeddingS
         };
         report?.Invoke(new("chunking", 0, 0));
         // Every document gets passages so it can be grepped and read by passage; only indexed ones are embedded.
-        var parts = PassageText.Chunk(text);
-        log.LogInformation("Document split into {ChunkCount} chunks; embedding batch size {BatchSize}", parts.Count, embeddings.BatchSize);
+        var total = PassageText.Count(text);
+        log.LogInformation("Document split into {ChunkCount} chunks; embedding batch size {BatchSize}", total, embeddings.BatchSize);
         var deferred = index && background;
+        IEnumerable<DocumentChunk> passages;
         if (index && !deferred)
         {
-            await EmbedAsync(doc, parts, report, ct);
-            doc.IndexedChunks = parts.Count;
+            passages = await EmbedAsync(text, total, report, ct);
+            doc.IndexedChunks = total;
         }
         else
         {
-            for (var i = 0; i < parts.Count; i++) doc.Chunks.Add(new DocumentChunk { Index = i, Content = parts[i] });
+            passages = PassageText.Split(text).Select((content, i) => new DocumentChunk { Index = i, Content = content });
             if (deferred) doc.IndexingStatus = DocumentIndexing.Pending;
         }
 
-        report?.Invoke(new("saving", parts.Count, parts.Count));
-        log.LogInformation("Saving document and {ChunkCount} passages to PostgreSQL", parts.Count);
-        await SaveAsync(userId, doc, ct);
-        log.LogInformation("Document {DocumentId} ingested: {ChunkCount} chunks in {ElapsedMs} ms", doc.Id, parts.Count, watch.ElapsedMilliseconds);
+        report?.Invoke(new("saving", total, total));
+        log.LogInformation("Saving document and {ChunkCount} passages to PostgreSQL", total);
+        await SaveAsync(userId, doc, passages, total, ct);
+        log.LogInformation("Document {DocumentId} ingested: {ChunkCount} chunks in {ElapsedMs} ms", doc.Id, total, watch.ElapsedMilliseconds);
         if (deferred) queue.Signal();
-        return doc;
+        return (doc, total);
     }
 
-    private async Task EmbedAsync(KnowledgeDocument doc, IReadOnlyList<string> parts, Action<IngestionProgress>? report, CancellationToken ct)
+    private async Task<List<DocumentChunk>> EmbedAsync(string text, int total, Action<IngestionProgress>? report, CancellationToken ct)
     {
-        for (var start = 0; start < parts.Count; start += embeddings.BatchSize)
+        var chunks = new List<DocumentChunk>(total);
+        foreach (var batch in PassageText.Split(text).Chunk(embeddings.BatchSize))
         {
-            var batch = parts.Skip(start).Take(embeddings.BatchSize).ToArray();
-            report?.Invoke(new("embedding", start, parts.Count));
+            var start = chunks.Count;
+            report?.Invoke(new("embedding", start, total));
             var vectors = await embeddings.GenerateAsync(batch,
-                retry => report?.Invoke(new("rateLimited", start, parts.Count, retry.RetryAt, retry.Attempt)), ct);
+                retry => report?.Invoke(new("rateLimited", start, total, retry.RetryAt, retry.Attempt)), ct);
             for (var i = 0; i < batch.Length; i++)
-                doc.Chunks.Add(new DocumentChunk { Index = start + i, Content = batch[i], Embedding = EmbeddingService.ToHalfVector(vectors[i].Vector) });
-            log.LogInformation("Embedding progress: {CompletedChunks}/{TotalChunks} chunks", doc.Chunks.Count, parts.Count);
-            report?.Invoke(new("embedding", doc.Chunks.Count, parts.Count));
+                chunks.Add(new DocumentChunk { Index = start + i, Content = batch[i], Embedding = EmbeddingService.ToHalfVector(vectors[i].Vector) });
+            log.LogInformation("Embedding progress: {CompletedChunks}/{TotalChunks} chunks", chunks.Count, total);
+            report?.Invoke(new("embedding", chunks.Count, total));
         }
+        return chunks;
     }
 
-    private async Task SaveAsync(string userId, KnowledgeDocument doc, CancellationToken ct)
+    private async Task SaveAsync(string userId, KnowledgeDocument doc, IEnumerable<DocumentChunk> passages, int total, CancellationToken ct)
     {
         // Embedding work happens outside the transaction. Re-check permissions at commit time,
-        // so a revoked writer cannot publish the result of a long-running import.
-        await using var mutation = doc.FolderId is not null ? await access.BeginMutationAsync(ct) : LibraryMutation.None;
+        // so a revoked writer cannot publish the result of a long-running import. A document saved in several
+        // parts needs the transaction too: nobody, the indexing worker included, may see it without all its passages.
+        await using var mutation = doc.FolderId is not null || total > SaveBatch ? await access.BeginMutationAsync(ct) : LibraryMutation.None;
         if (doc.FolderId is { } folder) doc.OwnerId = (await access.LoadAsync(userId, ct)).Require(folder, write: true).OwnerId;
-        db.Documents.Add(doc);
-        await db.SaveWithTimeoutAsync(options.Value.SaveCommandTimeoutSeconds, ct);
+        var first = true;
+        foreach (var batch in passages.Chunk(SaveBatch))
+        {
+            if (first)
+            {
+                doc.Chunks.AddRange(batch);
+                db.Documents.Add(doc);
+                first = false;
+            }
+            else
+            {
+                // The passages already saved are forgotten before the next ones are cut.
+                db.ChangeTracker.Clear();
+                foreach (var chunk in batch) chunk.DocumentId = doc.Id;
+                db.Chunks.AddRange(batch);
+            }
+            await db.SaveWithTimeoutAsync(options.Value.SaveCommandTimeoutSeconds, ct);
+        }
         await mutation.CommitAsync(ct);
     }
 }

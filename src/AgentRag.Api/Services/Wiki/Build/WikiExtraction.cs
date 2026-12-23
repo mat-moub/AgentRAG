@@ -15,16 +15,16 @@ internal sealed class WikiExtraction(AppDbContext db, WikiModel model, WikiRunTr
     public async Task RunAsync(WikiBuild run, WikiScope scope, CancellationToken ct)
     {
         var pending = await db.WikiSources.Where(s => s.WikiId == run.Wiki.Id && s.Extraction == null && s.Type != WikiDelta.Code)
-            .OrderBy(s => s.Id).ToListAsync(ct);
+            .OrderBy(s => s.Id).Select(s => s.Id).ToListAsync(ct);
         var parallelism = options.Value.Parallelism;
         var done = 0;
         Exception? failure = null;
-        foreach (var batch in pending.Chunk(parallelism))
+        foreach (var ids in pending.Chunk(parallelism))
         {
             await tracker.EnterAsync(run, WikiStages.Extracting, done, pending.Count, ct);
             // Inputs are read one after the other: the context is not safe for concurrent use. Only model calls run in parallel.
             var jobs = new List<Job>();
-            foreach (var source in batch)
+            foreach (var source in await db.WikiSources.Where(s => ids.Contains(s.Id)).OrderBy(s => s.Id).ToListAsync(ct))
                 if (await PrepareAsync(run.Wiki, scope, source, ct) is { } job) jobs.Add(job);
             await foreach (var (job, extraction, error) in ModelCalls.InParallelAsync(jobs, j => j.Extract(), ct))
             {
@@ -46,6 +46,8 @@ internal sealed class WikiExtraction(AppDbContext db, WikiModel model, WikiRunTr
             // Nothing works at all: the model is unreachable or misconfigured, so stop instead of failing every source.
             if (failure is not null && run.Stats.SourcesExtracted == 0 && done >= Math.Min(pending.Count, parallelism * 2))
                 throw new InvalidOperationException("The model could not extract any source.", failure);
+            // The extractions are saved; the next stage reads them back one at a time.
+            tracker.Forget(run);
         }
         await tracker.EnterAsync(run, WikiStages.Extracting, pending.Count, pending.Count, ct);
     }
@@ -81,13 +83,14 @@ internal sealed class WikiExtraction(AppDbContext db, WikiModel model, WikiRunTr
     private async Task<IReadOnlyList<string>> WindowsAsync(int documentId, CancellationToken ct)
     {
         var overlap = await db.Documents.Where(d => d.Id == documentId).Select(d => d.PassageOverlap).SingleAsync(ct);
-        var passages = await db.Chunks.AsNoTracking().Where(c => c.DocumentId == documentId).OrderBy(c => c.Index).Select(c => c.Content).ToListAsync(ct);
+        var passages = db.Chunks.AsNoTracking().Where(c => c.DocumentId == documentId).OrderBy(c => c.Index).Select(c => c.Content).AsAsyncEnumerable();
         var windows = new List<string>();
         var window = new StringBuilder();
-        for (var i = 0; i < passages.Count; i++)
+        var number = 0;
+        await foreach (var passage in passages.WithCancellation(ct))
         {
-            var text = i == 0 ? passages[i] : passages[i][Math.Min(overlap, passages[i].Length)..];
-            window.Append("[passage ").Append(i + 1).AppendLine("]").AppendLine(text).AppendLine();
+            var text = passage.AsMemory(number == 0 ? 0 : Math.Min(overlap, passage.Length));
+            window.Append("[passage ").Append(++number).AppendLine("]").Append(text).AppendLine().AppendLine();
             if (window.Length < options.Value.ExtractWindowCharacters) continue;
             windows.Add(window.ToString());
             window.Clear();
