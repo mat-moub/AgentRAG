@@ -31,6 +31,18 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -39,3 +51,8 @@ jobs:
       # StyleCop, .NET analyzers and .editorconfig code style run during the build; any warning fails it.
       - run: dotnet build AgentRag.slnx --configuration Release -warnaserror
       - run: dotnet test AgentRag.slnx --configuration Release --no-build
+      # Production migrates when it starts, so a migration PostgreSQL refuses would keep the site down: try them all here.
+      - name: Apply the migrations to an empty database
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.16
+          dotnet ef database update --project src/AgentRag.Api --configuration Release --no-build --connection "Host=localhost;Database=agentrag;Username=postgres;Password=ci"

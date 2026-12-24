@@ -27,7 +27,7 @@ tests/AgentRag.Api.Tests/      xUnit tests (in-memory EF, fake models, TestServe
 web/                           React 19 + TypeScript + Vite + Tailwind 4 front end
 plugins/, submission/          Claude Code / Codex plugin packaging and marketplace review material
 scripts/                       PowerShell helpers (MCP connection, plugin review/submission)
-.github/workflows/ci.yml       Lints, builds and tests web + API on pull requests
+.github/workflows/ci.yml       Lints, builds and tests web + API and applies the migrations on pull requests
 .github/workflows/deploy.yml   Builds web + API and deploys main to IIS with WebDeploy
 ```
 
@@ -67,8 +67,8 @@ DocumentIndexWorker (BackgroundService) ──▶ EmbeddingService (vectors of u
    keep that wording when editing prompts.
 5. **Cancellation flows end to end.** Pass `CancellationToken` through every async call; a client disconnect
    is a normal end, not an error (`RequestCancellationMiddleware`).
-6. **Schema changes are EF migrations** in `Data/Migrations` (Development applies them at startup;
-   production applies them manually before deploying).
+6. **Schema changes are EF migrations** in `Data/Migrations` (the API applies them at
+   startup, in production too).
 
 ## Memory
 
