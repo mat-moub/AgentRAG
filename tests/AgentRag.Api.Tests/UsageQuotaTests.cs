@@ -2,6 +2,7 @@ using AgentRag.Api.Data;
 using AgentRag.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -235,6 +236,22 @@ public class UsageQuotaTests
         await Assert.ThrowsAsync<LibraryException>(() => wikis.Runs.StartAsync("alice", wikiId, null, default));
 
         await FinishAsync(db, (await wikis.Runs.StartAsync("admin", wikiId, null, default)).Id);
+    }
+
+    [Fact]
+    public async Task Refresh_AdminAddressFromTheEnvironment_RebuildsAsOftenAsNeeded()
+    {
+        // Usage__AdminEmails__0=Alice@Example.test, as the environment gives it to the configuration.
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection([new("Usage:AdminEmails:0", "Alice@Example.test")]).Build();
+        using var usage = new Usage();
+        usage.UsageOptions.AdminEmails = configuration.GetSection("Usage").Get<UsageOptions>()!.AdminEmails;
+        await usage.SpendAsync("alice", 1000m);
+        await using var db = usage.Open();
+        var (wikis, wikiId) = await WikiAsync(usage, db);
+
+        for (var i = 0; i < 4; i++) await FinishAsync(db, (await wikis.Runs.StartAsync("alice", wikiId, "full", default)).Id);
+
+        Assert.Null((await wikis.Wikis.GetAsync("alice", wikiId, default)).NextRefreshUtc);
     }
 
     [Fact]

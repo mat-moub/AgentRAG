@@ -6,11 +6,11 @@ The API serves a **Streamable HTTP MCP server** at `/mcp` using the official C# 
 
 | Tool | Purpose |
 | --- | --- |
-| `list_wikis` | Lists the wikis you can read (LLM-compiled pages per folder): `wikiId`, `folderId`, folder, page count, language and freshness: `refreshedUtc`, `contentUpdatedUtc`, `stalePages` and `pendingSources` (sources added, changed or removed since the wiki last processed them). Step 0: start here. |
+| `list_wikis` | Lists the wikis you can read (per folder, a graph of cited cards): `wikiId`, `folderId`, folder, page count, language and freshness: `refreshedUtc`, `contentUpdatedUtc`, `stalePages` and `pendingSources` (sources added, changed or removed since the wiki last processed them). Step 0: start here. |
 | `wiki_index` | Table of contents of a wiki: slug, title, kind, summary and stale flag of each page; accepts `wikiId`, `kind`, `query`, `offset` and `limit` (1–200). |
 | `wiki_search` | Searches a wiki's pages: the whole query, then pages holding most of its words (`terms`), then pages close in meaning; accepts `wikiId`, `query` and `top` (1–20). Step 1. |
-| `wiki_read_page` | Reads one page with its citations resolved to `documentId` and passage, its links and backlinks (capped by `maxLinks`, default 20, with totals) and its first source documents; accepts `wikiId`, `slug` (`index` is the overview) and `maxLinks`. |
-| `wiki_graph` | Link graph of a wiki, or the neighbourhood of one page; accepts `wikiId`, `center`, `depth` (1–4) and `kinds` (comma-separated page kinds). |
+| `wiki_read_page` | Reads one page with its citations resolved to `documentId` and passage, its links and backlinks (capped by `maxLinks`, default 20, with totals) and its first source documents; accepts `wikiId`, `slug` (`index` is the entry document: the global architecture of the project and where to look) and `maxLinks`. |
+| `wiki_graph` | Link graph of a wiki (`implements`, `part-of`, `depends-on`, `uses`, `stores`, `exposes`, `governs`, `related`), or the neighbourhood of one page; accepts `wikiId`, `center`, `depth` (1–4) and `kinds` (comma-separated page kinds). |
 | `wiki_trace` | Goes between documentation and code through `implements` links; accepts `wikiId` and one of `slug`, `documentId` or `path` (the end of a path at a folder boundary is enough). Returns the citations of the link notes resolved to `documentId` and passage. |
 | `list_documents` | Finds a document or file by name, or lists a folder; accepts `query`, `folderId`, `offset` and `limit` (1–100). |
 | `list_repositories` | Lists connected Git repositories (GitHub, Azure DevOps) with branch, last synchronised commit and the `folderId` holding their files. |

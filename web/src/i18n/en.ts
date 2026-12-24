@@ -583,23 +583,31 @@ export const en = {
   wiki: {
     kinds: {
       overview: 'Overview', feature: 'Feature', rule: 'Business rule', concept: 'Concept', module: 'Module', component: 'Component',
-      'data-entity': 'Data entity', api: 'API', source: 'Source', document: 'Document', 'code-file': 'Code file',
+      'data-entity': 'Data entity', api: 'API', external: 'External system', source: 'Source', document: 'Document', 'code-file': 'Code file',
     } as Record<string, string>,
     kindGroups: {
       overview: 'Overview', feature: 'Features', rule: 'Business rules', concept: 'Concepts', module: 'Modules',
-      component: 'Components', 'data-entity': 'Data entities', api: 'APIs', source: 'Sources',
+      component: 'Components', 'data-entity': 'Data entities', api: 'APIs', external: 'External systems', source: 'Sources',
     } as Record<string, string>,
     linkLabels: {
       related: { out: 'Related', back: 'Related' },
       'part-of': { out: 'Part of', back: 'Contains' },
       'depends-on': { out: 'Depends on', back: 'Used by' },
+      uses: { out: 'Uses', back: 'Used by' },
+      stores: { out: 'Stores', back: 'Stored by' },
+      exposes: { out: 'Exposes', back: 'Exposed by' },
+      governs: { out: 'Governs', back: 'Governed by' },
       implements: { out: 'Implements', back: 'Implemented by' },
       mentions: { out: 'Mentions', back: 'Mentioned by' },
     } as Record<string, { out: string; back: string }>,
     linkKinds: {
-      implements: 'Implements', 'part-of': 'Part of', 'depends-on': 'Depends on', related: 'Related', mentions: 'Mentions', source: 'Source',
+      implements: 'Implements', uses: 'Uses', stores: 'Stores', exposes: 'Exposes', governs: 'Governs', 'part-of': 'Part of', 'depends-on': 'Depends on', related: 'Related', mentions: 'Mentions', source: 'Source',
     } as Record<string, string>,
     edge: {
+      uses: (a: string, b: string) => `${a} uses ${b}`,
+      stores: (a: string, b: string) => `${a} reads or writes ${b}`,
+      exposes: (a: string, b: string) => `${a} exposes ${b}`,
+      governs: (a: string, b: string) => `${a} governs ${b}`,
       implements: (a: string, b: string) => `${a} implements ${b}`,
       'part-of': (a: string, b: string) => `${a} is part of ${b}`,
       'depends-on': (a: string, b: string) => `${a} depends on ${b}`,

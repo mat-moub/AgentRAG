@@ -2,12 +2,13 @@ import { query, request, streamEvents } from './client'
 
 export type WikiRunMode = 'incremental' | 'full' | 'lint'
 export type WikiRunStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
-export type WikiPageKind = 'overview' | 'feature' | 'concept' | 'rule' | 'module' | 'component' | 'data-entity' | 'api' | 'source'
-export type WikiLinkKind = 'related' | 'part-of' | 'depends-on' | 'implements' | 'mentions'
+export type WikiPageKind = 'overview' | 'feature' | 'concept' | 'rule' | 'module' | 'component' | 'data-entity' | 'api' | 'external' | 'source'
+/** `mentions` is only drawn by the example of the landing page. */
+export type WikiLinkKind = 'implements' | 'part-of' | 'depends-on' | 'uses' | 'stores' | 'exposes' | 'governs' | 'related' | 'mentions'
 export interface WikiRunStats {
   sourcesAdded?: number; sourcesChanged?: number; sourcesRemoved?: number; sourcesExcluded?: number; sourcesExtracted?: number; sourcesFailed?: number
   pagesCreated?: number; pagesUpdated?: number; pagesRemoved?: number; pagesFailed?: number; pages?: number; links?: number
-  implementationLinks?: number; pagesLinkedToCode?: number; withoutImplementation?: string[]; brokenLinks?: number; orphanPages?: string[]
+  codeLinks?: number; implementationLinks?: number; pagesLinkedToCode?: number; withoutImplementation?: string[]; brokenLinks?: number; orphanPages?: string[]
   unresolvedCitations?: number; inputTokens?: number; outputTokens?: number
   /** Seconds spent in each stage, keyed by stage name. */
   stageSeconds?: Record<string, number>
@@ -27,7 +28,10 @@ export interface Wiki {
   nextRefreshUtc?: string | null
 }
 export interface WikiPageSummary { slug: string; title: string; kind: WikiPageKind; summary: string; stale: boolean; updatedUtc: string }
-export interface WikiLink { slug: string; title: string; kind: WikiPageKind; link: WikiLinkKind; note: string | null }
+export interface WikiLink { slug: string; title: string; kind: WikiPageKind; link: WikiLinkKind; note: string | null
+  /** Citation (`doc:` or `repo:`) that shows the link, and whether a line of code shows it or the model stated it. */
+  evidence?: string | null; origin?: 'code' | 'model'
+}
 export interface WikiSource { documentId: number | null; title: string; repositoryId: number | null; path: string | null }
 export interface WikiPageDetail {
   wikiId: number; slug: string; title: string; kind: WikiPageKind; aliases: string[]; summary: string; content: string

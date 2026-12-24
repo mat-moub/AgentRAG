@@ -169,6 +169,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         {
             e.Property(l => l.Kind).HasMaxLength(20);
             e.Property(l => l.Note).HasMaxLength(1000);
+            e.Property(l => l.Origin).HasMaxLength(10).HasDefaultValue(WikiLinkOrigins.Model);
             e.HasIndex(l => new { l.FromPageId, l.ToPageId, l.Kind }).IsUnique();
             e.HasIndex(l => l.ToPageId);
             e.HasIndex(l => l.WikiId);

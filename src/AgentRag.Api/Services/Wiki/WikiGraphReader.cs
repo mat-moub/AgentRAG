@@ -9,7 +9,7 @@ public record WikiGraphEdge(string Source, string Target, string Kind);
 public record WikiGraph(IReadOnlyList<WikiGraphNode> Nodes, IReadOnlyList<WikiGraphEdge> Edges, bool Truncated);
 /// <param name="Functional">Functional pages (features, rules, concepts) connected to the starting point.</param>
 /// <param name="Code">Code pages connected to the starting point, with what they do for it.</param>
-/// <param name="Citations">Code and document citations of the link notes, resolved to documents and passages.</param>
+/// <param name="Citations">Code and document citations that show the links, resolved to documents and passages.</param>
 public record WikiTrace(IReadOnlyList<WikiPageSummary> Pages, IReadOnlyList<WikiLinkDto> Functional, IReadOnlyList<WikiLinkDto> Code,
     IReadOnlyList<WikiSourceDto> Sources, IReadOnlyList<WikiCitationDto>? Citations = null);
 
@@ -105,9 +105,9 @@ public class WikiGraphReader(AppDbContext db, WikiAccess wikiAccess, WikiCitatio
         // so a file's module page leads to the features its components implement.
         var around = await db.WikiLinks.AsNoTracking()
             .Where(l => (ids.Contains(l.FromPageId) && visible.Any(p => p.Id == l.ToPageId)) || (ids.Contains(l.ToPageId) && visible.Any(p => p.Id == l.FromPageId)))
-            .Select(l => new { l.Kind, l.Note, From = new { l.FromPage!.Id, l.FromPage.Slug, l.FromPage.Title, l.FromPage.Kind },
+            .Select(l => new { l.Kind, l.Note, l.Evidence, l.Origin, From = new { l.FromPage!.Id, l.FromPage.Slug, l.FromPage.Title, l.FromPage.Kind },
                 To = new { l.ToPage!.Id, l.ToPage.Slug, l.ToPage.Title, l.ToPage.Kind } }).ToListAsync(ct);
-        var others = around.Select(l => ids.Contains(l.From.Id) ? (Page: l.To, l.Kind, l.Note) : (Page: l.From, l.Kind, l.Note))
+        var others = around.Select(l => ids.Contains(l.From.Id) ? (Page: l.To, l.Kind, l.Note, l.Evidence, l.Origin) : (Page: l.From, l.Kind, l.Note, l.Evidence, l.Origin))
             .Where(o => !ids.Contains(o.Page.Id)).ToList();
         var functional = others.Where(o => WikiPageKinds.Functional.Contains(o.Page.Kind));
         var code = others.Where(o => WikiPageKinds.Technical.Contains(o.Page.Kind));
@@ -115,9 +115,9 @@ public class WikiGraphReader(AppDbContext db, WikiAccess wikiAccess, WikiCitatio
         static IReadOnlyList<WikiLinkDto> Once(IEnumerable<WikiLinkDto> links) =>
             WikiPageReader.Order(links.Distinct().ToList()).DistinctBy(l => l.Slug).ToList();
         return new(pages.Select(p => new WikiPageSummary(p.Slug, p.Title, p.Kind, p.Summary, p.Stale, p.UpdatedUtc)).ToList(),
-            Once(functional.Select(o => new WikiLinkDto(o.Page.Slug, o.Page.Title, o.Page.Kind, o.Kind, o.Note))),
-            Once(code.Select(o => new WikiLinkDto(o.Page.Slug, o.Page.Title, o.Page.Kind, o.Kind, o.Note))),
+            Once(functional.Select(o => new WikiLinkDto(o.Page.Slug, o.Page.Title, o.Page.Kind, o.Kind, o.Note, o.Evidence, o.Origin))),
+            Once(code.Select(o => new WikiLinkDto(o.Page.Slug, o.Page.Title, o.Page.Kind, o.Kind, o.Note, o.Evidence, o.Origin))),
             await citations.SourcesAsync(ids, ct),
-            await citations.ResolveAsync(snapshot, others.Select(o => o.Note), ct));
+            await citations.ResolveAsync(snapshot, others.Select(o => o.Evidence ?? o.Note), ct));
     }
 }

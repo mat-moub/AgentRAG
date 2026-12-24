@@ -582,23 +582,31 @@ export const es: Messages = {
   wiki: {
     kinds: {
       overview: 'Visión general', feature: 'Funcionalidad', rule: 'Regla de negocio', concept: 'Concepto', module: 'Módulo', component: 'Componente',
-      'data-entity': 'Entidad de datos', api: 'API', source: 'Fuente', document: 'Documento', 'code-file': 'Archivo de código',
+      'data-entity': 'Entidad de datos', api: 'API', external: 'Sistema externo', source: 'Fuente', document: 'Documento', 'code-file': 'Archivo de código',
     },
     kindGroups: {
       overview: 'Visión general', feature: 'Funcionalidades', rule: 'Reglas de negocio', concept: 'Conceptos', module: 'Módulos',
-      component: 'Componentes', 'data-entity': 'Entidades de datos', api: 'API', source: 'Fuentes',
+      component: 'Componentes', 'data-entity': 'Entidades de datos', api: 'API', external: 'Sistemas externos', source: 'Fuentes',
     },
     linkLabels: {
       related: { out: 'Relacionada', back: 'Relacionada' },
       'part-of': { out: 'Forma parte de', back: 'Contiene' },
       'depends-on': { out: 'Depende de', back: 'Usada por' },
+      uses: { out: 'Usa', back: 'Usada por' },
+      stores: { out: 'Guarda', back: 'Guardada por' },
+      exposes: { out: 'Expone', back: 'Expuesta por' },
+      governs: { out: 'Rige', back: 'Regida por' },
       implements: { out: 'Implementa', back: 'Implementada por' },
       mentions: { out: 'Menciona', back: 'Mencionada por' },
     },
     linkKinds: {
-      implements: 'Implementa', 'part-of': 'Forma parte de', 'depends-on': 'Depende de', related: 'Relacionada', mentions: 'Menciona', source: 'Fuente',
+      implements: 'Implementa', uses: 'Usa', stores: 'Guarda', exposes: 'Expone', governs: 'Rige', 'part-of': 'Forma parte de', 'depends-on': 'Depende de', related: 'Relacionada', mentions: 'Menciona', source: 'Fuente',
     },
     edge: {
+      uses: (a: string, b: string) => `${a} usa ${b}`,
+      stores: (a: string, b: string) => `${a} lee o escribe ${b}`,
+      exposes: (a: string, b: string) => `${a} expone ${b}`,
+      governs: (a: string, b: string) => `${a} rige ${b}`,
       implements: (a: string, b: string) => `${a} implementa ${b}`,
       'part-of': (a: string, b: string) => `${a} forma parte de ${b}`,
       'depends-on': (a: string, b: string) => `${a} depende de ${b}`,

@@ -1,51 +1,31 @@
 using System.Text;
-using System.Text.Json;
 using AgentRag.Api.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace AgentRag.Api.Services;
 
-/// <summary>Fourth stage: writes the pages whose facts changed and removes those that lost their subject.</summary>
-internal sealed class WikiWriting(AppDbContext db, WikiModel model, WikiRunTracker tracker, IOptions<WikiOptions> options, ILogger<WikiWriting> logger)
+/// <summary>
+/// Fourth stage: writes the pages whose facts changed and removes those that lost their subject. A page is a card made of
+/// what was extracted, word for word: its description, then its facts with their citations. No model call.
+/// </summary>
+internal sealed class WikiWriting(AppDbContext db, WikiRunTracker tracker)
 {
     private const int MaxFactsPerPage = 60;
-
-    /// <param name="Hash">Hash of everything the page is written from; an unchanged hash means nothing to rewrite.</param>
-    /// <param name="Brief">Gathers what the model writes the page from, when its turn comes; null for pages composed without it.</param>
-    private sealed record Job(PagePlan Plan, string Hash, Func<PageBrief>? Brief);
+    private const int MaxSummaryLength = 1000;
+    /// <summary>Pages saved at once, so progress moves on a large graph.</summary>
+    private const int BatchSize = 200;
 
     public async Task RunAsync(WikiBuild run, List<PagePlan> plans, CancellationToken ct)
     {
         await RemoveObsoleteAsync(run, plans, ct);
-        var byName = PagePlan.ByName(plans);
-        var jobs = Prepare(run.Wiki, plans, byName);
-        var parallelism = options.Value.Parallelism;
         var done = 0;
-        Exception? failure = null;
-        foreach (var batch in jobs.Chunk(parallelism))
+        foreach (var batch in plans.Chunk(BatchSize))
         {
-            await tracker.EnterAsync(run, WikiStages.Writing, done, jobs.Count, ct);
-            await foreach (var (job, written, error) in ModelCalls.InParallelAsync(batch, j => WritePageAsync(j, ct), ct))
-            {
-                done++;
-                if (written is null)
-                {
-                    run.Stats.PagesFailed++;
-                    job.Plan.Failed = true;
-                    failure ??= error;
-                    logger.LogWarning(error, "Wiki {WikiId}: page {Slug} could not be written", run.Wiki.Id, job.Plan.Slug);
-                }
-                else
-                {
-                    Apply(run, job, written, byName);
-                }
-                await tracker.ProgressAsync(run, WikiStages.Writing, done, jobs.Count, ct);
-            }
-            if (failure is not null && run.Stats.PagesCreated + run.Stats.PagesUpdated == 0 && done >= Math.Min(jobs.Count, parallelism * 2))
-                throw new InvalidOperationException("The model could not write any page.", failure);
+            await tracker.EnterAsync(run, WikiStages.Writing, done, plans.Count, ct);
+            foreach (var plan in batch) Write(run, plan);
+            done += batch.Length;
         }
-        await tracker.EnterAsync(run, WikiStages.Writing, jobs.Count, jobs.Count, ct);
+        await tracker.EnterAsync(run, WikiStages.Writing, plans.Count, plans.Count, ct);
         await SyncProvenanceAsync(run, plans, ct);
     }
 
@@ -58,44 +38,13 @@ internal sealed class WikiWriting(AppDbContext db, WikiModel model, WikiRunTrack
         run.Stats.PagesRemoved = obsolete.Count;
     }
 
-    /// <summary>The pages to write: those whose input is not the one they were last written from.</summary>
-    private static List<Job> Prepare(Wiki wiki, List<PagePlan> plans, Dictionary<string, PagePlan> byName)
+    /// <summary>Writes the card of a page, unless it already says the same thing.</summary>
+    private void Write(WikiBuild run, PagePlan plan)
     {
-        var bySource = plans.SelectMany(p => p.Sources.Keys.Select(k => (Key: k, Plan: p))).ToLookup(x => x.Key, x => x.Plan, StringComparer.Ordinal);
-        return plans.Select(plan => plan.FixedSummary is { } summary ? ComposedJob(plan, summary) : WrittenJob(wiki, plan, byName, bySource))
-            .Where(job => job.Plan.Page?.InputHash != job.Hash).ToList();
-    }
-
-    private static Job ComposedJob(PagePlan plan, string summary) =>
-        new(plan, WikiText.Hash($"{plan.Title}\n{summary}\n{SourceContent(plan)}"), null);
-
-    private static Job WrittenJob(Wiki wiki, PagePlan plan, Dictionary<string, PagePlan> byName, ILookup<string, PagePlan> bySource)
-    {
-        var descriptions = plan.Descriptions.Distinct().Take(8).ToList();
-        var facts = plan.Facts.DistinctBy(f => (f.Text, f.Citation)).Take(MaxFactsPerPage).ToList();
-        var hash = WikiText.Hash(JsonSerializer.Serialize(new
-        {
-            plan.Title, plan.Kind, Aliases = plan.Aliases.Order(StringComparer.Ordinal), descriptions, facts, wiki.Language, wiki.Guidelines
-        }));
-        return new(plan, hash, () => new(plan.Title, plan.Kind, plan.Aliases.Order(StringComparer.Ordinal).ToList(), descriptions, facts,
-            LinkCandidates(plan, byName, bySource), plan.Page?.Content, wiki.Language, wiki.Guidelines));
-    }
-
-    /// <summary>Pages the text may link to: named relations first, then the module, then pages written from the same sources.</summary>
-    private static List<PageReference> LinkCandidates(PagePlan plan, Dictionary<string, PagePlan> byName, ILookup<string, PagePlan> bySource) =>
-        plan.Related.Select(k => byName.GetValueOrDefault(k)).Concat(plan.Modules)
-            .Concat(plan.Sources.Keys.Take(20).SelectMany(k => bySource[k]))
-            .Where(p => p is not null && !ReferenceEquals(p, plan)).Distinct().Take(40)
-            .Select(p => new PageReference(p!.Slug, p.Title, p.Kind, WikiText.Truncate(p.Page?.Summary is { Length: > 0 } s ? s : p.Descriptions.FirstOrDefault() ?? p.FixedSummary, 200)))
-            .ToList();
-
-    private Task<WrittenPage> WritePageAsync(Job job, CancellationToken ct) => job.Brief is { } brief
-        ? model.WritePageAsync(brief(), ct)
-        : Task.FromResult(new WrittenPage(job.Plan.FixedSummary!, SourceContent(job.Plan)));
-
-    private void Apply(WikiBuild run, Job job, WrittenPage written, Dictionary<string, PagePlan> byName)
-    {
-        var plan = job.Plan;
+        var aliases = plan.Aliases.Order(StringComparer.Ordinal).Take(20).ToArray();
+        var (summary, content) = Card(plan);
+        var hash = WikiText.Hash(string.Join('\n', [plan.Title, plan.Kind, string.Join('|', aliases), summary, content]));
+        if (plan.Page?.InputHash == hash) return;
         if (plan.Page is null)
         {
             db.WikiPages.Add(plan.Page = new WikiPage { WikiId = run.Wiki.Id, Slug = plan.Slug });
@@ -107,42 +56,57 @@ internal sealed class WikiWriting(AppDbContext db, WikiModel model, WikiRunTrack
         }
 
         var page = plan.Page;
-        (page.Title, page.Kind, page.Aliases) = (plan.Title, plan.Kind, plan.Aliases.Order(StringComparer.Ordinal).Take(20).ToArray());
-        page.Summary = WikiText.Truncate(written.Summary?.Trim(), 1000);
-        // Only links to pages that exist are kept as links; the others stay as plain text.
-        page.Content = WikiText.ReplaceLinks(written.Content?.Trim() ?? "", (slug, label) =>
-            byName.GetValueOrDefault(slug) is { } target ? $"[[{target.Slug}|{label}]]" : null);
-        (page.InputHash, page.Stale, page.UpdatedUtc, page.Embedding) = (job.Hash, false, DateTime.UtcNow, null);
+        (page.Title, page.Kind, page.Aliases, page.Summary, page.Content) = (plan.Title, plan.Kind, aliases, summary, content);
+        (page.InputHash, page.Stale, page.UpdatedUtc, page.Embedding) = (hash, false, DateTime.UtcNow, null);
         plan.Written = true;
     }
+
+    /// <summary>
+    /// The fullest description is the summary; the content holds the other ones, then the facts. No headings: the card is
+    /// in the language of the sources, which is not known here.
+    /// </summary>
+    internal static (string Summary, string Content) Card(PagePlan plan)
+    {
+        // Text of the sources, never links: "[[x]]" found in it is not a page of this graph.
+        var descriptions = plan.Descriptions.Select(PlainText).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(d => d.Length).ToList();
+        var content = new StringBuilder();
+        foreach (var description in descriptions.Skip(1).Take(4)) content.AppendLine(description).AppendLine();
+        // Several sources often state the same fact: it is said once, with every citation.
+        foreach (var fact in plan.Facts.GroupBy(f => PlainText(f.Text).TrimEnd('.', ' '), StringComparer.OrdinalIgnoreCase).Take(MaxFactsPerPage))
+        {
+            content.Append("- ").Append(PlainText(fact.First().Text));
+            foreach (var citation in fact.Select(f => f.Citation).Where(c => c is not null).Distinct()) content.Append(' ').Append(citation);
+            content.AppendLine();
+        }
+        return (WikiText.Truncate(descriptions.FirstOrDefault(), MaxSummaryLength), content.ToString().TrimEnd());
+    }
+
+    /// <summary>One line without wiki links.</summary>
+    private static string PlainText(string text) => WikiText.ReplaceLinks(string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), (_, _) => null);
 
     /// <summary>Provenance is brought in line for every page, rewritten or not: it decides who may read the page.</summary>
     private async Task SyncProvenanceAsync(WikiBuild run, List<PagePlan> plans, CancellationToken ct)
     {
         var existing = (await db.WikiPageSources.Where(s => s.Page!.WikiId == run.Wiki.Id).ToListAsync(ct)).ToLookup(s => s.PageId);
-        foreach (var plan in plans.Where(p => p.Page is not null))
-        {
-            var current = existing[plan.Page!.Id].ToDictionary(s => s.SourceKey, StringComparer.Ordinal);
-            foreach (var (key, documentId) in plan.Sources)
-                if (current.Remove(key, out var source)) source.DocumentId = documentId;
-                else db.WikiPageSources.Add(new WikiPageSource { PageId = plan.Page.Id, SourceKey = key, DocumentId = documentId });
-            db.WikiPageSources.RemoveRange(current.Values);
-        }
-        // What is still marked was not rewritten because its content did not need to change, unless a source failed
-        // or the page itself could not be written.
+        foreach (var plan in plans) db.SyncWikiPageSources(plan.Page!.Id, existing[plan.Page.Id], plan.Sources);
+        // What is still marked was not rewritten because its content did not need to change, unless a source failed.
         if (run.Stats.SourcesFailed == 0)
-            foreach (var plan in plans.Where(p => p.Page is { Stale: true } && !p.Failed)) plan.Page!.Stale = false;
+            foreach (var plan in plans.Where(p => p.Page is { Stale: true })) plan.Page!.Stale = false;
         await db.SaveChangesAsync(ct);
     }
+}
 
-    /// <summary>The page of a document lists its subjects; it is composed without the model.</summary>
-    private static string SourceContent(PagePlan plan)
+internal static class WikiPageSourceExtensions
+{
+    /// <summary>Makes the sources of a page exactly the given ones; the caller saves.</summary>
+    public static void SyncWikiPageSources(this AppDbContext db, int pageId, IEnumerable<WikiPageSource> existing, IReadOnlyDictionary<string, int?> sources)
     {
-        var content = new StringBuilder(plan.FixedSummary);
-        if (plan.Items.Count == 0) return content.ToString();
-        content.AppendLine().AppendLine().AppendLine("## Subjects");
-        foreach (var item in plan.Items.OrderBy(i => PagePlan.Rank(i.Kind)).ThenBy(i => i.Title, StringComparer.OrdinalIgnoreCase))
-            content.Append("- [[").Append(item.Slug).Append('|').Append(item.Title.Replace("]", ")").Replace("|", "/")).Append("]] (").Append(item.Kind).AppendLine(")");
-        return content.ToString().TrimEnd();
+        var current = existing.ToDictionary(s => s.SourceKey, StringComparer.Ordinal);
+        foreach (var (key, documentId) in sources)
+        {
+            if (current.Remove(key, out var source)) source.DocumentId = documentId;
+            else db.WikiPageSources.Add(new WikiPageSource { PageId = pageId, SourceKey = key, DocumentId = documentId });
+        }
+        db.WikiPageSources.RemoveRange(current.Values);
     }
 }

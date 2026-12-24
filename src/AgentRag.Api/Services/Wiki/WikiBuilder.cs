@@ -5,12 +5,12 @@ using Microsoft.EntityFrameworkCore;
 namespace AgentRag.Api.Services;
 
 /// <summary>
-/// Builds a wiki in stages: what changed, extraction per source, resolution into pages, writing, links between
-/// functional documentation and code, then indexing and checks. Every stage saves what it finished, so an
+/// Builds a wiki in stages: what changed, extraction per source, resolution into the nodes of a graph, their cards, the edges
+/// between them, then the entry document, indexing and checks. Every stage saves what it finished, so an
 /// interrupted run continues where it stopped.
 /// </summary>
 internal sealed class WikiBuilder(AppDbContext db, WikiModel model, WikiRunTracker tracker, WikiListing listing, WikiExtraction extraction,
-    WikiResolution resolution, WikiWriting writing, WikiStructure structure, WikiImplementation implementation, WikiIndexing indexing, ILogger<WikiBuilder> logger)
+    WikiResolution resolution, WikiCodeAnalysis analysis, WikiWriting writing, WikiStructure structure, WikiImplementation implementation, WikiIndexing indexing, ILogger<WikiBuilder> logger)
 {
     public const string OverviewSlug = "index";
 
@@ -50,8 +50,9 @@ internal sealed class WikiBuilder(AppDbContext db, WikiModel model, WikiRunTrack
         tracker.Forget(run);
         await extraction.RunAsync(run, scope, ct);
         var plans = await resolution.RunAsync(run, scope, ct);
+        var code = await analysis.RunAsync(scope, plans, ct);
         await writing.RunAsync(run, plans, ct);
-        await structure.LinkStructureAsync(run, plans, ct);
+        await structure.LinkStructureAsync(run, plans, code, ct);
         await implementation.LinkAsync(run, plans, ct);
         tracker.Forget(run);
     }

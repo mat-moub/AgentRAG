@@ -3,7 +3,8 @@ using Pgvector;
 namespace AgentRag.Api.Data;
 
 /// <summary>
-/// An LLM-maintained wiki compiled from the documents of one folder and its subfolders, repository folders included.
+/// A knowledge graph compiled from the documents of one folder and its subfolders, repository folders included: its nodes
+/// are <see cref="WikiPage"/> rows, its edges <see cref="WikiLink"/> rows, and its overview page is the document to read first.
 /// Whoever can read the folder can read the wiki; whoever can write to it can refresh it.
 /// </summary>
 public class Wiki
@@ -30,9 +31,11 @@ public static class WikiPageKinds
     public const string Component = "component";
     public const string DataEntity = "data-entity";
     public const string Api = "api";
+    /// <summary>A system the project relies on but does not contain: a database, a cloud service, a third-party API.</summary>
+    public const string External = "external";
     public const string Source = "source";
 
-    public static readonly IReadOnlyList<string> All = [Overview, Feature, Concept, Rule, Module, Component, DataEntity, Api, Source];
+    public static readonly IReadOnlyList<string> All = [Overview, Feature, Concept, Rule, Module, Component, DataEntity, Api, External, Source];
     /// <summary>Kinds that describe what the product does, as opposed to how the code is built.</summary>
     public static readonly IReadOnlySet<string> Functional = new HashSet<string> { Feature, Concept, Rule };
     public static readonly IReadOnlySet<string> Technical = new HashSet<string> { Module, Component, DataEntity, Api };
@@ -40,12 +43,29 @@ public static class WikiPageKinds
 
 public static class WikiLinkKinds
 {
-    public const string Related = "related";
+    /// <summary>From code to the functional page it realises.</summary>
+    public const string Implements = "implements";
     public const string PartOf = "part-of";
     public const string DependsOn = "depends-on";
-    public const string Implements = "implements";
-    public const string Mentions = "mentions";
-    public static readonly IReadOnlyList<string> All = [Related, PartOf, DependsOn, Implements, Mentions];
+    public const string Uses = "uses";
+    /// <summary>From code to the data entity it reads or writes.</summary>
+    public const string Stores = "stores";
+    /// <summary>From code to the API it offers.</summary>
+    public const string Exposes = "exposes";
+    /// <summary>From a rule to what it constrains.</summary>
+    public const string Governs = "governs";
+    /// <summary>A connection no other kind describes.</summary>
+    public const string Related = "related";
+    public static readonly IReadOnlyList<string> All = [Implements, PartOf, DependsOn, Uses, Stores, Exposes, Governs, Related];
+}
+
+/// <summary>Where a link comes from, which tells how far to trust it.</summary>
+public static class WikiLinkOrigins
+{
+    /// <summary>Found in the source code without a model: the evidence is a line that names the target.</summary>
+    public const string Code = "code";
+    /// <summary>Stated by the model from the text it read.</summary>
+    public const string Model = "model";
 }
 
 public class WikiPage
@@ -61,7 +81,7 @@ public class WikiPage
     public string Kind { get; set; } = WikiPageKinds.Concept;
     /// <summary>One or two sentences, read from the index before a page is opened.</summary>
     public string Summary { get; set; } = "";
-    /// <summary>Markdown body with [[slug]] links and doc: / repo: citations.</summary>
+    /// <summary>Markdown body with doc: / repo: citations: the facts of a node, or the text of the overview with its [[slug]] links.</summary>
     public string Content { get; set; } = "";
     /// <summary>Embedding of the title and summary; null until the run's indexing stage.</summary>
     public HalfVector? Embedding { get; set; }
@@ -83,8 +103,12 @@ public class WikiLink
     public int ToPageId { get; set; }
     public WikiPage? ToPage { get; set; }
     public string Kind { get; set; } = WikiLinkKinds.Related;
-    /// <summary>For "implements" links: what the code does for the functional subject, with a code citation.</summary>
+    /// <summary>What the link means for these two pages, such as what the code does for the functional subject.</summary>
     public string? Note { get; set; }
+    /// <summary>Citation (doc: or repo:) of the text or line that shows the link.</summary>
+    public string? Evidence { get; set; }
+    /// <summary>One of <see cref="WikiLinkOrigins"/>.</summary>
+    public string Origin { get; set; } = WikiLinkOrigins.Model;
 }
 
 /// <summary>Provenance: a document a page was written from. A page is only shown to users who can read all of them.</summary>

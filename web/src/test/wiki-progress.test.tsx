@@ -36,7 +36,7 @@ describe('Wiki run time estimates', () => {
     expect(wikiStageCount(run({ completed: 3 }))).toBe('3 of 14 sources read')
     expect(wikiStageCount(run({ stage: 'writing', completed: 1, total: 1 }))).toBe('1 of 1 page written')
     expect(wikiStageCount(run({ stage: 'resolving', total: 0 }))).toBeNull()
-    expect(wikiRunPercent(run({ completed: 7 }))).toBe(23)
+    expect(wikiRunPercent(run({ completed: 7 }))).toBe(33)
   })
 })
 

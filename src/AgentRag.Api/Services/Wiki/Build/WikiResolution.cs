@@ -25,7 +25,7 @@ internal sealed class WikiResolution(AppDbContext db, WikiModel model, WikiRunTr
         AssignSlugs(planner.SourcePlans, subjects, pages);
         return
         [
-            .. planner.SourcePlans.Where(p => p.Family == PageFamilies.Module || subjects.Count > 0 || p.FixedSummary is { Length: > 0 }),
+            .. planner.SourcePlans.Where(p => p.Family == PageFamilies.Module || p.Items.Count > 0 || p.Descriptions.Count > 0),
             .. subjects
         ];
     }
