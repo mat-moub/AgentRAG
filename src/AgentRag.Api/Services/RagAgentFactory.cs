@@ -6,7 +6,7 @@ namespace AgentRag.Api.Services;
 
 /// <summary>Builds the agent that answers questions about one user's documents.</summary>
 public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSearch search, DocumentReader reader, LibraryAccess access,
-    WikiService wikis, WikiSearch wikiSearch, WikiPageReader wikiPages)
+    WikiService wikis, WikiSearch wikiSearch, WikiPageReader wikiPages, WikiGraphReader wikiGraphs)
 {
     private const string Instructions = """
         You are Terrier, the document research assistant of Terrier Hub. Answer in the user's language.
@@ -74,12 +74,15 @@ public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSe
     private const string WikiInstructions = """
 
         Wiki (compiled context):
-        - Some folders have a wiki: LLM-written, interlinked pages that summarise features, concepts,
-          business rules and code modules from the documents and repositories. This step comes
+        - Some folders have a wiki: a graph of short pages of cited facts on features, concepts,
+          business rules and code, joined by typed links, built from the documents and repositories. This step comes
           BEFORE the numbered source searches above: start every substantive question with
           wiki_search (omit wikiId to search every wiki in scope) and open the best pages with
           wiki_read_page; follow [[slug]] links with wiki_read_page when a neighbouring page
-          matters. The result names each wiki's last refresh date. Then continue with grep_passages
+          matters. For a question about a project as a whole or its architecture, open its entry
+          document first (slug index). For a question about structure, dependencies or impact (what
+          uses this, what does it depend on, which rules govern it), call wiki_graph around the page.
+          The result names each wiki's last refresh date. Then continue with grep_passages
           (using the terms, names and paths the wiki gave you), search_knowledge_base and, for
           in-depth research, the exhaustive search. If no wiki covers the subject, go straight to
           grep_passages.
@@ -104,7 +107,7 @@ public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSe
         AITool[] tools =
         [
             .. new AgentSourceTools(grep, search, reader, userId, folderId, sources, ct).All,
-            .. new AgentWikiTools(wikis, wikiSearch, wikiPages, access, userId, folderId, sources, ct).All
+            .. new AgentWikiTools(wikis, wikiSearch, wikiPages, wikiGraphs, access, userId, folderId, sources, ct).All
         ];
         return chatClient.AsAIAgent(instructions: instructions, name: "RagAgent", tools: tools);
     }

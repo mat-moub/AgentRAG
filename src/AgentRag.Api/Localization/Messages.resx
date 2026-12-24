@@ -68,10 +68,10 @@
   <data name="This repository's host is not supported." xml:space="preserve"><value>This repository's host is not supported.</value></data>
   <data name="The stored access token can no longer be read. Enter the token again." xml:space="preserve"><value>The stored access token can no longer be read. Enter the token again.</value></data>
   <data name="This repository has too many files for its host to list in one request." xml:space="preserve"><value>This repository has too many files for its host to list in one request.</value></data>
-  <data name="This wiki is unavailable or you no longer have access." xml:space="preserve"><value>This wiki is unavailable or you no longer have access.</value></data>
-  <data name="This folder already has a wiki." xml:space="preserve"><value>This folder already has a wiki.</value></data>
+  <data name="This wiki is unavailable or you no longer have access." xml:space="preserve"><value>This graph is unavailable or you no longer have access.</value></data>
+  <data name="This folder already has a wiki." xml:space="preserve"><value>This folder already has a graph.</value></data>
   <data name="Choose the mode incremental, full or lint." xml:space="preserve"><value>Choose the mode incremental, full or lint.</value></data>
-  <data name="This wiki is already being refreshed." xml:space="preserve"><value>This wiki is already being refreshed.</value></data>
+  <data name="This wiki is already being refreshed." xml:space="preserve"><value>This graph is already being refreshed.</value></data>
   <data name="This run is unavailable." xml:space="preserve"><value>This run is unavailable.</value></data>
   <data name="This page is unavailable." xml:space="preserve"><value>This page is unavailable.</value></data>
   <data name="Give a page slug, a document ID or a file path." xml:space="preserve"><value>Give a page slug, a document ID or a file path.</value></data>
@@ -112,8 +112,8 @@
   <data name="This link works once and expires in {0} minutes. If you did not ask for it, ignore this e-mail: nobody can sign in without it." xml:space="preserve"><value>This link works once and expires in {0} minutes. If you did not ask for it, ignore this e-mail: nobody can sign in without it.</value></data>
   <data name="The right answer, with its source." xml:space="preserve"><value>The right answer, with its source.</value></data>
   <data name="Your AI budget is used up for now. It frees up as older spending leaves the rolling window; an administrator can also add credit." xml:space="preserve"><value>Your AI budget is used up for now. It frees up as older spending leaves the rolling window; an administrator can also add credit.</value></data>
-  <data name="You have reached the maximum number of wikis for your plan. Delete a wiki to create another one." xml:space="preserve"><value>You have reached the maximum number of wikis for your plan. Delete a wiki to create another one.</value></data>
-  <data name="This wiki was already refreshed this week. Try again once the next refresh date has come." xml:space="preserve"><value>This wiki was already refreshed this week. Try again once the next refresh date has come.</value></data>
+  <data name="You have reached the maximum number of wikis for your plan. Delete a wiki to create another one." xml:space="preserve"><value>You have reached the maximum number of graphs for your plan. Delete a graph to create another one.</value></data>
+  <data name="This wiki was already refreshed this week. Try again once the next refresh date has come." xml:space="preserve"><value>This graph was already refreshed this week. Try again once the next refresh date has come.</value></data>
   <data name="This page is for administrators." xml:space="preserve"><value>This page is for administrators.</value></data>
   <data name="This user does not exist." xml:space="preserve"><value>This user does not exist.</value></data>
   <data name="Choose the account type standard, test or admin." xml:space="preserve"><value>Choose the account type standard, test or admin.</value></data>

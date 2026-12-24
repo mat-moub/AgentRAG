@@ -79,7 +79,6 @@ describe('edge sentences', () => {
     expect(edgeSentence('part-of', 'A', 'B')).toBe('A is part of B')
     expect(edgeSentence('depends-on', 'A', 'B')).toBe('A depends on B')
     expect(edgeSentence('related', 'A', 'B')).toBe('A is related to B')
-    expect(edgeSentence('mentions', 'A', 'B')).toBe('A mentions B')
   })
 })
 
@@ -104,13 +103,13 @@ describe('labels', () => {
     expect(placeLabels([box('a', 0), box('b', 42)], 4)).toHaveLength(1)
   })
   const nodes = Array.from({ length: 20 }, (_, i) => ({ id: `n${i}`, degree: i }))
-  it('orders candidates by hover focus, centre, then degree, and thins them out when zoomed out', () => {
-    const far = labelCandidates(nodes, { focus: [], centre: 'n2', zoom: 0.5 })
+  it('orders candidates by hover focus, selection, then degree, and thins them out when zoomed out', () => {
+    const far = labelCandidates(nodes, { focus: [], selected: 'n2', zoom: 0.5 })
     expect(far).toHaveLength(13)
     expect(far.slice(0, 3)).toEqual(['n2', 'n19', 'n18'])
-    const near = labelCandidates(nodes, { focus: [], centre: null, zoom: 1 })
+    const near = labelCandidates(nodes, { focus: [], selected: null, zoom: 1 })
     expect(near).toHaveLength(20)
     expect(near[0]).toBe('n19')
-    expect(labelCandidates(nodes, { focus: ['n3', 'n7'], centre: 'n2', zoom: 2 })).toEqual(['n3', 'n7'])
+    expect(labelCandidates(nodes, { focus: ['n3', 'n7'], selected: 'n2', zoom: 2 })).toEqual(['n3', 'n7'])
   })
 })

@@ -1,12 +1,12 @@
 import { useId, useState } from 'react'
-import { BookOpenTextIcon, CaretDownIcon, CheckIcon, CircleNotchIcon, FileTextIcon, MagnifyingGlassIcon, TextAaIcon, WarningIcon, WrenchIcon } from '@phosphor-icons/react'
+import { BookOpenTextIcon, CaretDownIcon, CheckIcon, CircleNotchIcon, FileTextIcon, GraphIcon, MagnifyingGlassIcon, TextAaIcon, WarningIcon, WrenchIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import type { ChatStep } from '../../api'
 import { useI18n } from '../../i18n'
 
 const icons: Record<string, Icon> = {
   grep_passages: TextAaIcon, search_knowledge_base: MagnifyingGlassIcon, read_passages: FileTextIcon,
-  wiki_search: MagnifyingGlassIcon, wiki_read_page: BookOpenTextIcon,
+  wiki_search: MagnifyingGlassIcon, wiki_read_page: BookOpenTextIcon, wiki_graph: GraphIcon,
 }
 
 function StepRow({ step }: { step: ChatStep }) {
@@ -22,6 +22,7 @@ function StepRow({ step }: { step: ChatStep }) {
       case 'read_passages': return [s.read, [step.document, range].filter(Boolean).join(' · '), '']
       case 'wiki_search': return [s.wikiSearch, quoted, step.results != null ? s.pagesFound(step.results) : '']
       case 'wiki_read_page': return [s.wikiPage, step.page ?? '', '']
+      case 'wiki_graph': return [s.wikiGraph, step.page ?? '', step.results != null ? s.linksFound(step.results) : '']
       default: return [step.tool, '', '']
     }
   })()

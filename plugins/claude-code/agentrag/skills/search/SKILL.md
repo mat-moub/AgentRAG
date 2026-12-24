@@ -14,7 +14,8 @@ about code, also call `list_repositories` (each repository's `folderId` and sync
 `list_documents` only to find a document or file by name.
 
 **2. Wiki, when one covers the subject.** Call `wiki_search` with a few distinctive words or an
-identifier, not the whole question. Open the best page with `wiki_read_page`, or use `wiki_trace` to
+identifier, not the whole question. For how the project is organised, read its entry document
+(`wiki_read_page` with slug `index`). Open the best page with `wiki_read_page`, or use `wiki_trace` to
 go from a feature or rule to its code, or from a file to the features it serves. Both return
 `citations` with `documentId` and `passage`: they are where to read next.
 

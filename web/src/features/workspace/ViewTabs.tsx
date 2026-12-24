@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BookOpenTextIcon, ChatCircleTextIcon, FileTextIcon, MagnifyingGlassIcon, PlusCircleIcon } from '@phosphor-icons/react'
+import { ChatCircleTextIcon, FileTextIcon, GraphIcon, MagnifyingGlassIcon, PlusCircleIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { Button } from '../../components/ui'
 import { useI18n } from '../../i18n'
@@ -15,7 +15,7 @@ export function ViewTabs({ view, documentOpened, sourcesOpened, onShow, children
   return <nav aria-label={t.workspace.researchViews} className="flex items-center gap-1 border-b border-line px-3 py-2 sm:gap-2 sm:px-10">
     {tab('chat', t.workspace.conversation, ChatCircleTextIcon)}
     {tab('explore', t.workspace.explore, MagnifyingGlassIcon)}
-    {tab('wiki', t.workspace.wiki, BookOpenTextIcon)}
+    {tab('wiki', t.workspace.wiki, GraphIcon)}
     {documentOpened && tab('document', t.workspace.document, FileTextIcon)}
     {sourcesOpened && tab('sources', t.sources.title, PlusCircleIcon)}
     {children}

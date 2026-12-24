@@ -31,7 +31,7 @@ web/
         library/     LibraryTree, LibraryManager (picks the dialog of a LibraryAction), one file per dialog, useOperation
         repository/  RepositoryDialog (picks), one file per dialog: connect, synchronise, token, disconnect
         sources/     parts of the AddSources page: useSourceQueue (list and sending), SourceRow, SourceOptions, FileDrop, PasteText
-      wiki/        WikiHome (tabs), useWiki (wiki, status, runs), WikiHeader, WikiRunSummary, WikiBrowser, WikiPage,
+      wiki/        WikiHome (graph beside a card, list of pages), useWiki (wiki, status, runs), WikiHeader, WikiRunSummary, WikiBrowser, WikiPage,
                    WikiGraph (GraphCanvas, GraphLegend, graphDrawing), wikiMarkdown, wikiGraphStyle, wikiProgress
       workspace/   Workspace (layout, open pages), WorkspaceMain (views, scope), Explore (semantic map), OptionsMenu (language, usage, admin)
       usage/       UsageSummary (AI budget gauge, wikis used) shown in the options menu

@@ -1,13 +1,13 @@
 import { query, request, streamEvents } from './client'
+import { BASE } from './urls'
 
 export type WikiRunMode = 'incremental' | 'full' | 'lint'
 export type WikiRunStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
 export type WikiPageKind = 'overview' | 'feature' | 'concept' | 'rule' | 'module' | 'component' | 'data-entity' | 'api' | 'external' | 'source'
-/** `mentions` is only drawn by the example of the landing page. */
-export type WikiLinkKind = 'implements' | 'part-of' | 'depends-on' | 'uses' | 'stores' | 'exposes' | 'governs' | 'related' | 'mentions'
+export type WikiLinkKind = 'implements' | 'part-of' | 'depends-on' | 'uses' | 'stores' | 'exposes' | 'governs' | 'related'
 export interface WikiRunStats {
   sourcesAdded?: number; sourcesChanged?: number; sourcesRemoved?: number; sourcesExcluded?: number; sourcesExtracted?: number; sourcesFailed?: number
-  pagesCreated?: number; pagesUpdated?: number; pagesRemoved?: number; pagesFailed?: number; pages?: number; links?: number
+  pagesCreated?: number; pagesUpdated?: number; pagesRemoved?: number; pages?: number; links?: number
   codeLinks?: number; implementationLinks?: number; pagesLinkedToCode?: number; withoutImplementation?: string[]; brokenLinks?: number; orphanPages?: string[]
   unresolvedCitations?: number; inputTokens?: number; outputTokens?: number
   /** Seconds spent in each stage, keyed by stage name. */
@@ -54,6 +54,8 @@ export const startWikiRun = (id: number, mode?: WikiRunMode) => request<WikiRun>
 export const cancelWikiRun = (id: number, runId: number) => request<WikiRun>(wikiPath(id, `/runs/${runId}/cancel`), { method: 'POST' })
 export const listWikiPages = (id: number, filter: { kind?: string; q?: string } = {}, signal?: AbortSignal) => request<WikiPageSummary[]>(wikiPath(id, '/pages' + query(filter)), { signal })
 export const getWikiPage = (id: number, slug: string, signal?: AbortSignal) => request<WikiPageDetail>(wikiPath(id, `/pages/${encodeURIComponent(slug)}`), { signal })
+/** The entry document as a Markdown file: the server answers with a download named AGENTS.md. */
+export const wikiOverviewUrl = (id: number) => BASE + wikiPath(id, '/AGENTS.md')
 export const searchWiki = (id: number, q: string, top?: number, signal?: AbortSignal) => request<WikiPageHit[]>(wikiPath(id, '/search' + query({ q, top })), { signal })
 export const getWikiGraph = (id: number, options: { center?: string; depth?: number; kinds?: string[]; includeSources?: boolean } = {}, signal?: AbortSignal) =>
   request<WikiGraph>(wikiPath(id, '/graph' + query({ center: options.center, depth: options.depth, kinds: options.kinds?.join(','), includeSources: options.includeSources })), { signal })

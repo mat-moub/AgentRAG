@@ -1,6 +1,5 @@
-import { Suspense, lazy, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
-import { ArrowLeftIcon } from '@phosphor-icons/react'
 import { Button } from '../../components/ui'
 import type { Folder, Wiki } from '../../api'
 import { wikiRunActive } from '../../api'
@@ -11,15 +10,7 @@ import { WikiBrowser } from './WikiBrowser'
 import { RebuildDialog, WikiHeader } from './WikiHeader'
 import { WikiIntro } from './WikiIntro'
 import { WikiPage } from './WikiPage'
-
-const wideQuery = '(min-width: 1024px)'
-/** True on screens wide enough for the page's side panel (the lg breakpoint). */
-function useWideScreen() {
-  return useSyncExternalStore(
-    notify => { const media = window.matchMedia?.(wideQuery); media?.addEventListener('change', notify); return () => media?.removeEventListener('change', notify) },
-    () => window.matchMedia?.(wideQuery).matches ?? false,
-    () => false)
-}
+import { entrySlug } from './wikiMarkdown'
 
 /** Loaded on demand: the graph library is large. */
 const LazyWikiGraph = lazy(() => import('./WikiGraph').then(module => ({ default: module.WikiGraph })))
@@ -32,7 +23,7 @@ function WikiGraph(props: ComponentProps<typeof LazyWikiGraph>) {
 /** True for a wiki that has no page yet and no run that would write some. */
 const neverBuilt = (wiki: Wiki, { status, run }: WikiState) => !wiki.refreshedUtc && (status?.pages ?? wiki.pages) === 0 && !wikiRunActive(run)
 
-/** The wiki of one folder: its status, the background run that refreshes it, and tabs to browse, read and map its pages. */
+/** The wiki of one folder: its status, the background run that refreshes it, then its graph beside the card of one page, or the list of all pages. */
 export function WikiHome({ folder, onOpenDocument }: { folder: Folder; onOpenDocument: (documentId: number) => boolean }) {
   const { t } = useI18n()
   const state = useWiki(folder.id)
@@ -45,35 +36,45 @@ export function WikiHome({ folder, onOpenDocument }: { folder: Folder; onOpenDoc
   return <WikiSections wiki={wiki} state={state} onOpenDocument={onOpenDocument} />
 }
 
+/** Brings the top of a part of the page back into view: the card and the graph are above one another on narrow screens. */
+function reveal(part: HTMLElement | null) {
+  const top = part?.getBoundingClientRect().top ?? 0
+  if (top < 0 || top > window.innerHeight / 2) part?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+}
+
 function WikiSections({ wiki, state, onOpenDocument }: { wiki: Wiki; state: WikiState; onOpenDocument: (documentId: number) => boolean }) {
   const { t } = useI18n()
-  // Arriving on a wiki opens its overview page (slug index, written by every build); the map is one click away.
-  const [tab, setTab] = useState<'map' | 'page'>('page')
-  const [slug, setSlug] = useState('index')
+  const [view, setView] = useState<'graph' | 'list'>('graph')
+  // Arriving on a graph opens its entry document, beside the whole graph.
+  const [slug, setSlug] = useState(entrySlug)
   const [center, setCenter] = useState<string | null>(null)
   const [rebuilding, setRebuilding] = useState(false)
-  const wide = useWideScreen()
-  const open = (next: string) => { setSlug(next); setTab('page') }
+  const graph = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLElement>(null)
+  const open = (next: string) => { setSlug(next); setView('graph'); reveal(card.current) }
+  const showAround = (next: string) => { setCenter(next); reveal(graph.current) }
   const rebuild = () => void state.start('full').finally(() => setRebuilding(false))
   const version = wiki.refreshedUtc
-  // A small map of the page's neighbourhood: above the page on narrow screens, square in the side panel on wide ones.
-  const pageGraph = <WikiGraph compact wikiId={wiki.id} version={version} center={slug} onCenterChange={() => {}} onOpenPage={open} />
+  // Quieter than the tabs of the workspace above, which look alike.
+  const tab = (name: typeof view, label: string) =>
+    <Button variant="ghost" aria-pressed={view === name} className={view === name ? 'bg-subtle text-ink' : ''} onClick={() => setView(name)}>{label}</Button>
   return <div className="min-h-0 flex-1 animate-enter overflow-y-auto">
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-5 py-6 sm:px-10">
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-5 py-6 sm:px-10">
       <WikiHeader wiki={wiki} state={state} onRebuild={() => setRebuilding(true)} />
       <nav aria-label={t.wiki.sections} className="flex gap-1 border-b border-line pb-2">
-        <Button variant={tab === 'map' ? 'primary' : 'ghost'} aria-pressed={tab === 'map'} onClick={() => setTab('map')}>{t.wiki.map}</Button>
-        <Button variant={tab === 'page' ? 'primary' : 'ghost'} aria-pressed={tab === 'page'} onClick={() => setTab('page')}>{t.wiki.page}</Button>
+        {tab('graph', t.wiki.map)}
+        {tab('list', t.wiki.list)}
       </nav>
-      {tab === 'map' && <div className="space-y-8">
-        <WikiGraph wikiId={wiki.id} version={version} center={center} onCenterChange={setCenter} onOpenPage={open} />
-        <WikiBrowser wikiId={wiki.id} version={version} onOpen={open} />
+      {view === 'graph' && <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] xl:gap-8">
+        {/* On wide screens the graph stays in view while a long card scrolls beside it. */}
+        <div ref={graph} className="min-w-0 scroll-mt-4 xl:sticky xl:top-6 xl:self-start">
+          <WikiGraph wikiId={wiki.id} version={version} center={center} selected={slug} onCenterChange={setCenter} onOpenPage={open} />
+        </div>
+        <section ref={card} aria-label={t.wiki.selectedPage} className="min-w-0 scroll-mt-4">
+          <WikiPage wikiId={wiki.id} version={version} slug={slug} onNavigate={open} onOpenDocument={onOpenDocument} onShowAround={showAround} />
+        </section>
       </div>}
-      {tab === 'page' && <div className="space-y-4">
-        <Button variant="ghost" onClick={() => setTab('map')}><ArrowLeftIcon size={18} aria-hidden />{t.wiki.map}</Button>
-        {!wide && pageGraph}
-        <WikiPage wikiId={wiki.id} slug={slug} onNavigate={open} onOpenDocument={onOpenDocument} onShowGraph={next => { setCenter(next); setTab('map') }} sideGraph={wide ? pageGraph : undefined} />
-      </div>}
+      {view === 'list' && <WikiBrowser wikiId={wiki.id} version={version} onOpen={open} />}
     </div>
     {rebuilding && <RebuildDialog busy={state.busy} onConfirm={rebuild} onClose={() => setRebuilding(false)} />}
   </div>

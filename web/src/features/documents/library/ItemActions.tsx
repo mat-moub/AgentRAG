@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowBendUpRightIcon, ArrowClockwiseIcon, BookOpenTextIcon, CheckIcon, FolderPlusIcon, GitBranchIcon, KeyIcon, LinkIcon, PencilSimpleIcon, PlusIcon, SignOutIcon, TrashIcon, UsersIcon } from '@phosphor-icons/react'
+import { ArrowBendUpRightIcon, ArrowClockwiseIcon, CheckIcon, FolderPlusIcon, GitBranchIcon, GraphIcon, KeyIcon, LinkIcon, PencilSimpleIcon, PlusIcon, SignOutIcon, TrashIcon, UsersIcon } from '@phosphor-icons/react'
 import { Notice } from '../../../components/ui'
 import * as api from '../../../api'
 import { useI18n } from '../../../i18n'
@@ -62,7 +62,7 @@ export function ItemActions({ action, state, onAction, onClose, onAdd, onOpenWik
     return [
       target.canWrite && { key: 'add', icon: <PlusIcon size={20} aria-hidden />, label: t.library.addDocument, onClick: () => onAdd(target.id), featured: true },
       target.canWrite && { key: 'create', icon: <FolderPlusIcon size={20} aria-hidden />, label: t.library.createSubfolder, onClick: () => onAction({ kind: 'create', parentId: target.id }) },
-      wikiOffered && { key: 'wiki', icon: <BookOpenTextIcon size={20} aria-hidden />, label: wiki ? t.library.refreshWiki : t.library.createWiki, onClick: () => void refreshWiki(target.id), busy },
+      wikiOffered && { key: 'wiki', icon: <GraphIcon size={20} aria-hidden />, label: wiki ? t.library.refreshWiki : t.library.createWiki, onClick: () => void refreshWiki(target.id), busy },
     ]
   }
   function sharingActions(target: api.Folder): (ItemAction | false)[] {

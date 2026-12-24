@@ -5,6 +5,7 @@ import { publicPageUrl } from '../api'
 import { Login } from '../features/auth/Login'
 import { samplePassages } from '../features/auth/samplePassages'
 import { sampleWiki } from '../features/auth/sampleWiki'
+import { linkKindOrder } from '../features/wiki/wikiGraphStyle'
 import { en } from '../i18n/en'
 import { es } from '../i18n/es'
 import { fr } from '../i18n/fr'
@@ -69,8 +70,8 @@ describe('Landing page', () => {
 
     // 4. The wiki around remote work, from the handbook rules to the code that applies them.
     await userEvent.click(steps[3])
-    stage = screen.getByRole('region', { name: 'Write the wiki' })
-    expect(within(stage).getByRole('img', { name: /^Example wiki around the Remote work page: 19 pages, .* joined by \d+ implementation links\.$/ })).toBeInTheDocument()
+    stage = screen.getByRole('region', { name: 'Build the graph' })
+    expect(within(stage).getByRole('img', { name: /^Example graph around the Remote work page: 19 pages, .* joined by \d+ implementation links\.$/ })).toBeInTheDocument()
     expect(within(stage).getByText('RemoteWorkPolicy.ts')).toBeInTheDocument()
     // Its legend waits behind the Legend button in the corner of the drawing.
     expect(within(stage).getByRole('button', { name: 'Legend' })).toBeInTheDocument()
@@ -85,7 +86,7 @@ describe('Landing page', () => {
     expect(readers[0]).toHaveAttribute('aria-selected', 'true')
     let panel = screen.getByRole('tabpanel', { name: 'Product owners' })
     expect(within(panel).getByText('Draft a story for booking a remote day from the calendar.')).toBeInTheDocument()
-    expect(within(panel).getByRole('list', { name: 'Sources' })).toHaveTextContent('Wiki · Remote work')
+    expect(within(panel).getByRole('list', { name: 'Sources' })).toHaveTextContent('Graph · Remote work')
 
     // A tap on a reader brings their case to the front; the arrow keys go from one reader to the next, round.
     await userEvent.click(readers[2])
@@ -186,7 +187,7 @@ describe('Landing page', () => {
     expect(new Set(wiki.edges.map(edge => `${edge.source}>${edge.target}>${edge.kind}`)).size).toBe(wiki.edges.length)
     // Every kind of page and of link is drawn.
     expect(new Set(wiki.nodes.map(node => node.kind))).toEqual(new Set(['feature', 'rule', 'concept', 'module', 'component', 'data-entity', 'api']))
-    expect(new Set(wiki.edges.map(edge => edge.kind))).toEqual(new Set(['implements', 'part-of', 'depends-on', 'related', 'mentions']))
+    expect(new Set(wiki.edges.map(edge => edge.kind))).toEqual(new Set(linkKindOrder.filter(kind => kind !== 'source')))
     // Implementation links always go from the code to the documentation, and every rule is applied by some code.
     const implementations = wiki.edges.filter(edge => edge.kind === 'implements')
     expect(implementations.every(edge => ['component', 'api'].includes(kindOf.get(edge.source)!) && ['feature', 'rule'].includes(kindOf.get(edge.target)!))).toBe(true)

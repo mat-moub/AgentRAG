@@ -111,6 +111,43 @@ public class WikiGraphTests
     }
 
     [Fact]
+    public async Task Graph_LinkKindsFilter_FollowsOnlyThoseLinks_AndDropsThePagesTheyLeaveAlone()
+    {
+        using var library = await GraphLibraryAsync();
+        await using var db = library.Open();
+        var graphs = library.Services(db).Graphs;
+
+        var whole = await graphs.GraphAsync(WikiLibrary.Reader, library.WikiId, default, linkKinds: [WikiLinkKinds.PartOf]);
+        var around = await graphs.GraphAsync(WikiLibrary.Reader, library.WikiId, default, "order-checkout", 4, linkKinds: [WikiLinkKinds.Implements, WikiLinkKinds.PartOf]);
+        var alone = await graphs.GraphAsync(WikiLibrary.Reader, library.WikiId, default, "loose", 2, linkKinds: [WikiLinkKinds.Uses]);
+
+        Assert.Equal(["orders-module", "orders-service"], Slugs(whole));
+        Assert.All(whole.Nodes, n => Assert.Equal(1, n.Degree));
+        Assert.Equal(["order-checkout", "orders-module", "orders-service"], Slugs(around));
+        Assert.Equal(["loose"], Slugs(alone));
+    }
+
+    [Fact]
+    public async Task Graph_IncludeEvidence_ResolvesWhatShowsEachLink_AndIsSilentOtherwise()
+    {
+        using var library = await GraphLibraryAsync();
+        await using var db = library.Open();
+        var link = await db.WikiLinks.SingleAsync(l => l.Kind == WikiLinkKinds.Implements);
+        (link.Note, link.Evidence, link.Origin) = ("Creates the order.", WikiText.CodeCitation(library.RepositoryId, WikiLibrary.OrderServicePath, 5), WikiLinkOrigins.Code);
+        await db.SaveChangesAsync();
+        var graphs = library.Services(db).Graphs;
+
+        var graph = await graphs.GraphAsync(WikiLibrary.Reader, library.WikiId, default, "order-checkout", linkKinds: [WikiLinkKinds.Implements], includeEvidence: true);
+        var silent = await GraphAsync(library, "order-checkout");
+
+        Assert.Equal(new WikiGraphEdge("orders-module", "order-checkout", WikiLinkKinds.Implements, link.Note, link.Evidence, WikiLinkOrigins.Code), Assert.Single(graph.Edges));
+        var citation = Assert.Single(graph.Citations!);
+        Assert.Equal((WikiLibrary.OrderServicePath, 5), (citation.Path, citation.Line));
+        Assert.All(silent.Edges, e => Assert.Equal((null, null, null), (e.Note, e.Evidence, e.Origin)));
+        Assert.Null(silent.Citations);
+    }
+
+    [Fact]
     public async Task Graph_IncludeSources_AddsDocumentNodesWithSourceEdges()
     {
         using var library = await GraphLibraryAsync();

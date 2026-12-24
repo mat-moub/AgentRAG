@@ -51,14 +51,16 @@ describe('Research steps of an answer', () => {
     stream.send({ type: 'step', step: read })
     stream.send({ type: 'step', step: { ...read, status: 'done', document: 'scratch/legifrance-imposition-lmnp.txt', from: 11, to: 12 } })
     stream.send({ type: 'step', step: { id: 'c', tool: 'wiki_read_page', status: 'failed', page: 'lmnp' } })
-    await vi.waitFor(() => expect(within(steps).getAllByRole('listitem')).toHaveLength(3))
+    stream.send({ type: 'step', step: { id: 'd', tool: 'wiki_graph', status: 'done', page: 'Régime LMNP', results: 2 } })
+    await vi.waitFor(() => expect(within(steps).getAllByRole('listitem')).toHaveLength(4))
     const items = within(steps).getAllByRole('listitem')
     expect(items[0]).toHaveTextContent('Exact search “LMNP” · 4 passagesDone')
     expect(items[1]).toHaveTextContent('Read scratch/legifrance-imposition-lmnp.txt · passages 11–12Done')
-    expect(items[2]).toHaveTextContent('Wiki page lmnpFailed')
+    expect(items[2]).toHaveTextContent('Graph page lmnpFailed')
+    expect(items[3]).toHaveTextContent('Links around Régime LMNP · 2 linksDone')
     const toggle = screen.getByRole('button', { name: /Research steps/ })
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(toggle).toHaveTextContent('3 steps')
+    expect(toggle).toHaveTextContent('4 steps')
 
     // As soon as the answer is being written, the steps fold to one line.
     stream.send({ type: 'delta', text: 'Le loueur déduit l’amortissement.' })
@@ -71,6 +73,6 @@ describe('Research steps of an answer', () => {
 
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(within(screen.getByRole('list', { name: 'Research steps' })).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(screen.getByRole('list', { name: 'Research steps' })).getAllByRole('listitem')).toHaveLength(4)
   })
 })

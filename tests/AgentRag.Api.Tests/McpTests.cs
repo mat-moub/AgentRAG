@@ -246,6 +246,10 @@ public class McpTests
         Assert.Contains("\"backlinks\":[]", capped);
         Assert.Contains("checkout", Text(await alice.CallToolAsync("wiki_search", new Dictionary<string, object?> { ["wikiId"] = wikiId, ["query"] = "card" })));
         Assert.Contains("orders-controller", Text(await alice.CallToolAsync("wiki_graph", new Dictionary<string, object?> { ["wikiId"] = wikiId, ["center"] = "checkout", ["kinds"] = "feature,component" })));
+        // Around a page, each link says what it means; in the whole graph, only which pages it joins.
+        Assert.Contains("Posts the payment", Text(await alice.CallToolAsync("wiki_graph", new Dictionary<string, object?> { ["wikiId"] = wikiId, ["center"] = "checkout", ["linkKinds"] = "implements" })));
+        Assert.DoesNotContain("Posts the payment", Text(await alice.CallToolAsync("wiki_graph", id)));
+        Assert.True((await alice.CallToolAsync("wiki_graph", new Dictionary<string, object?> { ["wikiId"] = wikiId, ["linkKinds"] = "mentions" })).IsError);
         Assert.Contains("Posts the payment", Text(await alice.CallToolAsync("wiki_trace", new Dictionary<string, object?> { ["wikiId"] = wikiId, ["slug"] = "checkout" })));
         Assert.True((await alice.CallToolAsync("wiki_trace", id)).IsError);
         Assert.True((await alice.CallToolAsync("wiki_index", new Dictionary<string, object?> { ["wikiId"] = wikiId, ["kind"] = "nonsense" })).IsError);

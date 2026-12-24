@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using AgentRag.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,8 +6,16 @@ namespace AgentRag.Api.Services;
 
 /// <param name="Id">Page slug, or "doc:{id}" for a source document.</param>
 public record WikiGraphNode(string Id, string Label, string Kind, string? Summary, int Degree);
-public record WikiGraphEdge(string Source, string Target, string Kind);
-public record WikiGraph(IReadOnlyList<WikiGraphNode> Nodes, IReadOnlyList<WikiGraphEdge> Edges, bool Truncated);
+/// <param name="Note">What the link means; like the evidence and origin, only given when they are asked for.</param>
+/// <param name="Evidence">Citation of the text or line that shows the link.</param>
+/// <param name="Origin">"code" when a line of the source code shows the link, "model" when the model stated it.</param>
+public record WikiGraphEdge(string Source, string Target, string Kind,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Note = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Evidence = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Origin = null);
+/// <param name="Citations">The evidence of the edges, resolved to documents and passages.</param>
+public record WikiGraph(IReadOnlyList<WikiGraphNode> Nodes, IReadOnlyList<WikiGraphEdge> Edges, bool Truncated,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<WikiCitationDto>? Citations = null);
 /// <param name="Functional">Functional pages (features, rules, concepts) connected to the starting point.</param>
 /// <param name="Code">Code pages connected to the starting point, with what they do for it.</param>
 /// <param name="Citations">Code and document citations that show the links, resolved to documents and passages.</param>
@@ -21,17 +30,19 @@ public class WikiGraphReader(AppDbContext db, WikiAccess wikiAccess, WikiCitatio
     /// <param name="center">Slug of a page: only pages within <paramref name="depth"/> links of it are returned.</param>
     /// <param name="kinds">Page kinds to keep; all when empty.</param>
     /// <param name="includeSources">Adds the source documents of the pages as nodes.</param>
+    /// <param name="linkKinds">Link kinds to follow and return, without the pages they leave alone; all when empty.</param>
+    /// <param name="includeEvidence">Says of each edge what it means and what shows it: too heavy for a whole graph.</param>
     public async Task<WikiGraph> GraphAsync(string userId, int wikiId, CancellationToken ct, string? center = null, int depth = 1,
-        IReadOnlyCollection<string>? kinds = null, bool includeSources = false)
+        IReadOnlyCollection<string>? kinds = null, bool includeSources = false, IReadOnlyCollection<string>? linkKinds = null, bool includeEvidence = false)
     {
         var (_, snapshot) = await wikiAccess.RequireAsync(userId, wikiId, ct);
         var pages = await wikiAccess.VisiblePages(snapshot, wikiId).Select(p => new { p.Id, p.Slug, p.Title, p.Kind, p.Summary }).ToListAsync(ct);
         var byId = pages.ToDictionary(p => p.Id);
         var links = (await db.WikiLinks.AsNoTracking().Where(l => l.WikiId == wikiId)
-                .Select(l => new { l.FromPageId, l.ToPageId, l.Kind }).ToListAsync(ct))
-            .Where(l => byId.ContainsKey(l.FromPageId) && byId.ContainsKey(l.ToPageId)).ToList();
+                .Select(l => new { l.Id, l.FromPageId, l.ToPageId, l.Kind }).ToListAsync(ct))
+            .Where(l => byId.ContainsKey(l.FromPageId) && byId.ContainsKey(l.ToPageId) && (linkKinds is not { Count: > 0 } || linkKinds.Contains(l.Kind))).ToList();
 
-        var kept = pages.Select(p => p.Id).ToHashSet();
+        var kept = linkKinds is { Count: > 0 } ? links.SelectMany(l => new[] { l.FromPageId, l.ToPageId }).ToHashSet() : pages.Select(p => p.Id).ToHashSet();
         if (!string.IsNullOrWhiteSpace(center))
         {
             var start = pages.FirstOrDefault(p => p.Slug == center || p.Slug == WikiText.Slug(center))
@@ -53,8 +64,14 @@ public class WikiGraphReader(AppDbContext db, WikiAccess wikiAccess, WikiCitatio
 
         var nodes = kept.Select(id => byId[id])
             .Select(p => new WikiGraphNode(p.Slug, p.Title, p.Kind, p.Summary, degree.GetValueOrDefault(p.Id))).ToList();
-        var edges = links.Where(l => kept.Contains(l.FromPageId) && kept.Contains(l.ToPageId))
-            .Select(l => new WikiGraphEdge(byId[l.FromPageId].Slug, byId[l.ToPageId].Slug, l.Kind)).ToList();
+        var shown = links.Where(l => kept.Contains(l.FromPageId) && kept.Contains(l.ToPageId)).ToList();
+        var shownIds = shown.Select(l => l.Id).ToArray();
+        var details = (includeEvidence ? await db.WikiLinks.AsNoTracking().Where(l => shownIds.Contains(l.Id)).ToListAsync(ct) : []).ToDictionary(l => l.Id);
+        var edges = shown.Select(l =>
+        {
+            var detail = details.GetValueOrDefault(l.Id);
+            return new WikiGraphEdge(byId[l.FromPageId].Slug, byId[l.ToPageId].Slug, l.Kind, detail?.Note, detail?.Evidence, detail?.Origin);
+        }).ToList();
         if (includeSources)
         {
             var ids = kept.ToArray();
@@ -65,7 +82,7 @@ public class WikiGraphReader(AppDbContext db, WikiAccess wikiAccess, WikiCitatio
                 .Select(g => new WikiGraphNode($"doc:{g.Key}", g.First().Title, g.First().Code ? "code-file" : "document", null, g.Count())));
             edges.AddRange(sources.Select(s => new WikiGraphEdge(byId[s.PageId].Slug, $"doc:{s.DocumentId}", "source")));
         }
-        return new(nodes, edges, truncated);
+        return new(nodes, edges, truncated, includeEvidence ? await citations.ResolveAsync(snapshot, edges.Select(e => e.Evidence), ct) : null);
     }
 
     /// <summary>

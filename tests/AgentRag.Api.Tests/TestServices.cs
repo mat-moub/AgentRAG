@@ -30,6 +30,6 @@ internal static class TestServices
     public static RagAgentFactory Agents(IChatClient client, AppDbContext db)
     {
         var wikis = new WikiServices(db);
-        return new(client, Grep(db), Search(db), Reader(db), Access(db), wikis.Wikis, wikis.Search, wikis.Pages);
+        return new(client, Grep(db), Search(db), Reader(db), Access(db), wikis.Wikis, wikis.Search, wikis.Pages, wikis.Graphs);
     }
 }

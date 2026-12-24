@@ -51,7 +51,7 @@ describe('usage and administration', () => {
     expect(within(summary).getByText('$1.25 of $5.00 used')).toBeInTheDocument()
     expect(within(summary).getByRole('progressbar', { name: 'AI budget' })).toHaveAttribute('aria-valuenow', '25')
     expect(within(summary).getByText('2 of 5')).toBeInTheDocument()
-    expect(within(summary).getByText('One refresh per wiki and week')).toBeInTheDocument()
+    expect(within(summary).getByText('One refresh per graph and week')).toBeInTheDocument()
     // Administration is offered to admins only.
     expect(screen.queryByRole('button', { name: 'Administration' })).not.toBeInTheDocument()
   })
@@ -119,7 +119,7 @@ describe('wiki refresh quota', () => {
     stubWiki({ ...built, nextRefreshUtc: '2026-12-08T10:00:00Z' })
     render(<WikiHome folder={folder} onOpenDocument={() => true} />)
 
-    const refresh = await screen.findByRole('button', { name: 'Refresh wiki' })
+    const refresh = await screen.findByRole('button', { name: 'Refresh graph' })
     expect(refresh).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Rebuild' })).toBeDisabled()
     expect(refresh).toHaveAccessibleDescription(`Your plan allows the next refresh on ${formatDateTime('2026-12-08T10:00:00Z')}.`)
@@ -130,7 +130,7 @@ describe('wiki refresh quota', () => {
     stubWiki(built, json({ status: 429, detail: 'Already refreshed.', code: 'wiki_refresh_limit', retryAfterUtc: '2026-12-08T10:00:00Z' }, 429))
     render(<WikiHome folder={folder} onOpenDocument={() => true} />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Refresh wiki' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Refresh graph' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(`Your plan allows the next refresh on ${formatDateTime('2026-12-08T10:00:00Z')}.`)
   })

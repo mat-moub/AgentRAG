@@ -48,7 +48,7 @@ describe('Wiki run progress', () => {
     expect(screen.getByText('3 of 14 sources read')).toBeInTheDocument()
     expect(screen.getByText('About 2 min left for this step')).toBeInTheDocument()
     expect(screen.getByText('40s elapsed · step 2 of 6')).toBeInTheDocument()
-    const steps = screen.getByRole('list', { name: 'Wiki run steps' })
+    const steps = screen.getByRole('list', { name: 'Graph run steps' })
     expect(steps).toHaveTextContent('Listing sources (done)')
     expect(screen.getByText('Reading sources', { selector: '[aria-current="step"]' })).toBeInTheDocument()
   })
@@ -76,6 +76,6 @@ describe('Wiki run progress', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Refresh: Waiting for the worker')
     expect(screen.getByText('Runs start one at a time.')).toBeInTheDocument()
-    expect(screen.queryByRole('list', { name: 'Wiki run steps' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Graph run steps' })).not.toBeInTheDocument()
   })
 })

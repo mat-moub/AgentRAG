@@ -7,7 +7,7 @@ import { secondsSince, wikiModeLabel, wikiRunStages, wikiStageLabel } from './wi
 const linkLine = (stats: WikiRunStats) =>
   messages().wiki.linkStats(stats.pages ?? 0, stats.links ?? 0, stats.implementationLinks ?? 0, stats.pagesLinkedToCode ?? 0)
 const pageLine = (stats: WikiRunStats) =>
-  messages().wiki.pagesStats(stats.pagesCreated ?? 0, stats.pagesUpdated ?? 0, stats.pagesRemoved ?? 0, stats.pagesFailed ?? 0)
+  messages().wiki.pagesStats(stats.pagesCreated ?? 0, stats.pagesUpdated ?? 0, stats.pagesRemoved ?? 0)
 const sourceLine = (stats: WikiRunStats) =>
   messages().wiki.sourcesStats(stats.sourcesAdded ?? 0, stats.sourcesChanged ?? 0, stats.sourcesRemoved ?? 0, stats.sourcesExcluded ?? 0, stats.sourcesFailed ?? 0)
 
@@ -39,6 +39,7 @@ function RunDetails({ mode, stats }: { mode: WikiRun['mode']; stats: WikiRunStat
   return <div className="mt-2 max-w-3xl space-y-1 border-l-2 border-line pl-3">
     {stages.length > 0 && <p>{t.wiki.timePerStep(stages.map(stage => `${wikiStageLabel(stage)} ${formatDuration(seconds[stage])}`).join(' · '))}</p>}
     {mode !== 'lint' && <><p>{sourceLine(stats)}</p><p>{linkLine(stats)}</p></>}
+    {!!stats.codeLinks && <p>{t.wiki.codeLinks(stats.codeLinks)}</p>}
     {!!stats.unresolvedCitations && <p>{t.wiki.unresolvedCitations(stats.unresolvedCitations)}</p>}
     {!!stats.withoutImplementation?.length && <p>{t.wiki.withoutImplementation(stats.withoutImplementation.join(', '))}</p>}
     {!!stats.orphanPages?.length && <p>{t.wiki.orphanPages(stats.orphanPages.join(', '))}</p>}

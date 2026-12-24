@@ -68,7 +68,7 @@ export function GraphLegend({ filters, palette, sources }: { filters: GraphFilte
       <LegendRow id="legend-code" title={t.wiki.code}>{nodeKinds(codeKinds)}</LegendRow>
       <LegendRow id="legend-links" title={t.wiki.legendLinks}>
         {linkKindOrder.filter(kind => kind !== 'source' || sources).map(kind =>
-          <LegendToggle key={kind} pressed={filters.shownLinks.has(kind)} onToggle={() => filters.toggleLink(kind)} glyph={<LinkGlyph kind={kind} palette={palette} />}>{linkKindLabel(kind)}</LegendToggle>)}
+          <LegendToggle key={kind} pressed={!filters.hiddenLinks.has(kind)} onToggle={() => filters.toggleLink(kind)} glyph={<LinkGlyph kind={kind} palette={palette} />}>{linkKindLabel(kind)}</LegendToggle>)}
       </LegendRow>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[11px] leading-4 text-muted">
         <p>{t.wiki.legendHelp}</p>

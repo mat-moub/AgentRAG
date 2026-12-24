@@ -15,7 +15,7 @@ Try it in a new session: `/agentrag:documents`, `/agentrag:search <query>`, `/ag
 
 `/agentrag:search` follows one workflow and stops as soon as the sources it has read answer:
 
-1. `list_wikis` shows the wikis and how fresh they are.
+1. `list_wikis` shows the wikis (called graphs in the web app) and how fresh they are.
 2. When a wiki covers the subject, `wiki_search`, `wiki_read_page` and `wiki_trace` find the pages
    and give their citations as `documentId` and passage.
 3. The sources:

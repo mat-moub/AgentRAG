@@ -8,7 +8,7 @@ import type { Folder, Wiki, WikiRun } from '../api'
 vi.mock('../features/wiki/WikiGraph', () => ({ WikiGraph: () => null }))
 
 const folder: Folder = { id: 2, name: 'Orders', parentId: null, path: 'Orders', role: 'owner', shareRootId: 2, shareRootName: 'Orders', canWrite: true, canEdit: true, canManage: true, documentCount: 3, folderCount: 0 }
-const failedRun: WikiRun = { id: 5, mode: 'incremental', status: 'failed', stage: 'failed', completed: 0, total: 0, createdUtc: '', startedUtc: null, finishedUtc: null, error: 'The wiki refresh failed. What was already built is kept; refresh again to continue.', stats: null } as unknown as WikiRun
+const failedRun: WikiRun = { id: 5, mode: 'incremental', status: 'failed', stage: 'failed', completed: 0, total: 0, createdUtc: '', startedUtc: null, finishedUtc: null, error: 'The graph refresh failed. What was already built is kept; refresh again to continue.', stats: null } as unknown as WikiRun
 const emptyWiki: Wiki = { id: 7, folderId: 2, folder: 'Orders', language: 'auto', guidelines: null, pages: 0, canRefresh: true, canDelete: true, lastRun: null, refreshedUtc: null }
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
 const status = { pages: 0, stalePages: 0, sources: 0, pendingSources: 0, excludedSources: 0 }
@@ -33,14 +33,14 @@ describe('wiki introduction', () => {
     const user = userEvent.setup()
     render(<WikiHome folder={folder} onOpenDocument={() => true} />)
 
-    expect(await screen.findByRole('heading', { name: 'Turn Orders into a living wiki' })).toBeInTheDocument()
-    for (const name of ['How it works', 'How to create your wiki', 'Is a wiki right for this folder?', 'Projects that benefit from a wiki', 'When a wiki is not worth it'])
+    expect(await screen.findByRole('heading', { name: 'Turn Orders into a living graph' })).toBeInTheDocument()
+    for (const name of ['How it works', 'How to create your graph', 'Is a graph right for this folder?', 'Projects that benefit from a graph', 'When a graph is not worth it'])
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
-    expect(screen.getByRole('figure', { name: 'How a wiki is built' })).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: 'How a graph is built' })).toBeInTheDocument()
     expect(screen.getByRole('figure', { name: 'Documentation linked to the code that implements it' })).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Language of the pages'), 'English')
-    await user.click(screen.getByRole('button', { name: 'Create and build the wiki' }))
+    await user.click(screen.getByRole('button', { name: 'Create and build the graph' }))
 
     await waitFor(() => expect(fetch.mock.calls.some(([url, init]) => url === '/api/wikis/7/runs' && init?.method === 'POST')).toBe(true))
     const created = fetch.mock.calls.find(([url, init]) => url === '/api/wikis' && init?.method === 'POST')
@@ -52,8 +52,8 @@ describe('wiki introduction', () => {
     api([{ ...emptyWiki, lastRun: failedRun }])
     render(<WikiHome folder={folder} onOpenDocument={() => true} />)
 
-    expect(await screen.findByRole('button', { name: 'Build the wiki' })).toBeInTheDocument()
-    expect(screen.getByText('Your wiki is ready to be built')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Build the graph' })).toBeInTheDocument()
+    expect(screen.getByText('Your graph is ready to be built')).toBeInTheDocument()
     expect(screen.queryByText(failedRun.error ?? '')).not.toBeInTheDocument()
     expect(screen.queryByText('There is nothing to draw yet.')).not.toBeInTheDocument()
   })
@@ -61,7 +61,7 @@ describe('wiki introduction', () => {
   it('sums up the last run in one line and folds its details away', async () => {
     const run = {
       ...failedRun, status: 'completed', stage: 'completed', error: null, startedUtc: '2026-12-01T10:00:00Z', finishedUtc: '2026-12-01T10:08:00Z',
-      stats: { pagesCreated: 7, pagesUpdated: 13, pagesRemoved: 2, pages: 484, links: 1778, brokenLinks: 3, orphanPages: ['Site Configuration'], inputTokens: 1000, outputTokens: 50 },
+      stats: { pagesCreated: 7, pagesUpdated: 13, pagesRemoved: 2, pages: 484, links: 1778, brokenLinks: 3, codeLinks: 41, orphanPages: ['Site Configuration'], inputTokens: 1000, outputTokens: 50 },
     } as unknown as WikiRun
     api([{ ...emptyWiki, pages: 484, refreshedUtc: '2026-12-01T10:08:00Z', lastRun: run }])
     const user = userEvent.setup()
@@ -73,17 +73,7 @@ describe('wiki introduction', () => {
     expect(orphans).not.toBeVisible()
     await user.click(screen.getByText('Run details'))
     expect(orphans).toBeVisible()
-  })
-
-  it('opens on the overview page, with the map one tab away', async () => {
-    const fetch = api([{ ...emptyWiki, pages: 3, refreshedUtc: '2026-12-01T10:08:00Z' }])
-    const user = userEvent.setup()
-    render(<WikiHome folder={folder} onOpenDocument={() => true} />)
-
-    expect(await screen.findByRole('button', { name: 'Page', pressed: true })).toBeInTheDocument()
-    await waitFor(() => expect(fetch.mock.calls.some(([url]) => url === '/api/wikis/7/pages/index')).toBe(true))
-    await user.click(screen.getByRole('button', { name: 'Map', pressed: false }))
-    expect(screen.getByRole('search')).toBeInTheDocument()
+    expect(screen.getByText('41 links were found in the code itself.')).toBeVisible()
   })
 
   it('tells readers who cannot create a wiki who can', async () => {
@@ -91,6 +81,6 @@ describe('wiki introduction', () => {
     render(<WikiHome folder={{ ...folder, role: 'read', canWrite: false }} onOpenDocument={() => true} />)
 
     expect(await screen.findByText(/Someone with write access to the folder can create it/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Create and build the wiki' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create and build the graph' })).not.toBeInTheDocument()
   })
 })
