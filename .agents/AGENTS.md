@@ -47,9 +47,10 @@ Backend, from the repository root (.NET 10 SDK):
 - `dotnet format AgentRag.slnx analyzers --diagnostics <IDs> --severity warn` — apply StyleCop code fixes
   (for example `SA1208 SA1210` to sort usings); `dotnet format AgentRag.slnx style` for IDE rules.
 - `dotnet test AgentRag.slnx` — run backend tests.
-- `dotnet run --project src/AgentRag.Api` — start the API on `http://127.0.0.1:5000`; Development applies
-  EF migrations automatically.
-- `dotnet ef migrations add <Name> --project src/AgentRag.Api` — add a schema migration.
+- `dotnet run --project src/AgentRag.Api` — start the API on `http://127.0.0.1:5000`; it applies the
+  EF migrations when it starts, in production too.
+- `dotnet ef migrations add <Name> --project src/AgentRag.Api` — add a schema migration. Merging it into `main`
+  runs it on the production database.
 
 Frontend, from `web/` (Node.js 22.12+):
 
@@ -134,6 +135,22 @@ Cover access control, boundaries, cancellation and retries for every change. Opt
 Commits use short imperative descriptions such as "Connect to azure foundry model"; no prefix convention.
 Keep commits focused. PRs describe the behavior change, related issues, configuration or migration changes,
 and the validation performed (test commands and results). Include screenshots for UI changes.
+
+### Agents open the pull request and see it through
+
+This is a standing request from the maintainer: do it at the end of every change, without asking each time.
+
+1. Work on a branch, never on `main`. If the branch's earlier pull request has been merged, start again from the
+   latest `main`.
+2. Run the build, the linters and both test suites locally, then commit and push.
+3. Open a pull request to `main`, or update the one already open for the branch.
+4. Wait for the **Check pull request** workflow (`.github/workflows/ci.yml`: `frontend` and `backend` jobs) to finish
+   on the last commit. When a check fails, read its log, fix the cause, push and wait again. Never skip, disable or
+   weaken a test to make it pass.
+5. The work is done only when both jobs are green. Then report the link and the result; if a check cannot be made
+   green, say which one and why.
+
+Do not merge unless asked: a push to `main` deploys to production and migrates its database.
 
 ## Security & Configuration
 

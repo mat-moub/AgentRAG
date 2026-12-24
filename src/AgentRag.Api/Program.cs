@@ -42,10 +42,13 @@ app.UseAgentRagForwardedHeaders();
 app.UseMiddleware<RequestCancellationMiddleware>();
 app.UseAgentRagLocalization();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+
+// The schema follows the code in every environment, before any request or background worker reads it. A migration that
+// fails stops the startup: running on the wrong schema would break later, halfway through someone's work. PostgreSQL
+// rolls the failed migration back, and a lock taken by EF Core keeps two instances starting together from migrating twice.
+using (var scope = app.Services.CreateScope())
 {
-    app.MapOpenApi();
-    using var scope = app.Services.CreateScope();
     var database = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
     // Building the vector and trigram indexes on an existing library takes longer than a normal command.
     database.SetCommandTimeout(TimeSpan.FromMinutes(30));

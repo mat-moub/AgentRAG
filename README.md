@@ -49,7 +49,7 @@ Keep the existing research workspace while organizing and sharing sources from t
 
 The GitHub Actions workflow deploys `main` to the IIS site configured in GitHub secrets, and can also be started manually. Configure `WEBSITE_NAME`, `SERVER_COMPUTER_NAME`, `SERVER_USERNAME` and `SERVER_PASSWORD` from the WebDeploy publishing credentials for agentrag.runasp.net. The workflow builds the React app and publishes it with the .NET API. The host must support ASP.NET Core 10 and WebDeploy. The API is tuned for a 512 MB application pool: its managed heap is limited to 300 MB (`src/AgentRag.Api/AgentRag.Api.csproj`); set the `DOTNET_GCHeapHardLimit` environment variable (hexadecimal bytes) to change it.
 
-Configure production settings independently on the host, including `ConnectionStrings__DefaultConnection` for PostgreSQL with pgvector, `OpenAI__ApiKey`, and the OAuth settings described in [OAUTH.md](OAUTH.md). Apply EF migrations to the production database before deploying a version that requires them; the workflow does not migrate production automatically. Store secrets outside the deployed directory so deployment cannot overwrite them. Verify the host's HTTPS and streaming configuration before use.
+Configure production settings independently on the host, including `ConnectionStrings__DefaultConnection` for PostgreSQL with pgvector, `OpenAI__ApiKey`, and the OAuth settings described in [OAUTH.md](OAUTH.md). The API applies pending EF migrations when it starts, so its database account must be allowed to change the schema, and it does not start if one fails. Back up the database before deploying a version that changes the schema. Store secrets outside the deployed directory so deployment cannot overwrite them. Verify the host's HTTPS and streaming configuration before use.
 
 ## Usage quotas and AI costs
 
@@ -87,7 +87,7 @@ Set the development connection outside tracked configuration:
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=<public-host>;Port=5432;Database=<database>;Username=<user>;Password=<password>;SSL Mode=Require" --project src/AgentRag.Api
 ```
 
-Use the hosting provider's public hostname and enable remote access for local development. Production can use `ConnectionStrings__DefaultConnection`. Development automatically applies migrations; for a deployment run `dotnet ef database update --project src/AgentRag.Api` with the target connection configured. The PostgreSQL initial migration replaces the previous SQL Server schema: existing SQL Server accounts and documents are not imported. Users must register again and documents must be re-ingested.
+Use the hosting provider's public hostname and enable remote access for local development. Production can use `ConnectionStrings__DefaultConnection`. The API applies migrations when it starts, in every environment; to apply one beforehand, such as one too long for the startup limit of the host, run `dotnet ef database update --project src/AgentRag.Api --connection "<connection string>"`. The PostgreSQL initial migration replaces the previous SQL Server schema: existing SQL Server accounts and documents are not imported. Users must register again and documents must be re-ingested.
 
 ## Web interface
 

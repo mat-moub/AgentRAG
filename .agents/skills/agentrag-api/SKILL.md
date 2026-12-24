@@ -94,7 +94,10 @@ the UI culture changes; number and date parsing keep the host culture.
 wiki tables (`Wiki`, `WikiPage`, `WikiLink`, `WikiPageSource`, `WikiSource`, `WikiRun`).
 
 Migrations: `dotnet ef migrations add <Name> --project src/AgentRag.Api`. Name them by intent
-(`AddWiki`, `AddPassageSearchIndexes`). Development migrates on startup; production does not.
+(`AddWiki`, `AddPassageSearchIndexes`). The API applies them when it starts, in every environment, and does not start
+if one fails: keep them safe on existing data and short. IIS stops an application that takes more than about two minutes
+to start, so apply a long one by hand before the merge (`dotnet ef database update --connection …`). `MigrationTests`
+fails when the model changed without a migration; CI applies them all to an empty PostgreSQL.
 
 ## Configuration
 

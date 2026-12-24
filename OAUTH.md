@@ -26,7 +26,7 @@ dotnet build AgentRag.slnx -c Release
 dotnet run --no-build -c Release --project src/AgentRag.Api --urls http://127.0.0.1:5000
 ```
 
-The Development launch profile applies the `AddOAuthServer` migration automatically. It adds OpenIddict client, scope, authorization and token tables without changing document ownership. Migration generation uses a design-time factory that does not contact Google or a database. To apply migrations explicitly with EF CLI, supply your real connection with `--connection`; the factory's default connection is only a local design-time placeholder.
+The API applies the `AddOAuthServer` migration when it starts. It adds OpenIddict client, scope, authorization and token tables without changing document ownership. Migration generation uses a design-time factory that does not contact Google or a database. To apply migrations explicitly with EF CLI, supply your real connection with `--connection`; the factory's default connection is only a local design-time placeholder.
 
 Open **http://127.0.0.1:5173/**. Use the same hostname consistently: `localhost` and `127.0.0.1` do not share cookies. Vite defaults to API port 5000; an existing `API_PROXY_TARGET` override must target this same API instance.
 
