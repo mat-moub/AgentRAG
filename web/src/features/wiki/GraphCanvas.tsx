@@ -94,7 +94,7 @@ export function GraphCanvas({ data, byId, selected, palette, empty, onOpenPage }
   const scene: GraphScene = { palette, selected, focusOrder, focus }
 
   // The canvas sits out of the flow: its pixel width must follow the frame, never widen it (which would widen the page on phones).
-  return <div ref={frame} {...pointer} className="relative h-80 min-w-0 sm:h-[26rem] xl:h-[clamp(26rem,calc(100dvh-18rem),44rem)]" role="img" aria-label={t.wiki.graphLabel}>
+  return <div ref={frame} {...pointer} className="relative h-(--graph-height) min-w-0" role="img" aria-label={t.wiki.graphLabel}>
     {empty ? <p className="p-5 text-sm text-muted">{t.wiki.nothingToDraw}</p> : <div className="absolute inset-0 overflow-hidden">
       <ForceGraph2D<DrawnNode, GraphLink> ref={fg} graphData={data} width={size.width} height={size.height} nodeId="id" cooldownTime={4000} warmupTicks={120}
         nodeRelSize={1} nodeVal={node => nodeRadius(node.kind, node.degree) ** 2}

@@ -58,7 +58,7 @@ describe('wiki introduction', () => {
     expect(screen.queryByText('There is nothing to draw yet.')).not.toBeInTheDocument()
   })
 
-  it('sums up the last run in one line and folds its details away', async () => {
+  it('folds what the last refresh did behind the line on the state of the graph, but not its broken links', async () => {
     const run = {
       ...failedRun, status: 'completed', stage: 'completed', error: null, startedUtc: '2026-12-01T10:00:00Z', finishedUtc: '2026-12-01T10:08:00Z',
       stats: { pagesCreated: 7, pagesUpdated: 13, pagesRemoved: 2, pages: 484, links: 1778, brokenLinks: 3, codeLinks: 41, orphanPages: ['Site Configuration'], inputTokens: 1000, outputTokens: 50 },
@@ -67,14 +67,24 @@ describe('wiki introduction', () => {
     const user = userEvent.setup()
     render(<WikiHome folder={folder} onOpenDocument={() => true} />)
 
-    expect(await screen.findByText(/Pages: 7 created, 13 updated, 2 removed/)).toBeVisible()
-    expect(screen.getByText('3 broken links.')).toBeVisible()
+    expect(await screen.findByText('3 broken links.')).toBeVisible()
+    const pages = screen.getByText(/Pages: 7 created, 13 updated, 2 removed/)
+    expect(pages).not.toBeVisible()
     const orphans = screen.getByText('Pages nothing links to: Site Configuration.')
     expect(orphans).not.toBeVisible()
-    await user.click(screen.getByText('Run details'))
+    await user.click(screen.getByText('Details'))
+    expect(pages).toBeVisible()
     expect(orphans).toBeVisible()
     expect(screen.getByText('41 links were found in the code itself.')).toBeVisible()
   })
+
+  it.each([['full', 'failed', /^Rebuild failed/], ['incremental', 'cancelled', /^Refresh was cancelled/], ['lint', 'completed', /^Link check completed/]])(
+    'says at once how a run in mode %s that is %s ended', async (mode, runStatus, ending) => {
+      api([{ ...emptyWiki, pages: 484, refreshedUtc: '2026-12-01T10:08:00Z', lastRun: { ...failedRun, mode, status: runStatus } as WikiRun }])
+      render(<WikiHome folder={folder} onOpenDocument={() => true} />)
+
+      expect(await screen.findByText(ending)).toBeVisible()
+    })
 
   it('tells readers who cannot create a wiki who can', async () => {
     api([])

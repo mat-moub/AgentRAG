@@ -22,7 +22,8 @@ web/
     api/                          THE API client, one module per domain behind index.ts: client.ts (request, NDJSON, errors), endpoints and types
     index.css                     design tokens (@theme) — see agentrag-design-system
     components/                   shared primitives: ui.tsx (Button, IconButton, Field, Notice, Dialog, Select),
-                                  Select.tsx (parts in select/), FolderSelect.tsx, Brand, ProgressRing, SiteFooter
+                                  Select.tsx (parts in select/), FolderSelect.tsx, Brand, ProgressRing,
+                                  ActionsPanel (menu or sheet of actions), SiteFooter
     features/
       auth/        Login (e-mail sign-in link, Google), Landing and its demos (HeroStory, one part per file in story/)
       chat/        Chat (layout, input), useConversation (sending, retry, history scoped to library revision),

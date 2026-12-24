@@ -15,7 +15,7 @@ Use the existing surface, line, ink, muted and accent tokens from `index.css`. S
 </Dialog>
 ```
 
-The actions of a folder or document use `features/documents/ActionsPanel.tsx`: a non-modal menu beside the row from 1024px, the same sheet elsewhere.
+The actions of an item (folder, document, graph) use `ActionsPanel.tsx`: a non-modal menu at the button that opened it from 1024px (`placement` puts it beside or below), the same sheet elsewhere.
 
 ## Select
 

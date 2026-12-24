@@ -68,8 +68,10 @@ describe('graph of a folder', () => {
     expect(graph).toHaveAttribute('data-center', '')
     expect(within(card).queryByRole('link', { name: 'Download AGENTS.md' })).not.toBeInTheDocument()
 
-    await user.click(within(card).getByRole('button', { name: 'Show only its surroundings' }))
+    await user.click(within(card).getByRole('button', { name: 'Show only its surroundings', pressed: false }))
     expect(graph).toHaveAttribute('data-center', 'checkout')
+    await user.click(within(card).getByRole('button', { name: 'Show only its surroundings', pressed: true }))
+    expect(graph).toHaveAttribute('data-center', '')
     await user.click(within(card).getByRole('button', { name: 'Entry document' }))
     expect(await within(card).findByRole('heading', { name: 'Orders' })).toBeInTheDocument()
   })
@@ -93,11 +95,31 @@ describe('graph of a folder', () => {
   it('lists every page with a search, and opens the chosen one in the graph', async () => {
     const { user } = await open()
 
-    await user.click(screen.getByRole('button', { name: 'All pages', pressed: false }))
+    await user.click(screen.getByRole('button', { name: 'Pages', pressed: false }))
     expect(screen.getByRole('search')).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: /Checkout/ }))
     expect(await screen.findByRole('heading', { name: 'Checkout' })).toBeInTheDocument()
     expect(screen.getByTestId('graph')).toHaveAttribute('data-selected', 'checkout')
+  })
+
+  it('keeps the rarer runs in a menu and asks before a rebuild', async () => {
+    const { user } = await open()
+    expect(screen.queryByRole('button', { name: 'Rebuild' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    await user.click(screen.getByRole('button', { name: 'Rebuild' }))
+    expect(screen.getByRole('dialog', { name: 'Rebuild the whole graph?' })).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalledWith('/api/wikis/7/runs', expect.objectContaining({ method: 'POST' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    await user.click(screen.getByRole('button', { name: 'Check links' }))
+    expect(fetch).toHaveBeenCalledWith('/api/wikis/7/runs', expect.objectContaining({ method: 'POST', body: JSON.stringify({ mode: 'lint' }) }))
+  })
+
+  it('tells only what needs attention beside the number of pages', async () => {
+    await open()
+    expect(screen.getByText(/^3 pages · Refreshed/)).not.toHaveTextContent(/stale|pending|excluded/)
   })
 
   it('keeps the way back to the entry document when a page is gone', async () => {

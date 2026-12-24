@@ -110,12 +110,15 @@ On screen the wiki is called **Graph** (*Graphe*, *Grafo*); code, API routes, MC
 - `WikiHome`: two views, the graph and the list of all pages (`WikiBrowser`: index and search). The graph view holds
   `WikiGraph` beside the card of the selected page (`WikiPage`), side by side from `xl`, one above the other below it.
   It opens on the entry document (`entrySlug`), which offers the `AGENTS.md` download. Clicking a node only **selects** it
-  (ink ring, card); "show only its surroundings" sets the `center`, which fetches a neighbourhood.
+  (ink ring, card); "neighbourhood" in the card sets the `center`, which fetches a neighbourhood.
 - `WikiPage`: Markdown via `wikiMarkdown.ts` (resolves `[[slug]]`, `doc:` and `repo:` links), then the typed links with
   their note, evidence and a mark when `origin` is `code`.
-- `WikiGraph`: filters and legend, every link kind shown at first; `GraphCanvas` draws with react-force-graph-2d and
+- `WikiGraph`: its controls lie **over** the frame, so they never push the graph down: legend, filters and sources behind
+  the corner button, a bar at the bottom while the graph is drawn around one page. Every link kind is shown at first; `GraphCanvas` draws with react-force-graph-2d and
   `graphDrawing.ts`, styles in `wikiGraphStyle.ts`.
-- `useWiki` (create/refresh, run progress via `watchWikiRun`), `WikiHeader`, `WikiRunSummary`.
+- `WikiHeader`: one row (name, hidden on phones; choice of view; refresh; the rarer runs in an `ActionsPanel` menu), then
+  one line from `WikiRunSummary`, which tells at once only what needs attention. Put a new rare action in that menu.
+- `useWiki`: create/refresh, run progress via `watchWikiRun`.
 
 ## Chat and MCP
 

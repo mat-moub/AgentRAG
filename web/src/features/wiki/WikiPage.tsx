@@ -8,9 +8,11 @@ import { formatDate, messages, useI18n } from '../../i18n'
 import { entrySlug, kindName, linkLabel, parseWikiHref, wikiLinksToMarkdown, wikiUrlTransform } from './wikiMarkdown'
 
 /** The card of one page: its cited facts, its typed links with what shows them, and its sources. */
-export function WikiPage({ wikiId, version, slug, onNavigate, onOpenDocument, onShowAround }: {
-  wikiId: number; version: string | null; slug: string; onNavigate: (slug: string) => void
-  onOpenDocument: (documentId: number) => boolean; onShowAround: (slug: string) => void
+export function WikiPage({ wikiId, version, slug, around, onNavigate, onOpenDocument, onToggleAround }: {
+  wikiId: number; version: string | null; slug: string
+  /** The graph is drawn around this page alone. */
+  around: boolean; onNavigate: (slug: string) => void
+  onOpenDocument: (documentId: number) => boolean; onToggleAround: () => void
 }) {
   const { t } = useI18n()
   const [page, setPage] = useState<api.WikiPageDetail | null>(null)
@@ -50,15 +52,17 @@ export function WikiPage({ wikiId, version, slug, onNavigate, onOpenDocument, on
     },
   }
 
-  return <div className="space-y-5">
-    <div className="flex flex-wrap gap-2">
-      {slug === entrySlug
-        ? <a href={api.wikiOverviewUrl(wikiId)} download title={t.wiki.downloadHint}
-          className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line px-4 py-2.5 text-sm font-medium transition-colors hover:bg-subtle"><DownloadSimpleIcon size={18} aria-hidden />{t.wiki.download}</a>
-        : <>
-          <Button variant="secondary" onClick={() => onNavigate(entrySlug)}><ArrowLeftIcon size={18} aria-hidden />{t.wiki.entryDocument}</Button>
-          <Button variant="ghost" onClick={() => onShowAround(slug)}><GraphIcon size={18} aria-hidden />{t.wiki.showAround}</Button>
-        </>}
+  return <div className="space-y-4">
+    {/* Stays in view while the card scrolls: the way back and the graph are always within reach. */}
+    <div className="sticky top-0 z-10 -mx-5 flex min-h-12 items-center justify-between gap-2 border-b border-line bg-canvas px-5 sm:mx-0 sm:px-0">
+      {slug === entrySlug ? <>
+        <span className="text-sm font-medium">{t.wiki.entryDocument}</span>
+        <a href={api.wikiOverviewUrl(wikiId)} download aria-label={t.wiki.download} title={t.wiki.downloadHint}
+          className="-mr-3 inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-medium text-muted transition-colors hover:bg-subtle hover:text-ink"><DownloadSimpleIcon size={18} aria-hidden />AGENTS.md</a>
+      </> : <>
+        <Button variant="ghost" className="-ml-3 min-w-0 shrink px-3" onClick={() => onNavigate(entrySlug)}><ArrowLeftIcon size={18} aria-hidden /><span className="truncate">{t.wiki.entryDocument}</span></Button>
+        <Button variant="ghost" className={`px-3 ${around ? 'bg-subtle text-ink' : ''}`} aria-pressed={around} aria-label={t.wiki.showAround} title={t.wiki.showAround} onClick={onToggleAround}><GraphIcon size={18} aria-hidden />{t.wiki.neighbourhood}</Button>
+      </>}
     </div>
     {citationError && <Notice>{citationError}</Notice>}
     {resolving && <p role="status" className="text-sm text-muted">{t.wiki.lookingForFile}</p>}
@@ -67,7 +71,7 @@ export function WikiPage({ wikiId, version, slug, onNavigate, onOpenDocument, on
         : <>
           <article className="min-w-0">
             <PageHeading page={page} />
-            <div className="answer"><ReactMarkdown urlTransform={wikiUrlTransform} components={components}>{wikiLinksToMarkdown(page.content)}</ReactMarkdown></div>
+            <div className="answer text-[15px] leading-7"><ReactMarkdown urlTransform={wikiUrlTransform} components={components}>{wikiLinksToMarkdown(page.content)}</ReactMarkdown></div>
           </article>
           <PageLinks page={page} components={components} onNavigate={onNavigate} onOpenSource={source => {
             if (source.documentId != null) openDocument(source.documentId)
@@ -79,14 +83,15 @@ export function WikiPage({ wikiId, version, slug, onNavigate, onOpenDocument, on
 
 function PageHeading({ page }: { page: api.WikiPageDetail }) {
   const { t } = useI18n()
-  return <header className="mb-5">
+  return <header className="mb-4">
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-      <span className="rounded-full bg-subtle px-2 py-0.5">{kindName(page.kind)}</span>
+      {/* The bar above already names the entry document. */}
+      {page.slug !== entrySlug && <span className="rounded-full bg-subtle px-2 py-0.5">{kindName(page.kind)}</span>}
       {page.stale && <span className="rounded-full border border-line px-2 py-0.5" title={t.wiki.staleTitle}>{t.wiki.stale}</span>}
       <span>{t.wiki.updated(formatDate(page.updatedUtc))}</span>
     </div>
-    <h2 className="mt-2 font-display text-3xl leading-tight [overflow-wrap:anywhere]">{page.title}</h2>
-    {page.summary && <p className="mt-2 text-sm leading-6 text-muted">{page.summary}</p>}
+    <h2 className="mt-1.5 font-display text-2xl leading-tight [overflow-wrap:anywhere]">{page.title}</h2>
+    {page.summary && <p className="mt-1.5 text-sm leading-6 text-muted">{page.summary}</p>}
     {page.aliases.length > 0 && <p className="mt-1 text-xs text-muted">{t.wiki.aliases(page.aliases.join(', '))}</p>}
   </header>
 }
@@ -103,7 +108,7 @@ function PageLinks({ page, components, onNavigate, onOpenSource }: {
     { title: t.wiki.links, direction: 'out', links: page.links.filter(link => !isImplementation(link)) },
     { title: t.wiki.linkedFrom, direction: 'back', links: page.backlinks.filter(link => !isImplementation(link)) },
   ] as const
-  return <div role="group" aria-label={t.wiki.pageLinks} className="space-y-6 border-t border-line pt-5">
+  return <div role="group" aria-label={t.wiki.pageLinks} className="space-y-5 border-t border-line pt-4">
     {groups.filter(group => group.links.length > 0).map(({ title, direction, links }) => <section key={title} aria-label={title}>
       <h3 className="mb-2 text-sm font-semibold">{title}</h3>
       <ul className="space-y-3">{links.map(link => <LinkRow key={`${link.link}:${link.slug}`} link={link} direction={direction} components={components} onNavigate={onNavigate} />)}</ul>

@@ -121,8 +121,9 @@ describe('wiki refresh quota', () => {
 
     const refresh = await screen.findByRole('button', { name: 'Refresh graph' })
     expect(refresh).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Rebuild' })).toBeDisabled()
     expect(refresh).toHaveAccessibleDescription(`Your plan allows the next refresh on ${formatDateTime('2026-12-08T10:00:00Z')}.`)
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    expect(screen.getByRole('button', { name: 'Rebuild' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Check links' })).toBeEnabled()
   })
 

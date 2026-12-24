@@ -53,14 +53,16 @@ function LegendRow({ id, title, children }: { id: string; title: string; childre
 
 /**
  * The legend and its filters wait behind a button in the corner, so the graph keeps the whole frame. A dot on the button
- * tells when filters hide part of the graph. `sources`: the documents and files behind the pages are shown too.
+ * tells when filters hide part of the graph. `sources`: the documents and files behind the pages are shown too. The panel
+ * is no taller than the frame of the graph (`--graph-height`), which would cut it.
  */
-export function GraphLegend({ filters, palette, sources }: { filters: GraphFilters; palette: Palette; sources: boolean }) {
+export function GraphLegend({ filters, palette, sources, onSourcesChange }: { filters: GraphFilters; palette: Palette; sources: boolean; onSourcesChange: (shown: boolean) => void }) {
   const { t } = useI18n()
   const nodeKinds = (list: readonly string[]) => list.map(kind => <LegendToggle key={kind} pressed={!filters.hidden.has(kind)} onToggle={() => filters.toggleKind(kind)} glyph={<NodeGlyph kind={kind} palette={palette} />}>{kindName(kind)}</LegendToggle>)
   return <LegendPopover label={t.common.legend} title={t.wiki.legend} className="top-2 right-2" marked={filters.active}
-    panelClassName="w-[25rem] max-w-[calc(100vw-4rem)] max-h-[24rem] lg:max-h-[30rem]">
+    panelClassName="w-[25rem] max-w-full max-h-[calc(var(--graph-height)-3.75rem)]">
     <div className="space-y-3">
+      <label className="relative flex w-fit cursor-pointer items-center gap-2 text-xs after:absolute after:-inset-x-2 after:-inset-y-3.5"><input type="checkbox" checked={sources} onChange={e => onSourcesChange(e.target.checked)} />{t.wiki.showSources}</label>
       <LegendRow id="legend-documentation" title={t.wiki.documentation}>
         {nodeKinds(['overview', ...functionalKinds, 'source'])}
         {sources && ['document', 'code-file'].map(kind => <span key={kind} className="inline-flex h-7 items-center gap-1.5 px-2 text-xs text-muted [&_svg]:max-h-4 [&_svg]:w-auto"><NodeGlyph kind={kind} palette={palette} />{kindName(kind)}</span>)}

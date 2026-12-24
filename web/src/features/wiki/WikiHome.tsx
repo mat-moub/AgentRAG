@@ -1,6 +1,5 @@
 import { Suspense, lazy, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
-import { Button } from '../../components/ui'
 import type { Folder, Wiki } from '../../api'
 import { wikiRunActive } from '../../api'
 import { useI18n } from '../../i18n'
@@ -52,30 +51,34 @@ function WikiSections({ wiki, state, onOpenDocument }: { wiki: Wiki; state: Wiki
   const graph = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLElement>(null)
   const open = (next: string) => { setSlug(next); setView('graph'); reveal(card.current) }
-  const showAround = (next: string) => { setCenter(next); reveal(graph.current) }
+  const toggleAround = () => { setCenter(center === slug ? null : slug); reveal(graph.current) }
   const rebuild = () => void state.start('full').finally(() => setRebuilding(false))
   const version = wiki.refreshedUtc
-  // Quieter than the tabs of the workspace above, which look alike.
-  const tab = (name: typeof view, label: string) =>
-    <Button variant="ghost" aria-pressed={view === name} className={view === name ? 'bg-subtle text-ink' : ''} onClick={() => setView(name)}>{label}</Button>
   return <div className="min-h-0 flex-1 animate-enter overflow-y-auto">
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-5 py-6 sm:px-10">
-      <WikiHeader wiki={wiki} state={state} onRebuild={() => setRebuilding(true)} />
-      <nav aria-label={t.wiki.sections} className="flex gap-1 border-b border-line pb-2">
-        {tab('graph', t.wiki.map)}
-        {tab('list', t.wiki.list)}
-      </nav>
-      {view === 'graph' && <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] xl:gap-8">
+    <div className="mx-auto w-full max-w-7xl space-y-3 px-5 py-3 sm:space-y-4 sm:px-10 sm:py-5">
+      <WikiHeader wiki={wiki} state={state} onRebuild={() => setRebuilding(true)}><ViewSwitch view={view} onChange={setView} /></WikiHeader>
+      {view === 'graph' && <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] xl:gap-8">
         {/* On wide screens the graph stays in view while a long card scrolls beside it. */}
-        <div ref={graph} className="min-w-0 scroll-mt-4 xl:sticky xl:top-6 xl:self-start">
+        <div ref={graph} className="min-w-0 scroll-mt-4 xl:sticky xl:top-4 xl:self-start">
           <WikiGraph wikiId={wiki.id} version={version} center={center} selected={slug} onCenterChange={setCenter} onOpenPage={open} />
         </div>
-        <section ref={card} aria-label={t.wiki.selectedPage} className="min-w-0 scroll-mt-4">
-          <WikiPage wikiId={wiki.id} version={version} slug={slug} onNavigate={open} onOpenDocument={onOpenDocument} onShowAround={showAround} />
+        <section ref={card} aria-label={t.wiki.selectedPage} className="min-w-0">
+          <WikiPage wikiId={wiki.id} version={version} slug={slug} around={center === slug} onNavigate={open} onOpenDocument={onOpenDocument} onToggleAround={toggleAround} />
         </section>
       </div>}
       {view === 'list' && <WikiBrowser wikiId={wiki.id} version={version} onOpen={open} />}
     </div>
     {rebuilding && <RebuildDialog busy={state.busy} onConfirm={rebuild} onClose={() => setRebuilding(false)} />}
   </div>
+}
+
+/** The choice between the graph and the list, quieter than the tabs of the workspace above. */
+function ViewSwitch({ view, onChange }: { view: 'graph' | 'list'; onChange: (view: 'graph' | 'list') => void }) {
+  const { t } = useI18n()
+  const option = (name: typeof view, label: string) => <button type="button" aria-pressed={view === name} onClick={() => onChange(name)}
+    className={`relative min-h-9 rounded-control px-3.5 text-sm font-medium transition-colors after:absolute after:-inset-y-1 after:inset-x-0 ${view === name ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>{label}</button>
+  return <nav aria-label={t.wiki.sections} className="flex shrink-0 gap-1 rounded-lg bg-subtle p-1">
+    {option('graph', t.wiki.map)}
+    {option('list', t.wiki.list)}
+  </nav>
 }
