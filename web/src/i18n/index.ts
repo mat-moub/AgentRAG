@@ -73,6 +73,8 @@ export function useI18n() {
 
 /** Dates and numbers follow the interface language, not only the browser's. */
 export const formatDateTime = (value: string | number | Date) => new Date(value).toLocaleString(current)
+/** To the minute, for a line where the exact second does not matter. */
+export const formatDateTimeShort = (value: string | number | Date) => new Date(value).toLocaleString(current, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
 export const formatDate = (value: string | number | Date) => new Date(value).toLocaleDateString(current)
 export const formatNumber = (value: number, options?: Intl.NumberFormatOptions) => value.toLocaleString(current, options)
 /** An amount in US dollars with cents; amounts under a cent keep four decimals, so a single model call is not shown as zero. */

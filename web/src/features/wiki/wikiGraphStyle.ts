@@ -120,12 +120,9 @@ export const linkStyles: Record<string, LinkStyle> = {
   exposes: { token: '--color-chart-teal', alpha: 0.5, width: 1, dash: [2, 2], arrow: 3.5, distance: 80, strength: 0.5 },
   governs: { token: '--color-chart-terracotta', alpha: 0.5, width: 1, dash: null, arrow: 3.5, distance: 70, strength: 0.5 },
   related: { token: '--color-muted', alpha: 0.35, width: 0.75, dash: null, arrow: 0, distance: 100, strength: 0.12 },
-  mentions: { token: '--color-muted', alpha: 0.25, width: 0.75, dash: [1, 3], arrow: 0, distance: 130, strength: 0.08 },
   source: { token: '--color-muted', alpha: 0.3, width: 0.75, dash: [1, 3], arrow: 0, distance: 50, strength: 0.5 },
 }
-export const linkKindOrder = ['implements', 'governs', 'part-of', 'depends-on', 'uses', 'stores', 'exposes', 'related', 'mentions', 'source'] as const
-/** Link kinds drawn by default in the full view; related and mentions are noise until asked for. */
-export const defaultLinkKinds: readonly string[] = ['implements', 'governs', 'part-of', 'depends-on', 'uses', 'stores', 'exposes', 'source']
+export const linkKindOrder = ['implements', 'governs', 'part-of', 'depends-on', 'uses', 'stores', 'exposes', 'related', 'source'] as const
 export const linkStyleOf = (kind: string): LinkStyle => linkStyles[kind] ?? linkStyles.related
 /** Name of a link kind in the legend. */
 export const linkKindLabel = (kind: string) => messages().wiki.linkKinds[kind] ?? kind
@@ -169,16 +166,17 @@ export const labelZoomThreshold = 0.9
 export const sparseLabelCount = 12
 
 /**
- * Ids of the nodes that may get a label, by decreasing priority: the hovered node and its neighbours, the centre,
+ * Ids of the nodes that may get a label, by decreasing priority: the hovered node and its neighbours, the selected page,
  * then the most linked nodes. While hovering, only the focused nodes are labelled, since the rest is faded.
  */
-export function labelCandidates(nodes: { id: string; degree: number }[], options: { focus: string[]; centre: string | null; zoom: number }): string[] {
+export function labelCandidates(nodes: { id: string; degree: number }[], options: { focus: string[]; selected: string | null; zoom: number }): string[] {
   const known = new Set(nodes.map(node => node.id))
   const focus = options.focus.filter(id => known.has(id))
   if (focus.length) return [...new Set(focus)]
   const byDegree = nodes.toSorted((a, b) => b.degree - a.degree).map(node => node.id)
-  const ordered = options.centre && known.has(options.centre) ? [options.centre, ...byDegree.filter(id => id !== options.centre)] : byDegree
-  return options.zoom < labelZoomThreshold ? ordered.slice(0, (options.centre && known.has(options.centre) ? 1 : 0) + sparseLabelCount) : ordered
+  const selected = options.selected && known.has(options.selected) ? [options.selected] : []
+  const ordered = [...new Set([...selected, ...byDegree])]
+  return options.zoom < labelZoomThreshold ? ordered.slice(0, selected.length + sparseLabelCount) : ordered
 }
 
 /** Horizontal target of a kind in the full view: documentation on the left, code on the right. */

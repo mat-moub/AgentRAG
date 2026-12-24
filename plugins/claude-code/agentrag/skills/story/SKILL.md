@@ -10,7 +10,8 @@ owner: plain language, no code in the story itself.
 0. **Wiki first.** Call `list_wikis`. If a wiki covers the subject, use `wiki_search` and
    `wiki_read_page` to learn the related features, rules and vocabulary quickly, and
    `wiki_trace` from the feature or rule to the code that implements it (and from a code file to
-   the features it serves). The wiki is model-written and only as recent as its `refreshedUtc`:
+   the features it serves). `wiki_graph` with `center` and `linkKinds` `uses,depends-on` shows what
+   the change would touch. The wiki is model-written and only as recent as its `refreshedUtc`:
    use it to know where to look and what to ask, then confirm in steps 1 and 2. Never cite wiki
    pages as sources of the story; cite what you verify.
 1. **What the product says.** Search the product documentation for the feature and its

@@ -161,7 +161,7 @@ public sealed class RagMcpTools(AppDbContext db, LibraryAccess access, PassageGr
     }, cancellationToken);
 
     [McpServerTool(Name = "list_wikis", ReadOnly = true, Destructive = false, OpenWorld = false)]
-    [Description("Step 0 of the default workflow: call it first on any question about a subject, and prefer the wiki when one covers the subject. Lists the wikis the authenticated user can read: LLM-compiled, interlinked markdown pages (features, concepts, business rules, code modules, components, data entities, APIs) built per folder from its documents and connected Git repositories, with 'implements' links from code pages to the functional pages they realise. Each entry gives the wikiId, the folderId and folder it covers, its page count and language, and its freshness: refreshedUtc (last completed run), contentUpdatedUtc (last page written), stalePages (pages whose sources changed since) and pendingSources (documents or files added, changed or removed since the wiki last processed its sources). When pendingSources or stalePages is above zero, use the wiki to know where to look, never as the answer: read the sources. Next (step 1), search with wiki_search, before using any source search.")]
+    [Description("Step 0 of the default workflow: call it first on any question about a subject, and prefer the wiki when one covers the subject. Lists the wikis the authenticated user can read: each is a graph built per folder from its documents and connected Git repositories: short pages of cited facts (features, concepts, business rules, code modules, components, data entities, APIs, external systems) joined by typed links, such as 'implements' from a code page to the functional page it realises, with an entry document (page 'index') that explains the architecture of the project. Each entry gives the wikiId, the folderId and folder it covers, its page count and language, and its freshness: refreshedUtc (last completed run), contentUpdatedUtc (last page written), stalePages (pages whose sources changed since) and pendingSources (documents or files added, changed or removed since the wiki last processed its sources). When pendingSources or stalePages is above zero, use the wiki to know where to look, never as the answer: read the sources. Next (step 1), search with wiki_search, before using any source search.")]
     public Task<IReadOnlyList<WikiOverviewDto>> ListWikisAsync(CancellationToken cancellationToken = default) =>
         ExecuteAsync(() => wikis.OverviewAsync(UserId, cancellationToken), cancellationToken);
 
@@ -209,20 +209,19 @@ public sealed class RagMcpTools(AppDbContext db, LibraryAccess access, PassageGr
     }, cancellationToken);
 
     [McpServerTool(Name = "wiki_graph", ReadOnly = true, Destructive = false, OpenWorld = false)]
-    [Description("Step 1 of the default workflow (wiki): returns the link graph of a wiki: nodes (slug, title, kind, summary, number of links) and typed edges (implements, part-of, depends-on, uses, stores, exposes, governs, related). Pass center to get only the neighbourhood of one page within depth links, which shows how a subject connects to others without opening every page; without center the whole graph is returned, truncated to the most connected pages when large (truncated is then true). Filter nodes with kinds.")]
+    [Description("Step 1 of the default workflow (wiki): returns the link graph of a wiki: nodes (slug, title, kind, summary, number of links) and typed edges (implements, part-of, depends-on, uses, stores, exposes, governs, related). Pass center to get only the neighbourhood of one page within depth links, which shows how a subject connects to others without opening every page; each edge then also gives its note, its evidence (the citation that shows it) and its origin ('code' when a line of source code shows it, 'model' when the model stated it), and citations resolves that evidence to documentId and passage for read_passages. Without center the whole graph is returned, without evidence, truncated to the most connected pages when large (truncated is then true). Filter nodes with kinds and links with linkKinds.")]
     public Task<WikiGraph> WikiGraphAsync(
         [Description("Wiki ID, as returned by list_wikis.")] int wikiId,
         [Description("Slug of the page to center the graph on.")] string? center = null,
         [Description("Number of links to follow from center, between 1 and 4.")] int depth = 1,
         [Description("Comma-separated page kinds to keep, e.g. 'feature,rule' or 'module,component'. All kinds when omitted.")] string? kinds = null,
-        CancellationToken cancellationToken = default) => ExecuteAsync(() =>
+        CancellationToken cancellationToken = default,
+        [Description("Comma-separated link kinds to follow, e.g. 'uses,depends-on' for what the code relies on or 'implements,governs' for what the product does. All kinds when omitted.")] string? linkKinds = null) => ExecuteAsync(() =>
     {
         var userId = UserId;
-        if (center is { Length: > 200 } || kinds is { Length: > 200 }) throw new McpException("Center and kinds must be at most 200 characters.");
-        var wanted = kinds?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToArray() ?? [];
-        if (wanted.FirstOrDefault(k => !WikiPageKinds.All.Contains(k)) is { } unknown)
-            throw new McpException($"Unknown kind '{unknown}'. Kinds are: " + string.Join(", ", WikiPageKinds.All) + ".");
-        return wikiGraphs.GraphAsync(userId, wikiId, cancellationToken, center?.Trim(), Math.Clamp(depth, 1, 4), wanted);
+        if (center is { Length: > 200 } || kinds is { Length: > 200 } || linkKinds is { Length: > 200 }) throw new McpException("Center, kinds and linkKinds must be at most 200 characters.");
+        return wikiGraphs.GraphAsync(userId, wikiId, cancellationToken, center?.Trim(), Math.Clamp(depth, 1, 4), Kinds(kinds, WikiPageKinds.All),
+            linkKinds: Kinds(linkKinds, WikiLinkKinds.All), includeEvidence: !string.IsNullOrWhiteSpace(center));
     }, cancellationToken);
 
     [McpServerTool(Name = "wiki_trace", ReadOnly = true, Destructive = false, OpenWorld = false)]
@@ -246,6 +245,14 @@ public sealed class RagMcpTools(AppDbContext db, LibraryAccess access, PassageGr
         if ((documentId is null) == string.IsNullOrWhiteSpace(path)) throw new McpException("Give either a documentId or a path.");
         if (path is { Length: > 500 }) throw new McpException("Path must be at most 500 characters.");
         return documentId ?? await reader.ResolvePathAsync(userId, path!, ct, folderId);
+    }
+
+    private static string[] Kinds(string? list, IReadOnlyList<string> known)
+    {
+        var wanted = list?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+        return wanted.FirstOrDefault(k => !known.Contains(k)) is { } unknown
+            ? throw new McpException($"Unknown kind '{unknown}'. Kinds are: " + string.Join(", ", known) + ".")
+            : wanted;
     }
 
     private static void ValidateText(string text)

@@ -68,10 +68,10 @@
   <data name="This repository's host is not supported." xml:space="preserve"><value>El proveedor de este repositorio no es compatible.</value></data>
   <data name="The stored access token can no longer be read. Enter the token again." xml:space="preserve"><value>El token de acceso guardado ya no se puede leer. Introduzca de nuevo el token.</value></data>
   <data name="This repository has too many files for its host to list in one request." xml:space="preserve"><value>Este repositorio tiene demasiados archivos para que su proveedor los liste en una sola solicitud.</value></data>
-  <data name="This wiki is unavailable or you no longer have access." xml:space="preserve"><value>Esta wiki no está disponible o ya no tiene acceso.</value></data>
-  <data name="This folder already has a wiki." xml:space="preserve"><value>Esta carpeta ya tiene una wiki.</value></data>
+  <data name="This wiki is unavailable or you no longer have access." xml:space="preserve"><value>Este grafo no está disponible o ya no tiene acceso.</value></data>
+  <data name="This folder already has a wiki." xml:space="preserve"><value>Esta carpeta ya tiene un grafo.</value></data>
   <data name="Choose the mode incremental, full or lint." xml:space="preserve"><value>Elija el modo incremental, full o lint.</value></data>
-  <data name="This wiki is already being refreshed." xml:space="preserve"><value>Esta wiki ya se está actualizando.</value></data>
+  <data name="This wiki is already being refreshed." xml:space="preserve"><value>Este grafo ya se está actualizando.</value></data>
   <data name="This run is unavailable." xml:space="preserve"><value>Esta ejecución no está disponible.</value></data>
   <data name="This page is unavailable." xml:space="preserve"><value>Esta página no está disponible.</value></data>
   <data name="Give a page slug, a document ID or a file path." xml:space="preserve"><value>Indique un identificador de página, un ID de documento o una ruta de archivo.</value></data>
@@ -112,8 +112,8 @@
   <data name="This link works once and expires in {0} minutes. If you did not ask for it, ignore this e-mail: nobody can sign in without it." xml:space="preserve"><value>Este enlace sirve una sola vez y caduca en {0} minutos. Si no lo has pedido, ignora este correo: nadie puede iniciar sesión sin él.</value></data>
   <data name="The right answer, with its source." xml:space="preserve"><value>La respuesta correcta, con su fuente.</value></data>
   <data name="Your AI budget is used up for now. It frees up as older spending leaves the rolling window; an administrator can also add credit." xml:space="preserve"><value>Tu presupuesto de IA está agotado por ahora. Se libera a medida que los gastos antiguos salen del periodo móvil; un administrador también puede añadir crédito.</value></data>
-  <data name="You have reached the maximum number of wikis for your plan. Delete a wiki to create another one." xml:space="preserve"><value>Has alcanzado el número máximo de wikis de tu plan. Elimina un wiki para crear otro.</value></data>
-  <data name="This wiki was already refreshed this week. Try again once the next refresh date has come." xml:space="preserve"><value>Este wiki ya se actualizó esta semana. Vuelve a intentarlo cuando llegue la fecha de la próxima actualización.</value></data>
+  <data name="You have reached the maximum number of wikis for your plan. Delete a wiki to create another one." xml:space="preserve"><value>Has alcanzado el número máximo de grafos de tu plan. Elimina un grafo para crear otro.</value></data>
+  <data name="This wiki was already refreshed this week. Try again once the next refresh date has come." xml:space="preserve"><value>Este grafo ya se actualizó esta semana. Vuelve a intentarlo cuando llegue la fecha de la próxima actualización.</value></data>
   <data name="This page is for administrators." xml:space="preserve"><value>Esta página es solo para administradores.</value></data>
   <data name="This user does not exist." xml:space="preserve"><value>Este usuario no existe.</value></data>
   <data name="Choose the account type standard, test or admin." xml:space="preserve"><value>Elige el tipo de cuenta standard, test o admin.</value></data>

@@ -221,7 +221,7 @@ describe('Shared folder workflows', () => {
     await user.click(trigger)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await user.click(trigger)
-    await user.click(screen.getByRole('button', { name: 'Wiki' }))
+    await user.click(screen.getByRole('button', { name: 'Graph' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

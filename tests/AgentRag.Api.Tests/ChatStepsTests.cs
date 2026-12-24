@@ -46,6 +46,17 @@ public class ChatStepsTests
     }
 
     [Fact]
+    public void FromResult_WikiGraph_NamesThePageItIsAroundAndCountsItsLinks()
+    {
+        var step = ChatSteps.FromResult(new("c", "wiki_graph", "running", Page: "lmnp"),
+            new FunctionResultContent("c", """{"pages":[{"id":"lmnp","label":"Régime LMNP"},{"id":"x","label":"X"}],"links":[{},{}]}"""));
+        var empty = ChatSteps.FromResult(new("c", "wiki_graph", "running", Page: "lmnp"), new FunctionResultContent("c", """{"pages":[],"links":[]}"""));
+
+        Assert.Equal(("done", "Régime LMNP", 2), (step.Status, step.Page, step.Results));
+        Assert.Equal(("lmnp", 0), (empty.Page, empty.Results));
+    }
+
+    [Fact]
     public void FromResult_WikiReadPage_UsesThePageTitle()
     {
         var step = ChatSteps.FromResult(new("c", "wiki_read_page", "running", Page: "lmnp"), new FunctionResultContent("c", """{"page":{"title":"Régime réel LMNP"}}"""));

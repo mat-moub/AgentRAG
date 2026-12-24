@@ -6,11 +6,11 @@ The API serves a **Streamable HTTP MCP server** at `/mcp` using the official C# 
 
 | Tool | Purpose |
 | --- | --- |
-| `list_wikis` | Lists the wikis you can read (per folder, a graph of cited cards): `wikiId`, `folderId`, folder, page count, language and freshness: `refreshedUtc`, `contentUpdatedUtc`, `stalePages` and `pendingSources` (sources added, changed or removed since the wiki last processed them). Step 0: start here. |
+| `list_wikis` | Lists the wikis you can read (per folder, a graph of cited cards, shown as "Graph" in the web app): `wikiId`, `folderId`, folder, page count, language and freshness: `refreshedUtc`, `contentUpdatedUtc`, `stalePages` and `pendingSources` (sources added, changed or removed since the wiki last processed them). Step 0: start here. |
 | `wiki_index` | Table of contents of a wiki: slug, title, kind, summary and stale flag of each page; accepts `wikiId`, `kind`, `query`, `offset` and `limit` (1–200). |
 | `wiki_search` | Searches a wiki's pages: the whole query, then pages holding most of its words (`terms`), then pages close in meaning; accepts `wikiId`, `query` and `top` (1–20). Step 1. |
 | `wiki_read_page` | Reads one page with its citations resolved to `documentId` and passage, its links and backlinks (capped by `maxLinks`, default 20, with totals) and its first source documents; accepts `wikiId`, `slug` (`index` is the entry document: the global architecture of the project and where to look) and `maxLinks`. |
-| `wiki_graph` | Link graph of a wiki (`implements`, `part-of`, `depends-on`, `uses`, `stores`, `exposes`, `governs`, `related`), or the neighbourhood of one page; accepts `wikiId`, `center`, `depth` (1–4) and `kinds` (comma-separated page kinds). |
+| `wiki_graph` | Link graph of a wiki (`implements`, `part-of`, `depends-on`, `uses`, `stores`, `exposes`, `governs`, `related`), or the neighbourhood of one page; accepts `wikiId`, `center`, `depth` (1–4), `kinds` (comma-separated page kinds) and `linkKinds` (comma-separated link kinds: `uses,depends-on` gives what depends on what). Around a page (`center`), each link also carries its `note`, the `evidence` that shows it and its `origin` (`code` when a line of code shows it, `model` when a model stated it), with the `citations` resolved to `documentId` and passage. |
 | `wiki_trace` | Goes between documentation and code through `implements` links; accepts `wikiId` and one of `slug`, `documentId` or `path` (the end of a path at a folder boundary is enough). Returns the citations of the link notes resolved to `documentId` and passage. |
 | `list_documents` | Finds a document or file by name, or lists a folder; accepts `query`, `folderId`, `offset` and `limit` (1–100). |
 | `list_repositories` | Lists connected Git repositories (GitHub, Azure DevOps) with branch, last synchronised commit and the `folderId` holding their files. |
@@ -19,7 +19,7 @@ The API serves a **Streamable HTTP MCP server** at `/mcp` using the official C# 
 | `search_knowledge_base` | Semantic search with the vector index; returns passages, source titles and cosine similarity; accepts `query`, `top` (1–20), `folderId` and `documentId`. |
 | `search_exhaustive` | Exact semantic search over every passage, for in-depth research; accepts `query`, `top` (1–50), `folderId` and `documentId`. |
 | `read_passages` | Reads consecutive passages of a document as continuous text, to verify or quote; accepts `documentId` or `path`, `from` or `line`, `count` (1–20) and `folderId`. Returns the first and last line for code. |
-| `ask_rag` | Runs the existing RagAgent and its configured chat model to answer a document question; accepts `question` and `folderId`. The agent also reads the wikis in scope. |
+| `ask_rag` | Runs the existing RagAgent and its configured chat model to answer a document question; accepts `question` and `folderId`. The agent also searches the wikis in scope, reads their pages and follows their links. |
 
 The default workflow goes from compiled context down to the sources, reads as little as possible and stops as soon as the sources read answer:
 

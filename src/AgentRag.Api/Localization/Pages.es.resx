@@ -43,13 +43,13 @@
   <data name="Consent.Decline" xml:space="preserve"><value>Rechazar</value></data>
   <data name="About.Title" xml:space="preserve"><value>Terrier Hub — La respuesta correcta, con su fuente</value></data>
   <data name="About.Heading" xml:space="preserve"><value>La respuesta correcta, con su fuente.</value></data>
-  <data name="About.Intro" xml:space="preserve"><value>Haga una pregunta a sus documentos con sus propias palabras y obtenga una respuesta que muestra exactamente de dónde proviene. Terrier Hub lee los documentos y el código que añade a su biblioteca, redacta una wiki que los resume y cita los pasajes en los que se basa.</value></data>
+  <data name="About.Intro" xml:space="preserve"><value>Haga una pregunta a sus documentos con sus propias palabras y obtenga una respuesta que muestra exactamente de dónde proviene. Terrier Hub lee los documentos y el código que añade a su biblioteca, construye un grafo que relaciona lo que dicen y cita los pasajes en los que se basa.</value></data>
   <data name="About.Plugin" xml:space="preserve"><value>El plugin de Terrier Hub conecta ChatGPT y Codex a su cuenta mediante OAuth. Sus herramientas listan documentos, buscan pasajes y responden preguntas. Solo acceden a la base de conocimiento del usuario autenticado y solo realizan operaciones de lectura. La carga y la gestión de documentos están disponibles en el sitio web de Terrier Hub.</value></data>
   <data name="About.Accuracy" xml:space="preserve"><value>Las respuestas las genera un modelo de IA y pueden ser incompletas o inexactas. Lea las fuentes citadas antes de confiar en una respuesta.</value></data>
   <data name="About.Publisher" xml:space="preserve"><value><![CDATA[Publicado y operado por <strong>Mathieu MOUBRI</strong>. Terrier Hub no ofrece compras ni procesa pagos.]]></value></data>
   <data name="Connect.Title" xml:space="preserve"><value>Terrier Hub — Conectar su asistente de IA</value></data>
   <data name="Connect.Heading" xml:space="preserve"><value>Conectar su asistente de IA</value></data>
-  <data name="Connect.Intro" xml:space="preserve"><value>Conecte Claude, Codex u otro asistente de IA a Terrier Hub. Podrá buscar en sus documentos, leer sus wikis y responder con sus fuentes, solo en las carpetas que su cuenta puede leer. Solo lee: nunca modifica nada.</value></data>
+  <data name="Connect.Intro" xml:space="preserve"><value>Conecte Claude, Codex u otro asistente de IA a Terrier Hub. Podrá buscar en sus documentos, leer sus grafos y responder con sus fuentes, solo en las carpetas que su cuenta puede leer. Solo lee: nunca modifica nada.</value></data>
   <data name="Copy.Button" xml:space="preserve"><value>Copiar</value></data>
   <data name="Copy.Done" xml:space="preserve"><value>Copiado</value></data>
   <data name="Copy.Failed" xml:space="preserve"><value>No se pudo copiar. Seleccione el texto y cópielo.</value></data>

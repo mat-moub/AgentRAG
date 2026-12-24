@@ -22,7 +22,8 @@ web/
     api/                          THE API client, one module per domain behind index.ts: client.ts (request, NDJSON, errors), endpoints and types
     index.css                     design tokens (@theme) — see agentrag-design-system
     components/                   shared primitives: ui.tsx (Button, IconButton, Field, Notice, Dialog, Select),
-                                  Select.tsx (parts in select/), FolderSelect.tsx, Brand, ProgressRing, SiteFooter
+                                  Select.tsx (parts in select/), FolderSelect.tsx, Brand, ProgressRing,
+                                  ActionsPanel (menu or sheet of actions), SiteFooter
     features/
       auth/        Login (e-mail sign-in link, Google), Landing and its demos (HeroStory, one part per file in story/)
       chat/        Chat (layout, input), useConversation (sending, retry, history scoped to library revision),
@@ -31,7 +32,7 @@ web/
         library/     LibraryTree, LibraryManager (picks the dialog of a LibraryAction), one file per dialog, useOperation
         repository/  RepositoryDialog (picks), one file per dialog: connect, synchronise, token, disconnect
         sources/     parts of the AddSources page: useSourceQueue (list and sending), SourceRow, SourceOptions, FileDrop, PasteText
-      wiki/        WikiHome (tabs), useWiki (wiki, status, runs), WikiHeader, WikiRunSummary, WikiBrowser, WikiPage,
+      wiki/        WikiHome (graph beside a card, list of pages), useWiki (wiki, status, runs), WikiHeader, WikiRunSummary, WikiBrowser, WikiPage,
                    WikiGraph (GraphCanvas, GraphLegend, graphDrawing), wikiMarkdown, wikiGraphStyle, wikiProgress
       workspace/   Workspace (layout, open pages), WorkspaceMain (views, scope), Explore (semantic map), OptionsMenu (language, usage, admin)
       usage/       UsageSummary (AI budget gauge, wikis used) shown in the options menu

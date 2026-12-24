@@ -35,7 +35,7 @@ const zoom = 1.25
 const fontSize = 15
 const curvature = 0.12
 /** Faint links first, implementation links on top, as their weight in the real graph. */
-const layer = ['mentions', 'related', 'part-of', 'depends-on', 'implements']
+const layer = ['related', 'part-of', 'exposes', 'depends-on', 'uses', 'stores', 'governs', 'implements']
 
 type Point = { x: number; y: number }
 /** Where a page sits, its height stretched by `stretch` when the drawing fills a taller frame. */

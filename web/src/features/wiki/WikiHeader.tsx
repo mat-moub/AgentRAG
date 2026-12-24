@@ -1,49 +1,66 @@
-import { useId } from 'react'
-import { ArrowsClockwiseIcon, LinkBreakIcon, WrenchIcon } from '@phosphor-icons/react'
-import { Button, Dialog, DialogFooter, Notice } from '../../components/ui'
+import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
+import { ArrowsClockwiseIcon, DotsThreeIcon, LinkBreakIcon, WrenchIcon } from '@phosphor-icons/react'
+import { ActionsPanel } from '../../components/ActionsPanel'
+import { Button, Dialog, DialogFooter, IconButton, Notice } from '../../components/ui'
 import { wikiRunActive } from '../../api'
-import type { Wiki, WikiRunMode, WikiStatus } from '../../api'
-import { formatDateTime, useI18n } from '../../i18n'
+import type { Wiki } from '../../api'
+import { formatDateTime, formatDateTimeShort, useI18n } from '../../i18n'
 import type { WikiState } from './useWiki'
 import { WikiRunProgress } from './WikiRunProgress'
 import { WikiRunSummary } from './WikiRunSummary'
 
-/** The state of a wiki and its last run, and the buttons that start another. */
-export function WikiHeader({ wiki, state, onRebuild }: { wiki: Wiki; state: WikiState; onRebuild: () => void }) {
+/**
+ * One row for the name of the graph, the choice of view (`children`) and what can be run, then one line on its state.
+ * The name is left out on phones, where the source selector right above already shows the folder.
+ */
+export function WikiHeader({ wiki, state, onRebuild, children }: { wiki: Wiki; state: WikiState; onRebuild: () => void; children: ReactNode }) {
   const { t } = useI18n()
-  const { status, run, error, busy, start, cancel, reconnect } = state
+  const { status, run, error, busy, cancel, reconnect } = state
   const limitId = useId()
   const active = wikiRunActive(run)
-  return <header className="space-y-4">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <WikiTitle wiki={wiki} status={status} />
-      {wiki.canRefresh && <RunButtons wiki={wiki} active={active} busy={busy} limitId={limitId} onStart={mode => void start(mode)} onRebuild={onRebuild} />}
+  const facts = t.wiki.pages(status?.pages ?? wiki.pages) + (status ? t.wiki.status(status.stalePages, status.pendingSources, status.excludedSources) : '')
+    + ' · ' + (wiki.refreshedUtc ? t.wiki.refreshed(formatDateTimeShort(wiki.refreshedUtc)) : t.wiki.neverRefreshed)
+  return <header className="space-y-2">
+    <div className="flex items-center gap-2 sm:gap-3">
+      <h2 title={t.wiki.title(wiki.folder)} className="sr-only min-w-0 flex-1 truncate font-display text-2xl leading-snug sm:not-sr-only sm:truncate xl:text-3xl xl:leading-snug">{t.wiki.title(wiki.folder)}</h2>
+      {children}
+      {wiki.canRefresh && <div className="ml-auto flex shrink-0 gap-1 sm:ml-0">
+        {active ? <Button variant="secondary" busy={busy} onClick={() => void cancel()}>{t.wiki.cancelRun}</Button>
+          : <RunActions wiki={wiki} state={state} limitId={limitId} onRebuild={onRebuild} />}
+      </div>}
     </div>
-    {wiki.canRefresh && wiki.nextRefreshUtc && !active && <p id={limitId} className="text-sm text-muted">{t.wiki.nextRefresh(formatDateTime(wiki.nextRefreshUtc))}</p>}
+    <WikiRunSummary run={active ? null : run} facts={facts} />
+    {wiki.canRefresh && wiki.nextRefreshUtc && !active && <p id={limitId} className="text-sm leading-6 text-muted">{t.wiki.nextRefresh(formatDateTime(wiki.nextRefreshUtc))}</p>}
     {error && <Notice>{error}{active && <> <button type="button" className="underline underline-offset-4" onClick={reconnect}>{t.wiki.reconnect}</button></>}</Notice>}
-    {run && active && <div className="flex max-w-3xl flex-col items-start gap-3"><WikiRunProgress run={run} />{wiki.canRefresh && <Button variant="secondary" busy={busy} onClick={() => void cancel()}>{t.wiki.cancelRun}</Button>}</div>}
-    {run && !active && <WikiRunSummary run={run} />}
+    {run && active && <div className="max-w-3xl pt-2"><WikiRunProgress run={run} /></div>}
   </header>
 }
 
-function WikiTitle({ wiki, status }: { wiki: Wiki; status: WikiStatus | null }) {
+/** Refresh within reach, the rarer upkeep behind a menu. `limitId` names the text that says when the plan allows the next refresh. */
+function RunActions({ wiki, state: { status, busy, start }, limitId, onRebuild }: { wiki: Wiki; state: WikiState; limitId: string; onRebuild: () => void }) {
   const { t } = useI18n()
-  const freshness = status ? t.wiki.status(status.stalePages, status.pendingSources, status.excludedSources) : ''
-  return <div><h2 className="font-display text-3xl leading-tight">{t.wiki.title(wiki.folder)}</h2>
-    <p className="mt-1 text-sm text-muted">{t.wiki.pages(status?.pages ?? wiki.pages)}{freshness} · {wiki.refreshedUtc ? t.wiki.refreshed(formatDateTime(wiki.refreshedUtc)) : t.wiki.neverRefreshed}</p></div>
-}
-
-/** `limitId` names the text that says when the plan allows the next refresh. */
-function RunButtons({ wiki, active, busy, limitId, onStart, onRebuild }: {
-  wiki: Wiki; active: boolean; busy: boolean; limitId: string; onStart: (mode: WikiRunMode) => void; onRebuild: () => void
-}) {
-  const { t } = useI18n()
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
   const limited = !!wiki.nextRefreshUtc
-  return <div className="flex flex-wrap gap-2">
-    <Button busy={busy && !active} disabled={active || limited} aria-describedby={limited ? limitId : undefined} onClick={() => onStart('incremental')}><ArrowsClockwiseIcon size={18} aria-hidden />{t.wiki.refresh}</Button>
-    <Button variant="secondary" disabled={active || busy || limited} aria-describedby={limited ? limitId : undefined} onClick={onRebuild}><WrenchIcon size={18} aria-hidden />{t.wiki.rebuild}</Button>
-    <Button variant="secondary" disabled={active || busy} onClick={() => onStart('lint')}><LinkBreakIcon size={18} aria-hidden />{t.wiki.checkLinks}</Button>
-  </div>
+  const outdated = !!status && status.stalePages + status.pendingSources > 0
+  function close() {
+    // Leaving the menu with Tab closes it while the focus is on its way to the next control: it is not called back.
+    if (document.activeElement !== document.body) menu?.focus()
+    setMenu(null)
+  }
+  const choose = (run: () => void) => () => { close(); run() }
+  return <>
+    {/* The main action of the page only when some sources have changed. */}
+    <Button variant={outdated ? 'primary' : 'secondary'} className="px-3 sm:px-4" aria-label={t.wiki.refresh} title={t.wiki.refresh} busy={busy} disabled={limited}
+      aria-describedby={limited ? limitId : undefined} onClick={() => void start('incremental')}>
+      {!busy && <ArrowsClockwiseIcon size={18} aria-hidden />}<span className="hidden sm:inline">{t.wiki.refreshShort}</span></Button>
+    <IconButton label={t.wiki.moreActions} aria-haspopup="dialog" aria-expanded={!!menu} disabled={busy}
+      onClick={event => { if (menu) close(); else setMenu(event.currentTarget) }}><DotsThreeIcon size={24} weight="bold" aria-hidden /></IconButton>
+    {menu && <ActionsPanel title={t.wiki.title(wiki.folder)} anchor={menu} placement="below" onClose={close} groups={[[
+      { key: 'rebuild', icon: <WrenchIcon size={20} aria-hidden />, label: t.wiki.rebuild, disabled: limited, onClick: choose(onRebuild) },
+      { key: 'links', icon: <LinkBreakIcon size={20} aria-hidden />, label: t.wiki.checkLinks, onClick: choose(() => void start('lint')) },
+    ]]} />}
+  </>
 }
 
 /** Confirms a rebuild, which writes every page again. */

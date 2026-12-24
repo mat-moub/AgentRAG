@@ -84,7 +84,7 @@ public sealed class WikiRunWorker(IServiceScopeFactory scopes, WikiRunQueue queu
         catch (Exception ex)
         {
             status = WikiRunStatus.Failed;
-            error = ex is LibraryException ? ex.Message : "The wiki refresh failed. What was already built is kept; refresh again to continue.";
+            error = ex is LibraryException ? ex.Message : "The graph refresh failed. What was already built is kept; refresh again to continue.";
             if (ex is not LibraryException) logger.LogError(ex, "Wiki run {RunId} failed", runId);
         }
         finally { queue.End(runId); }

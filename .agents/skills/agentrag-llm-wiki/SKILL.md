@@ -104,6 +104,24 @@ the UI); every model call of a run is charged to `RequestedById` through the `wi
 
 ## Frontend
 
-`WikiIntro` (shown while a folder has no wiki or one never built: what an LLM wiki is, diagrams, good and poor fits, create-and-build), `WikiHome` (tabs), `useWiki` (create/refresh, run progress via `watchWikiRun`), `WikiHeader`, `WikiBrowser` (index and search), `WikiPage`
-(Markdown via `wikiMarkdown.ts`, resolving `[[slug]]`, `doc:` and `repo:` links), `WikiGraph`
-(filters and legend; `GraphCanvas` draws with react-force-graph-2d and `graphDrawing.ts`, styles in `wikiGraphStyle.ts`).
+On screen the wiki is called **Graph** (*Graphe*, *Grafo*); code, API routes, MCP tools and i18n **keys** keep `wiki`.
+
+- `WikiIntro`: shown while a folder has no wiki or one never built (what it is, diagrams, good and poor fits, create-and-build).
+- `WikiHome`: two views, the graph and the list of all pages (`WikiBrowser`: index and search). The graph view holds
+  `WikiGraph` beside the card of the selected page (`WikiPage`), side by side from `xl`, one above the other below it.
+  It opens on the entry document (`entrySlug`), which offers the `AGENTS.md` download. Clicking a node only **selects** it
+  (ink ring, card); "neighbourhood" in the card sets the `center`, which fetches a neighbourhood.
+- `WikiPage`: Markdown via `wikiMarkdown.ts` (resolves `[[slug]]`, `doc:` and `repo:` links), then the typed links with
+  their note, evidence and a mark when `origin` is `code`.
+- `WikiGraph`: its controls lie **over** the frame, so they never push the graph down: legend, filters and sources behind
+  the corner button, a bar at the bottom while the graph is drawn around one page. Every link kind is shown at first; `GraphCanvas` draws with react-force-graph-2d and
+  `graphDrawing.ts`, styles in `wikiGraphStyle.ts`.
+- `WikiHeader`: one row (name, hidden on phones; choice of view; refresh; the rarer runs in an `ActionsPanel` menu), then
+  one line from `WikiRunSummary`, which tells at once only what needs attention. Put a new rare action in that menu.
+- `useWiki`: create/refresh, run progress via `watchWikiRun`.
+
+## Chat and MCP
+
+`WikiGraphReader.GraphAsync` serves the web app, the MCP `wiki_graph` tool and the chat agent's `wiki_graph`
+(`AgentWikiTools`: around one page, two steps at most). `linkKinds` narrows the walk itself, so only pages reached through
+those links come back. Evidence is heavy: ask for it (`includeEvidence`) around one page, never for a whole graph.

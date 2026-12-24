@@ -11,7 +11,7 @@ public class RagAgentToolsTests
         using var library = new WikiLibrary();
         await using var db = library.Open();
 
-        Assert.Equal(["grep_passages", "read_passages", "search_knowledge_base", "wiki_read_page", "wiki_search"],
+        Assert.Equal(["grep_passages", "read_passages", "search_knowledge_base", "wiki_graph", "wiki_read_page", "wiki_search"],
             (await ToolsAsync(db, library)).Keys.Order());
     }
 
@@ -130,6 +130,39 @@ public class RagAgentToolsTests
 
         Assert.Equal("This page is unavailable.", unknown.GetProperty("error").GetString());
         Assert.Equal("Provide a page slug of at most 200 characters.", blank.GetProperty("error").GetString());
+        Assert.Equal("This item is unavailable or you no longer have access.", outside.GetProperty("error").GetString());
+    }
+
+    [Fact]
+    public async Task WikiGraph_ReturnsTheLinksAroundAPageWithTheirEvidence_AndRecordsItAsLeads()
+    {
+        using var library = await BuiltAsync();
+        await using var db = library.Open();
+        var ledger = new SourceLedger();
+        var tools = await ToolsAsync(db, library, sources: ledger);
+
+        var answer = await CallAsync(tools["wiki_graph"], new() { ["wikiId"] = library.WikiId, ["slug"] = "free-shipping", ["linkKinds"] = "governs" });
+
+        Assert.Equal("free-shipping", answer.GetProperty("pages")[0].GetProperty("id").GetString());
+        var link = Assert.Single(answer.GetProperty("links").EnumerateArray());
+        Assert.Equal(("order-checkout", "governs", "model"),
+            (link.GetProperty("target").GetString(), link.GetProperty("kind").GetString(), link.GetProperty("origin").GetString()));
+        Assert.Equal(library.SpecId, Assert.Single(answer.GetProperty("citations").EnumerateArray()).GetProperty("documentId").GetInt32());
+        Assert.Equal(library.SpecId, ledger.Resolve("Order spec"));
+    }
+
+    [Fact]
+    public async Task WikiGraph_UnknownKindOrWikiOutOfScope_ReturnsAnError()
+    {
+        using var library = await BuiltAsync();
+        await using var db = library.Open();
+        var arguments = new Dictionary<string, object?> { ["wikiId"] = library.WikiId, ["slug"] = "free-shipping" };
+        var scoped = await ToolsAsync(db, library, WikiLibrary.Owner, folderId: library.HiddenFolderId);
+
+        var unknown = await CallAsync((await ToolsAsync(db, library))["wiki_graph"], new(arguments) { ["linkKinds"] = "mentions" });
+        var outside = await CallAsync(scoped["wiki_graph"], new(arguments));
+
+        Assert.StartsWith("Link kinds are: implements", unknown.GetProperty("error").GetString());
         Assert.Equal("This item is unavailable or you no longer have access.", outside.GetProperty("error").GetString());
     }
 

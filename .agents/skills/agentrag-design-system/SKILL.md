@@ -64,7 +64,7 @@ feature folder. Document new primitives in `components/README.md`.
   code in teal/deep teal (module = large rounded square, component = square, data-entity = hollow square, external = hollow hexagon,
   api = hexagon); overview = ink circle with outer ring; sources = small hollow muted diamonds.
   Hubs (feature, module) grow faster with their links and go from 50 % to full opacity. Links: `implements` ink ~50 %, 1.5 px with arrow, ~90 % around the hovered page; `part-of`/`depends-on` (dashed) deep teal ~45 %; `uses`/`stores`/`exposes` teal; `governs` terracotta; `related`,
-  `mentions`, `source` faint muted, `related` and `mentions` hidden by default.
+  `source` faint muted. The selected page wears an ink ring; hovering a page fades everything but its neighbours.
 
 ## Branding a fork
 

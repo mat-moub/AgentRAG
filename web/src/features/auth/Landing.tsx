@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import {
-  ArrowRightIcon, BookOpenTextIcon, BriefcaseIcon, CodeIcon, FileCodeIcon, FileMagnifyingGlassIcon, FileTextIcon, GraphIcon, MagnifyingGlassIcon,
+  ArrowRightIcon, BriefcaseIcon, CodeIcon, FileCodeIcon, FileMagnifyingGlassIcon, FileTextIcon, GraphIcon, MagnifyingGlassIcon,
   HeadsetIcon, QuotesIcon, ScalesIcon,
 } from '@phosphor-icons/react'
 import { mcpServerUrl, publicPageUrl } from '../../api'
@@ -50,7 +50,7 @@ const highlights = [
 
 // Icons of the search ladder and of the audiences, in the order of their texts in the dictionaries.
 const audienceIcons = [BriefcaseIcon, CodeIcon, HeadsetIcon, ScalesIcon]
-const ladderIcons = [BookOpenTextIcon, FileMagnifyingGlassIcon, MagnifyingGlassIcon, QuotesIcon, ArrowRightIcon]
+const ladderIcons = [GraphIcon, FileMagnifyingGlassIcon, MagnifyingGlassIcon, QuotesIcon, ArrowRightIcon]
 
 /**
  * The colour of each audience, from the palette the product already speaks in: teal like code passages and the code

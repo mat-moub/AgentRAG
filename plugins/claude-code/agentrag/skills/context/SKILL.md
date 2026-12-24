@@ -1,26 +1,30 @@
 ---
-description: Load the context of a subject from your Terrier Hub wikis (compiled, interlinked pages on features, rules, concepts and code), then verify it in the sources. Use to understand a feature, a rule or a module before working on it, or to move between the documentation and the code.
+description: Load the context of a subject from your Terrier Hub wikis (shown as graphs in the web app: linked cards on features, rules, concepts and code), then verify it in the sources. Use to understand a feature, a rule or a module before working on it, or to move between the documentation and the code.
 argument-hint: <subject> [folderId]
 allowed-tools: mcp__plugin_agentrag_agentrag__list_wikis, mcp__plugin_agentrag_agentrag__wiki_index, mcp__plugin_agentrag_agentrag__wiki_search, mcp__plugin_agentrag_agentrag__wiki_read_page, mcp__plugin_agentrag_agentrag__wiki_graph, mcp__plugin_agentrag_agentrag__wiki_trace, mcp__plugin_agentrag_agentrag__outline_document, mcp__plugin_agentrag_agentrag__grep_passages, mcp__plugin_agentrag_agentrag__search_knowledge_base, mcp__plugin_agentrag_agentrag__read_passages, mcp__plugin_agentrag_agentrag__list_documents, mcp__plugin_agentrag_agentrag__list_repositories
 ---
 
-Load the context of `$ARGUMENTS` from the user's Terrier Hub wikis. A wiki is a set of interlinked
-pages written by a model from a folder's documents and connected Git repositories:
+Load the context of `$ARGUMENTS` from the user's Terrier Hub wikis. A wiki, shown as a graph in the
+web app, is a set of short linked pages built from a folder's documents and connected Git repositories:
 
+- the entry document, page `index`: the global architecture and where to look;
 - functional pages: features, concepts, rules;
 - technical pages: modules, components, data entities, APIs;
-- "implements" links from code pages to the functional pages they realise.
+- typed links: `implements` (from the code to what it realises), `governs`, `part-of`, `depends-on`, `uses`,
+  `stores`, `exposes`, `related`.
 
 1. **Find the wiki.** Call `list_wikis` and pick the wiki whose folder covers the subject (the
    user's `folderId`, if given, tells which). Note its freshness. When `pendingSources` or
    `stalePages` is above zero, the sources changed after some pages were written. If there is no
    wiki, say so and use the `search` skill instead.
 2. **Find the pages.** Call `wiki_search` with a few key terms or an identifier. When the subject
-   is broad, use `wiki_index` (filter with `kind`) or read the `index` overview page. Pages marked
+   is broad, or is the architecture of the project, read the entry document (`wiki_read_page` with
+   slug `index`), or use `wiki_index` (filter with `kind`). Pages marked
    `stale` were written from sources that have changed since.
 3. **Read.** Open the best pages with `wiki_read_page` and follow the `[[slug]]` links that
-   matter. Use `wiki_graph` with `center` and `depth` to see the neighbourhood of a page at a
-   glance.
+   matter. Use `wiki_graph` with `center` and `depth` to see what surrounds a page, each link
+   with the evidence that shows it. Narrow it with `linkKinds`: `uses,depends-on` tells what a
+   change would touch.
 4. **Cross between documentation and code.**
    - From a feature, concept or rule, `wiki_trace` gives the code pages that implement it, with a
      note on what the code does.

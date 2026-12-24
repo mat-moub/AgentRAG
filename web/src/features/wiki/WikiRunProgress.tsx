@@ -37,10 +37,10 @@ export function WikiRunProgress({ run }: { run: WikiRun }) {
       : count ? t.wiki.estimatingStep
         : inStage !== null ? t.wiki.inStep(formatDuration(inStage)) : null
 
-  return <section className="w-full space-y-5" aria-label={t.wiki.runProgress}>
-    <div className="flex flex-col items-center gap-5 min-[400px]:flex-row">
-      <ProgressRing percent={wikiRunPercent(run)} label={t.wiki.runProgress} />
-      <div className="min-w-0 flex-1 space-y-1.5 self-stretch text-sm leading-6 min-[400px]:self-auto">
+  return <section className="w-full space-y-3" aria-label={t.wiki.runProgress}>
+    <div className="flex items-center gap-4 sm:gap-5">
+      <ProgressRing small percent={wikiRunPercent(run)} label={t.wiki.runProgress} />
+      <div className="min-w-0 flex-1 text-sm leading-6">
         <p role="status" className="font-semibold">
           {wikiModeLabel(run.mode)}: {queued ? t.wiki.waitingWorker : wikiStageLabel(run.stage)}
         </p>
@@ -52,7 +52,8 @@ export function WikiRunProgress({ run }: { run: WikiRun }) {
         </p>}
       </div>
     </div>
-    {!queued && <ol aria-label={t.wiki.runSteps} className="flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-line pt-4 text-xs sm:text-sm">
+    {/* On phones, "step 2 of 6" above says enough. */}
+    {!queued && <ol aria-label={t.wiki.runSteps} className="hidden flex-wrap items-center gap-2 border-t border-line pt-3 text-sm sm:flex">
       {steps.map((step, index) => {
         const done = current > index
         const active = current === index

@@ -9,14 +9,14 @@ namespace AgentRag.Api.Services;
 /// A call is sent twice under the same id: when the model makes it (status "running"), then with its outcome.
 /// </summary>
 /// <param name="Id">The call's id, shared by its two events.</param>
-/// <param name="Tool">The tool's name: grep_passages, search_knowledge_base, read_passages, wiki_search, wiki_read_page.</param>
+/// <param name="Tool">The tool's name: grep_passages, search_knowledge_base, read_passages, wiki_search, wiki_read_page, wiki_graph.</param>
 /// <param name="Status">"running", "done" or "failed".</param>
 /// <param name="Query">The search query, grep pattern or wiki query.</param>
 /// <param name="Exhaustive">True for an exhaustive semantic search.</param>
 /// <param name="Document">Title of the document read; known once read_passages returns.</param>
 /// <param name="From">First passage read.</param>
 /// <param name="To">Last passage read; the requested range until the call returns.</param>
-/// <param name="Page">Title of the wiki page read, or its slug until the call returns.</param>
+/// <param name="Page">Title of the wiki page read or looked around, or its slug until the call returns.</param>
 /// <param name="Results">Passages, matches or wiki pages found.</param>
 public record ChatStep(string Id, string Tool, string Status, string? Query = null, bool Exhaustive = false, string? Document = null,
     int? From = null, int? To = null, string? Page = null, int? Results = null);
@@ -58,6 +58,12 @@ public static class ChatSteps
             },
             "wiki_search" => done with { Results = WikiPages(json) },
             "wiki_read_page" => done with { Page = json.TryGetProperty("page", out var page) ? String(page, "title") ?? call.Page : call.Page },
+            // The page the graph is around comes first.
+            "wiki_graph" => done with
+            {
+                Page = Length(json, "pages") > 0 ? String(json.GetProperty("pages")[0], "label") ?? call.Page : call.Page,
+                Results = Length(json, "links"),
+            },
             _ => done,
         };
     }

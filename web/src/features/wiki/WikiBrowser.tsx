@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
-import { Button, Notice } from '../../components/ui'
+import { ArrowRightIcon, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
+import { Button, IconButton, Notice } from '../../components/ui'
 import * as api from '../../api'
 import { useI18n } from '../../i18n'
 import { kindGroupLabel, kindName, kindOrder } from './wikiMarkdown'
@@ -39,14 +39,15 @@ export function WikiBrowser({ wikiId, version, onOpen }: { wikiId: number; versi
   const groups = kindOrder.map(kind => ({ kind, pages: (pages ?? []).filter(page => page.kind === kind) })).filter(group => group.pages.length)
   const matchLabel = { literal: t.wiki.exactMatch, terms: t.wiki.termsMatch, semantic: t.wiki.semanticMatch }
 
-  return <div className="space-y-6">
-    <form role="search" className="flex items-end gap-2" onSubmit={e => { e.preventDefault(); void search() }}>
-      <div className="min-w-0 flex-1 space-y-2">
-        <label htmlFor="wiki-search" className="block text-sm font-medium">{t.wiki.searchLabel}</label>
-        <input id="wiki-search" className="field" value={text} maxLength={300} placeholder={t.wiki.searchPlaceholder} onChange={e => { setText(e.target.value); if (!e.target.value.trim()) setHits(null) }} />
+  return <div className="max-w-4xl space-y-6">
+    <form role="search" className="flex gap-2" onSubmit={e => { e.preventDefault(); void search() }}>
+      <div className="relative min-w-0 flex-1">
+        <MagnifyingGlassIcon size={18} aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+        <input id="wiki-search" aria-label={t.wiki.searchLabel} className="field px-10.5" value={text} maxLength={300} placeholder={t.wiki.searchPlaceholder} onChange={e => { setText(e.target.value); if (!e.target.value.trim()) setHits(null) }} />
+        {hits && <IconButton label={t.wiki.clearSearch} className="absolute top-1/2 right-0 -translate-y-1/2" onClick={() => { setText(''); setHits(null) }}><XIcon size={18} aria-hidden /></IconButton>}
       </div>
-      {hits && <Button variant="ghost" aria-label={t.wiki.clearSearch} title={t.wiki.clearSearch} onClick={() => { setText(''); setHits(null) }}><XIcon size={18} aria-hidden /></Button>}
-      <Button type="submit" busy={searching} disabled={!text.trim()}><MagnifyingGlassIcon size={18} aria-hidden />{t.common.search}</Button>
+      <Button type="submit" variant={text.trim() ? 'primary' : 'secondary'} className="min-h-12 px-3.5" aria-label={t.common.search} busy={searching} disabled={!text.trim()}>
+        {!searching && <ArrowRightIcon size={18} aria-hidden className="sm:hidden" />}<span className="hidden sm:inline">{t.common.search}</span></Button>
     </form>
     {error && <Notice>{error}</Notice>}
     {hits ? <section aria-label={t.wiki.results}>
@@ -65,9 +66,9 @@ export function WikiBrowser({ wikiId, version, onOpen }: { wikiId: number; versi
         : groups.map(group => <section key={group.kind} aria-labelledby={`wiki-kind-${group.kind}`}>
           <h3 id={`wiki-kind-${group.kind}`} className="mb-1 text-sm font-semibold">{kindGroupLabel(group.kind)} <span className="font-normal text-muted">({group.pages.length})</span></h3>
           <ul className="divide-y divide-line">{group.pages.map(page => <li key={page.slug}>
-            <button type="button" className="block w-full py-3 text-left" onClick={() => onOpen(page.slug)}>
+            <button type="button" className="block w-full py-2.5 text-left" onClick={() => onOpen(page.slug)}>
               <span className="flex flex-wrap items-center gap-2"><span className="font-medium underline decoration-line underline-offset-4">{page.title}</span>{page.stale && <Stale />}</span>
-              <span className="mt-1 block text-sm leading-6 text-muted">{page.summary}</span>
+              {page.summary && <span className="mt-0.5 block text-sm leading-6 text-muted">{page.summary}</span>}
             </button>
           </li>)}</ul>
         </section>)}
