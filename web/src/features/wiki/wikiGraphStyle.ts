@@ -27,6 +27,7 @@ export const nodeStyles: Record<string, NodeStyle> = {
   component: { family: 'code', shape: 'square', token: '--color-chart-teal', hollow: false, strokeWidth: 0, scale: 1 },
   'data-entity': { family: 'code', shape: 'square', token: '--color-chart-teal', hollow: true, strokeWidth: 2.5, scale: 1 },
   api: { family: 'code', shape: 'hexagon', token: '--color-chart-teal', hollow: false, strokeWidth: 0, scale: 1 },
+  external: { family: 'code', shape: 'hexagon', token: '--color-chart-deep-teal', hollow: true, strokeWidth: 2, scale: 1 },
   overview: { family: 'neutral', shape: 'circle', token: '--color-ink', hollow: false, strokeWidth: 0, scale: 1, outerRing: true },
   source: { family: 'neutral', shape: 'diamond', token: '--color-muted', hollow: true, strokeWidth: 1.5, scale: 1 },
   document: { family: 'neutral', shape: 'diamond', token: '--color-muted', hollow: true, strokeWidth: 1.5, scale: 1 },
@@ -36,7 +37,7 @@ const fallbackNodeStyle = nodeStyles.source
 export const nodeStyleOf = (kind: string): NodeStyle => nodeStyles[kind] ?? fallbackNodeStyle
 
 export const functionalKinds = ['feature', 'rule', 'concept'] as const
-export const codeKinds = ['module', 'component', 'data-entity', 'api'] as const
+export const codeKinds = ['module', 'component', 'data-entity', 'api', 'external'] as const
 export const isSourceKind = (kind: string) => kind === 'source' || kind === 'document' || kind === 'code-file'
 /** Documents and code files are not wiki pages, so there is nothing to open. */
 export const isRawSourceKind = (kind: string) => kind === 'document' || kind === 'code-file'
@@ -114,13 +115,17 @@ export const linkStyles: Record<string, LinkStyle> = {
   implements: { token: '--color-ink', alpha: 0.5, focusAlpha: 0.9, width: 1.5, dash: null, arrow: 5, distance: 120, strength: 0.5 },
   'part-of': { token: '--color-chart-deep-teal', alpha: 0.45, width: 1, dash: null, arrow: 0, distance: 45, strength: 0.7 },
   'depends-on': { token: '--color-chart-deep-teal', alpha: 0.45, width: 1, dash: [5, 4], arrow: 3.5, distance: 110, strength: 0.5 },
+  uses: { token: '--color-chart-teal', alpha: 0.4, width: 1, dash: null, arrow: 3.5, distance: 90, strength: 0.4 },
+  stores: { token: '--color-chart-teal', alpha: 0.5, width: 1.5, dash: null, arrow: 3.5, distance: 80, strength: 0.5 },
+  exposes: { token: '--color-chart-teal', alpha: 0.5, width: 1, dash: [2, 2], arrow: 3.5, distance: 80, strength: 0.5 },
+  governs: { token: '--color-chart-terracotta', alpha: 0.5, width: 1, dash: null, arrow: 3.5, distance: 70, strength: 0.5 },
   related: { token: '--color-muted', alpha: 0.35, width: 0.75, dash: null, arrow: 0, distance: 100, strength: 0.12 },
   mentions: { token: '--color-muted', alpha: 0.25, width: 0.75, dash: [1, 3], arrow: 0, distance: 130, strength: 0.08 },
   source: { token: '--color-muted', alpha: 0.3, width: 0.75, dash: [1, 3], arrow: 0, distance: 50, strength: 0.5 },
 }
-export const linkKindOrder = ['implements', 'part-of', 'depends-on', 'related', 'mentions', 'source'] as const
+export const linkKindOrder = ['implements', 'governs', 'part-of', 'depends-on', 'uses', 'stores', 'exposes', 'related', 'mentions', 'source'] as const
 /** Link kinds drawn by default in the full view; related and mentions are noise until asked for. */
-export const defaultLinkKinds: readonly string[] = ['implements', 'part-of', 'depends-on', 'source']
+export const defaultLinkKinds: readonly string[] = ['implements', 'governs', 'part-of', 'depends-on', 'uses', 'stores', 'exposes', 'source']
 export const linkStyleOf = (kind: string): LinkStyle => linkStyles[kind] ?? linkStyles.related
 /** Name of a link kind in the legend. */
 export const linkKindLabel = (kind: string) => messages().wiki.linkKinds[kind] ?? kind

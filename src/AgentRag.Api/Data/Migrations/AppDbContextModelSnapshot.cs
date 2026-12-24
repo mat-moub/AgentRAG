@@ -562,6 +562,9 @@ namespace AgentRag.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Evidence")
+                        .HasColumnType("text");
+
                     b.Property<int>("FromPageId")
                         .HasColumnType("integer");
 
@@ -573,6 +576,13 @@ namespace AgentRag.Api.Data.Migrations
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("model");
 
                     b.Property<int>("ToPageId")
                         .HasColumnType("integer");

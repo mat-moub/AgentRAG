@@ -15,7 +15,12 @@ internal sealed class PagePlanner(WikiScope scope, IReadOnlyDictionary<int, int>
     private readonly record struct Origin(string? Citation, string? SourceKey, int? DocumentId);
 
     private static readonly string[] ItemKinds =
-        [WikiPageKinds.Feature, WikiPageKinds.Rule, WikiPageKinds.Concept, WikiPageKinds.Component, WikiPageKinds.DataEntity, WikiPageKinds.Api];
+        [WikiPageKinds.Feature, WikiPageKinds.Rule, WikiPageKinds.Concept, WikiPageKinds.Component, WikiPageKinds.DataEntity, WikiPageKinds.Api,
+            WikiPageKinds.External
+        ];
+
+    /// <summary>Kinds a source may state. "implements" is searched in the code afterwards.</summary>
+    private static readonly string[] RelationKinds = [.. WikiLinkKinds.All.Where(k => k != WikiLinkKinds.Implements)];
 
     private readonly Dictionary<(string Family, string Key), PagePlan> index = [];
     private readonly List<PagePlan> sourcePlans = [];
@@ -64,10 +69,10 @@ internal sealed class PagePlanner(WikiScope scope, IReadOnlyDictionary<int, int>
         plan.Kinds[WikiPageKinds.Module] = 1;
         plan.Aliases.Add($"{repositoryName}: {module.Name}");
         if (!string.IsNullOrWhiteSpace(extraction.Summary)) plan.Descriptions.Add(extraction.Summary.Trim());
-        plan.DependsOn.AddRange(extraction.DependsOn ?? []);
         // Every file of the module is a source of its page, so any file path leads to the page.
         foreach (var file in module.Files) plan.Sources[$"repo:{repositoryId}:{file.Path}"] = file.DocumentId;
         foreach (var fact in extraction.Facts ?? []) AddFact(plan, fact, Cite);
+        foreach (var relation in extraction.Relations ?? []) AddRelation(plan, relation, Cite);
         sourcePlans.Add(plan);
         foreach (var item in extraction.Items ?? [])
             if (Subject(item, WikiPageKinds.Component, Cite) is { } subject) subject.Modules.Add(plan);
@@ -86,7 +91,8 @@ internal sealed class PagePlanner(WikiScope scope, IReadOnlyDictionary<int, int>
     private void AddDocument(ScopeDocument document, string sourceKey, SourceExtraction extraction)
     {
         var id = document.Id;
-        var plan = new PagePlan { Family = PageFamilies.Source, Title = WikiText.Truncate(document.Title, 200), FixedSummary = extraction.Summary?.Trim() ?? "" };
+        var plan = new PagePlan { Family = PageFamilies.Source, Title = WikiText.Truncate(document.Title, 200) };
+        if (!string.IsNullOrWhiteSpace(extraction.Summary)) plan.Descriptions.Add(extraction.Summary.Trim());
         plan.Slug = "source-" + WikiText.Slug(document.Title, 80);
         if (sourcePlans.Any(p => p.Slug == plan.Slug)) plan.Slug += "-" + id.ToString(CultureInfo.InvariantCulture);
         plan.Kinds[WikiPageKinds.Source] = 1;
@@ -130,8 +136,8 @@ internal sealed class PagePlanner(WikiScope scope, IReadOnlyDictionary<int, int>
         if (!string.IsNullOrWhiteSpace(item.Description)) plan.Descriptions.Add(item.Description.Trim());
         foreach (var fact in item.Facts ?? []) AddFact(plan, new ExtractedFact(fact.Text, fact.Ref), cite);
         if (plan.Sources.Count == 0 && cite(null) is { SourceKey: { } sourceKey } whole) plan.Sources[sourceKey] = whole.DocumentId;
-        foreach (var related in item.Related ?? [])
-            if (!string.IsNullOrWhiteSpace(related)) plan.Related.Add(WikiText.Slug(related));
+        foreach (var relation in item.Relations ?? [])
+            AddRelation(plan, new ExtractedRelation(relation.Target, relation.Kind, relation.Note, relation.Ref), cite);
         return plan;
     }
 
@@ -140,6 +146,16 @@ internal sealed class PagePlanner(WikiScope scope, IReadOnlyDictionary<int, int>
         if (string.IsNullOrWhiteSpace(fact.Text)) return;
         var (citation, key, documentId) = cite(fact.Ref);
         plan.Facts.Add(new(fact.Text.Trim(), citation));
+        if (key is not null) plan.Sources[key] = documentId;
+    }
+
+    private static void AddRelation(PagePlan plan, ExtractedRelation relation, Func<string?, Origin> cite)
+    {
+        if (string.IsNullOrWhiteSpace(relation.Target)) return;
+        var kind = RelationKinds.FirstOrDefault(k => string.Equals(k, relation.Kind?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? WikiLinkKinds.Related;
+        var (citation, key, documentId) = cite(relation.Ref);
+        plan.Relations.Add(new(WikiText.Slug(relation.Target), kind, string.IsNullOrWhiteSpace(relation.Note) ? null : relation.Note.Trim(), citation));
+        // The evidence is shown with the page, so the page is shown only to users who can read it.
         if (key is not null) plan.Sources[key] = documentId;
     }
 

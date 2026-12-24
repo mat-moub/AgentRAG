@@ -46,7 +46,7 @@ export function parseWikiHref(href: string | undefined): WikiHref {
   return { type: 'unknown' }
 }
 
-export const kindOrder: WikiPageKind[] = ['overview', 'feature', 'rule', 'concept', 'module', 'component', 'data-entity', 'api', 'source']
+export const kindOrder: WikiPageKind[] = ['overview', 'feature', 'rule', 'concept', 'module', 'component', 'data-entity', 'api', 'external', 'source']
 /** Heading of a group of pages of one kind, in the plural. */
 export const kindGroupLabel = (kind: string) => messages().wiki.kindGroups[kind] ?? kind
 /** Name of one page kind; an unknown kind keeps its server name. */

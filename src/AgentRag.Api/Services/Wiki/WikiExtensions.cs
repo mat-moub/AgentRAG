@@ -40,6 +40,7 @@ public static class WikiExtensions
         services.AddScoped<WikiListing>();
         services.AddScoped<WikiExtraction>();
         services.AddScoped<WikiResolution>();
+        services.AddScoped<WikiCodeAnalysis>();
         services.AddScoped<WikiWriting>();
         services.AddScoped<WikiStructure>();
         services.AddScoped<WikiImplementation>();

@@ -86,6 +86,11 @@ public class WikiController(WikiService wikis, WikiRunService runs, WikiPageRead
     [HttpGet("{id:int}/pages/{slug}")]
     public Task<WikiPageDetail> Page(int id, string slug, CancellationToken ct) => pages.ReadAsync(UserId, id, slug, ct);
 
+    /// <summary>The entry document as a Markdown file, to keep in a repository.</summary>
+    [HttpGet("{id:int}/AGENTS.md")]
+    public async Task<IActionResult> ExportOverview(int id, CancellationToken ct) =>
+        File(System.Text.Encoding.UTF8.GetBytes(await pages.ExportOverviewAsync(UserId, id, ct)), "text/markdown; charset=utf-8", "AGENTS.md");
+
     [HttpGet("{id:int}/search")]
     public Task<IReadOnlyList<WikiPageHit>> Search(int id, string q, CancellationToken ct, int top = 10)
     {

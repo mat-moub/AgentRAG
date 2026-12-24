@@ -53,7 +53,14 @@ public class WikiService(AppDbContext db, LibraryAccess access, WikiAccess wikiA
     public async Task<WikiDto> UpdateAsync(string userId, int wikiId, string? language, string? guidelines, CancellationToken ct)
     {
         var (wiki, snapshot) = await wikiAccess.RequireAsync(userId, wikiId, ct, write: true);
-        (wiki.Language, wiki.Guidelines) = (Language(language), Guidelines(guidelines));
+        var (nextLanguage, nextGuidelines) = (Language(language), Guidelines(guidelines));
+        if ((wiki.Language, wiki.Guidelines) != (nextLanguage, nextGuidelines))
+        {
+            (wiki.Language, wiki.Guidelines) = (nextLanguage, nextGuidelines);
+            // Pages are made of the extracted text: the next refresh reads the sources again under the new settings.
+            foreach (var id in await db.WikiSources.Where(s => s.WikiId == wikiId && s.Extraction != null).Select(s => s.Id).ToListAsync(ct))
+                db.ForgetExtraction(new WikiSource { Id = id });
+        }
         await db.SaveChangesAsync(ct);
         return await DescribeAsync(wiki, snapshot, ct);
     }

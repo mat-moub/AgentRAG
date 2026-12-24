@@ -117,9 +117,20 @@ internal sealed class WikiListing(AppDbContext db, LibraryAccess access, WikiRun
     /// <summary>Drops the extraction of a manifest row whose source has a new version.</summary>
     private void ExtractAgain(WikiSource source, string fingerprint)
     {
+        db.ForgetExtraction(source);
+        (source.Fingerprint, source.ProcessedUtc) = (fingerprint, DateTime.UtcNow);
+    }
+}
+
+internal static class WikiSourceExtensions
+{
+    /// <summary>Clears the extraction of a manifest row, so the next build reads its source again; the caller saves.</summary>
+    /// <param name="source">A row read without its extraction, or only its id: the extractions of a wiki are too large to load for this.</param>
+    public static void ForgetExtraction(this AppDbContext db, WikiSource source)
+    {
         var entry = db.WikiSources.Attach(source);
-        (source.Fingerprint, source.Extraction, source.ProcessedUtc) = (fingerprint, null, DateTime.UtcNow);
-        // The row was read without its extraction, so Entity Framework cannot see that it changes.
+        source.Extraction = null;
+        // Entity Framework cannot see that a value it did not read changes.
         entry.Property(s => s.Extraction).IsModified = true;
     }
 }

@@ -37,8 +37,6 @@ internal sealed class FakeWikiModel : WikiModel
     private readonly Dictionary<string, int> calls = [];
     private readonly List<string> titles = [];
     private readonly List<string> modules = [];
-    private readonly List<string> written = [];
-    private readonly List<string> overviews = [];
 
     public FakeWikiModel()
         : base(null!, Options.Create(new WikiOptions()), NullLogger<WikiModel>.Instance) { }
@@ -57,8 +55,8 @@ internal sealed class FakeWikiModel : WikiModel
     public int Calls(string method) { lock (gate) return calls.GetValueOrDefault(method); }
     public IReadOnlyList<string> ExtractedTitles { get { lock (gate) return [.. titles]; } }
     public IReadOnlyList<string> ExtractedModules { get { lock (gate) return [.. modules]; } }
-    public IReadOnlyList<string> WrittenTitles { get { lock (gate) return [.. written]; } }
-    public IReadOnlyList<string> OverviewPages { get { lock (gate) return [.. overviews]; } }
+    /// <summary>What the last entry document was written from.</summary>
+    public ProjectBrief? Brief { get; private set; }
 
     public void Reset()
     {
@@ -67,8 +65,6 @@ internal sealed class FakeWikiModel : WikiModel
             calls.Clear();
             titles.Clear();
             modules.Clear();
-            written.Clear();
-            overviews.Clear();
         }
     }
 
@@ -107,19 +103,13 @@ internal sealed class FakeWikiModel : WikiModel
         return Task.FromResult<string[][]>([]);
     }
 
-    public override Task<WrittenPage> WritePageAsync(PageBrief brief, CancellationToken ct)
+    public override Task<WrittenPage> WriteOverviewAsync(ProjectBrief brief, CancellationToken ct)
     {
-        Record(nameof(WritePageAsync), written, brief.Title);
-        var links = string.Join(' ', brief.LinkCandidates.Select(c => $"[[{c.Slug}|x]]"));
-        var facts = string.Join('\n', brief.Facts.Select(f => $"- {f.Text} {f.Citation}"));
-        return Task.FromResult(new WrittenPage($"About {brief.Title}.", $"{brief.Title} is described here. {links} [[ghost-page|Ghost]]\n{facts}"));
-    }
-
-    public override Task<WrittenPage> WriteOverviewAsync(string name, IReadOnlyList<PageReference> pages, string language, string? guidelines, CancellationToken ct)
-    {
-        Record(nameof(WriteOverviewAsync), overviews, name);
-        var links = string.Join('\n', pages.Select(p => $"- [[{p.Slug}|{p.Title}]]"));
-        return Task.FromResult(new WrittenPage($"Home of {name}.", $"Welcome.\n{links}\n[[ghost-page|Ghost]]"));
+        Record(nameof(WriteOverviewAsync));
+        Brief = brief;
+        var links = string.Join('\n', brief.Modules.Select(m => m.Page).Concat(brief.Subjects.Select(s => s.Page)).Select(p => $"- [[{p.Slug}|{p.Title}]]"));
+        var files = string.Join('\n', brief.Files.Select(f => $"Says {f.Citation}"));
+        return Task.FromResult(new WrittenPage($"Home of {brief.Name}.", $"Welcome.\n{links}\n[[ghost-page|Ghost]]\n{files}"));
     }
 
     public override Task<ImplementationLinks> FindImplementationAsync(PageReference page, string content,
@@ -213,12 +203,12 @@ internal sealed class WikiLibrary : IDisposable
         Model.Documents["Order spec"] = new SourceExtraction(null, "The specification of orders.", null, null,
         [
             new("Order checkout", "feature", ["Checkout"], "Customers place an order.",
-                [new("An order is confirmed after payment.", "1")], ["Free shipping"]),
+                [new("An order is confirmed after payment.", "1")], null),
             new("Free shipping", "rule", null, "Orders above 100 euros ship free.",
-                [new("Shipping is free above 100 euros.", "2")], [])
+                [new("Shipping is free above 100 euros.", "2")], [new("Order checkout", "governs", "Sets the shipping price.", "2")])
         ]);
         Model.Modules["src/Orders"] = new SourceExtraction("Orders module", "Places and lists orders.",
-            [new("Totals are computed by the service.", OrderServicePath + ":3")], ["src/Billing"],
+            [new("Totals are computed by the service.", OrderServicePath + ":3")], [new("src/Billing", "depends-on", "Bills each order.", null)],
             [new("OrderService", "component", null, "Computes order totals.", [new("Total returns the amount.", OrderServicePath + ":5")], null)]);
         Model.Modules["src/Billing"] = new SourceExtraction("Billing module", "Issues invoices.",
             [new("Invoices are numbered.", InvoicePath + ":5")], null,

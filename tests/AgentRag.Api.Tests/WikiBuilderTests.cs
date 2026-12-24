@@ -154,10 +154,8 @@ public class WikiBuilderTests
             Assert.DoesNotContain("ghost-page", p.Content);
             Assert.All(WikiText.LinkedSlugs(p.Content), s => Assert.Contains(s, slugs));
         });
-        Assert.Contains("Ghost", pages.Single(p => p.Slug == "order-checkout").Content);
+        Assert.Contains("Ghost", pages.Single(p => p.Slug == WikiBuilder.OverviewSlug).Content);
         Assert.Equal(0, stats.BrokenLinks);
-        // The page text links to its candidates, which produces mention links when no stronger link exists.
-        Assert.Contains("[[free-shipping|x]]", pages.Single(p => p.Slug == "order-checkout").Content);
     }
 
     [Fact]
@@ -179,7 +177,8 @@ public class WikiBuilderTests
             new[] { ($"repo:{library.RepositoryId}:{WikiLibrary.OrderServicePath}", (int?)service), ($"repo:{library.RepositoryId}:{WikiLibrary.ControllerPath}", controller) },
             orders.Sources.OrderBy(s => s.SourceKey, StringComparer.Ordinal).Select(s => (s.SourceKey, s.DocumentId)));
         Assert.Equal(library.ReadmeId, Assert.Single(readme.Sources).DocumentId);
-        Assert.Empty((await library.PageAsync(WikiBuilder.OverviewSlug)).Sources);
+        // The entry document quotes the project's own files: it is hidden from users who cannot read them.
+        Assert.Equal(library.ReadmeId, Assert.Single((await library.PageAsync(WikiBuilder.OverviewSlug)).Sources).DocumentId);
     }
 
     [Fact]
@@ -196,14 +195,16 @@ public class WikiBuilderTests
         Assert.Equal(2, stats.ImplementationLinks);
         Assert.Equal("Orders are created here.", implements.Single(l => l.ToPage!.Slug == "order-checkout").Note);
         // A file path found by the model is cited, so the link can be followed to the code.
-        var shipping = implements.Single(l => l.ToPage!.Slug == "free-shipping").Note!;
-        Assert.Contains("The total ignores shipping", shipping);
-        Assert.Equal(new WikiCitation(null, null, library.RepositoryId, WikiLibrary.OrderServicePath, 12), Assert.Single(WikiText.Citations(shipping)));
+        var shipping = implements.Single(l => l.ToPage!.Slug == "free-shipping");
+        Assert.Equal("The total ignores shipping above the threshold.", shipping.Note);
+        Assert.Equal(new WikiCitation(null, null, library.RepositoryId, WikiLibrary.OrderServicePath, 12), Assert.Single(WikiText.Citations(shipping.Evidence!)));
         Assert.Equal(2, stats.PagesLinkedToCode);
         // Structure links: components belong to their module, the module depends on another one.
         Assert.Contains(links, l => (l.Kind, l.FromPage!.Slug, l.ToPage!.Slug) == (WikiLinkKinds.PartOf, "orderservice", Orders));
         Assert.Contains(links, l => (l.Kind, l.FromPage!.Slug, l.ToPage!.Slug) == (WikiLinkKinds.DependsOn, Orders, Billing));
-        Assert.Contains(links, l => (l.Kind, l.FromPage!.Slug, l.ToPage!.Slug) == (WikiLinkKinds.Related, "order-checkout", "free-shipping"));
+        var governs = links.Single(l => l.Kind == WikiLinkKinds.Governs);
+        Assert.Equal(("free-shipping", "order-checkout", "Sets the shipping price."), (governs.FromPage!.Slug, governs.ToPage!.Slug, governs.Note));
+        Assert.Equal(new WikiCitation(library.SpecId, 2, null, null, null), Assert.Single(WikiText.Citations(governs.Evidence!)));
         Assert.Equal(links.Count, links.Select(l => (l.FromPageId, l.ToPageId, l.Kind)).Distinct().Count());
     }
 
@@ -222,6 +223,150 @@ public class WikiBuilderTests
         Assert.DoesNotContain("ghost-page", overview.Content);
         Assert.DoesNotContain(WikiBuilder.OverviewSlug, linked);
         Assert.Equal(1, library.Model.Calls(nameof(WikiModel.WriteOverviewAsync)));
+    }
+
+    [Fact]
+    public async Task Run_Overview_IsWrittenFromTheGraphAndTheProjectFiles()
+    {
+        using var library = new WikiLibrary();
+        await library.BuildAsync();
+
+        var brief = library.Model.Brief!;
+
+        Assert.Equal("Shop", brief.Name);
+        var orders = brief.Modules.Single(m => m.Page.Slug == Orders);
+        Assert.Equal(("acme/shop: src/Orders", Billing), (orders.Location, Assert.Single(orders.DependsOn)));
+        Assert.Equal([Orders], brief.Subjects.Single(s => s.Page.Slug == "order-checkout").ConnectedTo);
+        Assert.Equal(("README.md", "The shop sells goods."), Assert.Single(brief.Files.Select(f => (f.Path, f.Text))));
+        await using var db = library.Open();
+        // The graph can be entered from it.
+        Assert.Contains(await db.WikiLinks.AsNoTracking().Include(l => l.ToPage).Where(l => l.FromPage!.Kind == WikiPageKinds.Overview).ToListAsync(),
+            l => (l.Kind, l.ToPage!.Slug) == (WikiLinkKinds.Related, "order-checkout"));
+    }
+
+    [Fact]
+    public async Task ExportOverview_IsPlainMarkdown_AndHiddenFromWhoCannotReadItsFiles()
+    {
+        using var library = new WikiLibrary();
+        await library.BuildAsync();
+        await using var db = library.Open();
+        var reader = library.Services(db).Pages;
+
+        var text = await reader.ExportOverviewAsync(WikiLibrary.Reader, library.WikiId, default);
+
+        Assert.StartsWith("<!-- Generated on ", text);
+        Assert.Contains("# Shop\n\nHome of Shop.\n", text.ReplaceLineEndings("\n"));
+        Assert.Contains("- Order checkout", text);
+        Assert.Contains("](README.md)", text);
+        Assert.DoesNotContain("[[", text);
+        Assert.DoesNotContain("repo:", text);
+
+        db.WikiPageSources.Add(new WikiPageSource { PageId = (await library.PageAsync(WikiBuilder.OverviewSlug)).Id, SourceKey = "doc:secret", DocumentId = library.SecretId });
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<LibraryException>(() => reader.ExportOverviewAsync(WikiLibrary.Reader, library.WikiId, default));
+    }
+
+    [Fact]
+    public async Task Run_ReadmeChanged_WritesTheOverviewAgain()
+    {
+        using var library = new WikiLibrary();
+        await library.BuildAsync();
+        library.Model.Reset();
+        await library.ReplaceRepositoryFileAsync("README.md", "The shop sells goods. Run `npm start`.", "sha-readme-2");
+
+        await library.BuildAsync();
+
+        Assert.Equal(1, library.Model.Calls(nameof(WikiModel.WriteOverviewAsync)));
+        Assert.Contains("npm start", library.Model.Brief!.Files.Single().Text);
+        Assert.False((await library.PageAsync(WikiBuilder.OverviewSlug)).Stale);
+    }
+
+    [Fact]
+    public async Task Run_Card_HoldsTheFactsAndTheirCitations_WithoutAModelCallPerPage()
+    {
+        using var library = new WikiLibrary();
+        await library.BuildAsync();
+
+        var rule = await library.PageAsync("free-shipping");
+
+        Assert.Equal("Orders above 100 euros ship free.", rule.Summary);
+        Assert.Equal($"- Shipping is free above 100 euros. [Order spec · p.2](doc:{library.SpecId}#p2)", rule.Content);
+        // Two documents, two modules, duplicates, two implementations and the entry document.
+        Assert.Equal((2, 2, 2, 1), (library.Model.Calls(nameof(WikiModel.ExtractDocumentAsync)), library.Model.Calls(nameof(WikiModel.ExtractModuleAsync)),
+            library.Model.Calls(nameof(WikiModel.FindImplementationAsync)), library.Model.Calls(nameof(WikiModel.WriteOverviewAsync))));
+    }
+
+    [Fact]
+    public async Task Run_CodeUsingAnotherElement_IsLinkedWithTheLineThatShowsIt()
+    {
+        using var library = new WikiLibrary();
+        await library.ReplaceRepositoryFileAsync(WikiLibrary.OrderServicePath, """
+            namespace Shop.Orders;
+
+            public class OrderService(InvoiceService invoices)
+            {
+                public string Bill() => invoices.Number();
+            }
+            """, "sha-order-service-2");
+
+        var (_, stats) = await library.BuildAsync();
+
+        await using var db = library.Open();
+        var links = await db.WikiLinks.AsNoTracking().Include(l => l.FromPage).Include(l => l.ToPage).ToListAsync();
+        var uses = links.Single(l => l.Kind == WikiLinkKinds.Uses);
+        Assert.Equal(("orderservice", "invoiceservice", WikiLinkOrigins.Code), (uses.FromPage!.Slug, uses.ToPage!.Slug, uses.Origin));
+        Assert.Equal(new WikiCitation(null, null, library.RepositoryId, WikiLibrary.OrderServicePath, 3), Assert.Single(WikiText.Citations(uses.Evidence!)));
+        // The model stated this one: the code confirms it and gives the line, the note stays.
+        var depends = links.Single(l => l.Kind == WikiLinkKinds.DependsOn);
+        Assert.Equal((WikiLinkOrigins.Code, "Bills each order."), (depends.Origin, depends.Note));
+        Assert.Contains("OrderService.cs#L3", depends.Evidence);
+        Assert.Equal(links.Count(l => l.Origin == WikiLinkOrigins.Code), stats.CodeLinks);
+    }
+
+    [Fact]
+    public async Task Run_WikiMadeBeforeTheGraph_LosesItsMentionLinksAndKeepsItsPages()
+    {
+        using var library = new WikiLibrary();
+        await library.BuildAsync();
+        var checkout = await library.PageAsync("order-checkout");
+        // What the migration does to an existing wiki: old links stay, extractions are forgotten.
+        await using (var db = library.Open())
+        {
+            db.WikiLinks.Add(new WikiLink { WikiId = library.WikiId, FromPageId = checkout.Id, ToPageId = (await library.PageAsync(Orders)).Id, Kind = "mentions" });
+            foreach (var source in await db.WikiSources.ToListAsync()) source.Extraction = null;
+            foreach (var page in await db.WikiPages.ToListAsync())
+            {
+                page.Stale = true;
+                page.Content = "Old prose with [[orders]].";
+            }
+            await db.SaveChangesAsync();
+        }
+
+        var (_, stats) = await library.BuildAsync(WikiRunModes.Full);
+
+        Assert.Equal(4, stats.SourcesExtracted);
+        await using var read = library.Open();
+        Assert.DoesNotContain(await read.WikiLinks.AsNoTracking().ToListAsync(), l => l.Kind == "mentions");
+        var pages = await PagesAsync(library);
+        Assert.All(pages, p => Assert.False(p.Stale));
+        Assert.All(pages, p => Assert.DoesNotContain("Old prose", p.Content));
+        Assert.Equal(checkout.Id, pages.Single(p => p.Slug == "order-checkout").Id);
+    }
+
+    [Fact]
+    public async Task Update_NewGuidelines_ReadsTheSourcesAgainAtTheNextRefresh()
+    {
+        using var library = new WikiLibrary();
+        await library.BuildAsync();
+        library.Model.Reset();
+        await using (var db = library.Open()) await library.Services(db).Wikis.UpdateAsync(WikiLibrary.Owner, library.WikiId, null, null, default);
+        await library.BuildAsync();
+        Assert.Equal(0, library.Model.Total);
+
+        await using (var db = library.Open()) await library.Services(db).Wikis.UpdateAsync(WikiLibrary.Owner, library.WikiId, "fr", null, default);
+        var (_, stats) = await library.BuildAsync();
+
+        Assert.Equal(4, stats.SourcesExtracted);
     }
 
     [Fact]
@@ -272,7 +417,7 @@ public class WikiBuilderTests
         Assert.Equal(["src/Billing"], library.Model.ExtractedModules);
         Assert.Empty(library.Model.ExtractedTitles);
         // The component is described by the same facts as before, so only the module page is written again.
-        Assert.Equal(["Billing module"], library.Model.WrittenTitles);
+        Assert.Equal((0, 1), (stats.PagesCreated, stats.PagesUpdated));
         Assert.Equal(0, library.Model.Calls(nameof(WikiModel.FindImplementationAsync)));
         var billing = await library.PageAsync(Billing);
         Assert.Equal(newId, Assert.Single(billing.Sources).DocumentId);

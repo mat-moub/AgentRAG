@@ -14,7 +14,7 @@ internal sealed class WikiImplementation(AppDbContext db, WikiModel model, WikiR
 {
     public async Task LinkAsync(WikiBuild run, List<PagePlan> plans, CancellationToken ct)
     {
-        var code = plans.Where(p => p.Page is not null && p.Family is PageFamilies.Technical or PageFamilies.Module).ToList();
+        var code = plans.Where(p => p.Page is not null && WikiPageKinds.Technical.Contains(p.Kind)).ToList();
         var existing = (await db.WikiLinks.Where(l => l.WikiId == run.Wiki.Id && l.Kind == WikiLinkKinds.Implements).ToListAsync(ct)).ToLookup(l => l.ToPageId);
         var subjects = Targets(run, plans, code, existing);
         if (subjects.Count == 0) return;
@@ -40,7 +40,8 @@ internal sealed class WikiImplementation(AppDbContext db, WikiModel model, WikiR
                     db.WikiLinks.RemoveRange(existing[plan.Page!.Id]);
                     db.WikiLinks.AddRange(index.Resolve(found).Select(l => new WikiLink
                     {
-                        WikiId = run.Wiki.Id, FromPageId = l.Key, ToPageId = plan.Page.Id, Kind = WikiLinkKinds.Implements, Note = l.Value.Length == 0 ? null : l.Value
+                        WikiId = run.Wiki.Id, FromPageId = l.Key, ToPageId = plan.Page.Id, Kind = WikiLinkKinds.Implements,
+                        Note = l.Value.Note, Evidence = l.Value.Evidence, Origin = WikiLinkOrigins.Model
                     }));
                 }
                 await tracker.ProgressAsync(run, WikiStages.Linking, done, subjects.Count, ct);
@@ -96,18 +97,18 @@ internal sealed class WikiImplementation(AppDbContext db, WikiModel model, WikiR
                 .Select(p => new PageReference(p.Slug, p.Title, p.Kind, WikiText.Truncate(p.Page!.Summary, 200))).ToList();
         }
 
-        /// <summary>The code pages the model named, by page id, each with its note and the file that proves it.</summary>
-        public Dictionary<int, string> Resolve(ImplementationLinks found)
+        /// <summary>The code pages the model named, by page id, each with its note and the line that proves it.</summary>
+        public Dictionary<int, (string? Note, string? Evidence)> Resolve(ImplementationLinks found)
         {
-            var links = new Dictionary<int, string>();
+            var links = new Dictionary<int, (string? Note, string? Evidence)>();
             foreach (var link in found.Links ?? [])
             {
                 var path = link.Path?.Trim().TrimStart('/') ?? "";
                 var file = byPath.GetValueOrDefault(path);
                 var page = (link.Slug is { Length: > 0 } slug ? bySlug.GetValueOrDefault(WikiText.Slug(slug)) ?? bySlug.GetValueOrDefault(slug) : null) ?? file.Module;
                 if (page?.Page is null) continue;
-                var note = (link.Note?.Trim() ?? "") + (file.Module is null ? "" : " " + WikiText.CodeCitation(file.RepositoryId, path, link.Line is > 0 ? link.Line : null));
-                links.TryAdd(page.Page.Id, WikiText.Truncate(note.Trim(), 1000));
+                var evidence = file.Module is null ? null : WikiText.CodeCitation(file.RepositoryId, path, link.Line is > 0 ? link.Line : null);
+                links.TryAdd(page.Page.Id, (string.IsNullOrWhiteSpace(link.Note) ? null : WikiText.Truncate(link.Note.Trim(), 1000), evidence));
             }
             return links;
         }

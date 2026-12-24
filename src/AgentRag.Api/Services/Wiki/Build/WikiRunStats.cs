@@ -13,9 +13,10 @@ public sealed class WikiRunStats
     public int PagesCreated { get; set; }
     public int PagesUpdated { get; set; }
     public int PagesRemoved { get; set; }
-    public int PagesFailed { get; set; }
     public int Pages { get; set; }
     public int Links { get; set; }
+    /// <summary>Links shown by a line of the source code, whatever the model said.</summary>
+    public int CodeLinks { get; set; }
     /// <summary>Links from code pages to the functional pages they implement.</summary>
     public int ImplementationLinks { get; set; }
     /// <summary>Functional pages searched in the code during this run.</summary>

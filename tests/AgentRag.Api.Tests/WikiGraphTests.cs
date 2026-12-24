@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 public class WikiGraphTests
 {
     /// <summary>
-    /// index -mentions-> order-checkout, index -mentions-> loose;
+    /// index -related-> order-checkout, index -related-> loose;
     /// order-checkout -related-> free-shipping -related-> pricing;
     /// orders-module -implements-> order-checkout; orders-service -part-of-> orders-module.
     /// </summary>
@@ -29,8 +29,8 @@ public class WikiGraphTests
         await db.SaveChangesAsync();
         int Id(string slug) => pages.Single(p => p.Slug == slug).Id;
         void Link(string from, string to, string kind) => db.WikiLinks.Add(new WikiLink { WikiId = library.WikiId, FromPageId = Id(from), ToPageId = Id(to), Kind = kind });
-        Link("index", "order-checkout", WikiLinkKinds.Mentions);
-        Link("index", "loose", WikiLinkKinds.Mentions);
+        Link("index", "order-checkout", WikiLinkKinds.Related);
+        Link("index", "loose", WikiLinkKinds.Related);
         Link("order-checkout", "free-shipping", WikiLinkKinds.Related);
         Link("free-shipping", "pricing", WikiLinkKinds.Related);
         Link("orders-module", "order-checkout", WikiLinkKinds.Implements);
@@ -56,7 +56,7 @@ public class WikiGraphTests
         var graph = await GraphAsync(library);
 
         Assert.Equal(["free-shipping", "index", "loose", "order-checkout", "orders-module", "orders-service", "pricing"], Slugs(graph));
-        Assert.Equal(["free-shipping>pricing:related", "index>loose:mentions", "index>order-checkout:mentions", "order-checkout>free-shipping:related",
+        Assert.Equal(["free-shipping>pricing:related", "index>loose:related", "index>order-checkout:related", "order-checkout>free-shipping:related",
             "orders-module>order-checkout:implements", "orders-service>orders-module:part-of"], Edges(graph));
         Assert.False(graph.Truncated);
         Assert.Equal(3, graph.Nodes.Single(n => n.Id == "order-checkout").Degree);
@@ -71,7 +71,7 @@ public class WikiGraphTests
         var graph = await GraphAsync(library, "order-checkout", depth: 1);
 
         Assert.Equal(["free-shipping", "index", "order-checkout", "orders-module"], Slugs(graph));
-        Assert.Equal(["index>order-checkout:mentions", "order-checkout>free-shipping:related", "orders-module>order-checkout:implements"], Edges(graph));
+        Assert.Equal(["index>order-checkout:related", "order-checkout>free-shipping:related", "orders-module>order-checkout:implements"], Edges(graph));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class WikiGraphTests
 
         Assert.Equal(["free-shipping", "index", "order-checkout", "orders-module", "orders-service", "pricing"], Slugs(graph));
         Assert.DoesNotContain("loose", Slugs(graph));
-        Assert.Equal(["free-shipping>pricing:related", "index>order-checkout:mentions", "order-checkout>free-shipping:related",
+        Assert.Equal(["free-shipping>pricing:related", "index>order-checkout:related", "order-checkout>free-shipping:related",
             "orders-module>order-checkout:implements", "orders-service>orders-module:part-of"], Edges(graph));
     }
 
@@ -140,7 +140,7 @@ public class WikiGraphTests
         var functional = trace.Functional.ToDictionary(l => l.Slug);
         Assert.Equal(["free-shipping", "order-checkout"], functional.Keys.Order(StringComparer.Ordinal));
         Assert.All(functional.Values, l => Assert.Equal(WikiLinkKinds.Implements, l.Link));
-        Assert.Contains("repo:", functional["free-shipping"].Note);
+        Assert.Contains("repo:", functional["free-shipping"].Evidence);
         Assert.Contains(trace.Sources, s => s.Path == WikiLibrary.OrderServicePath);
     }
 

@@ -11,6 +11,12 @@ internal static class PageFamilies
     public const string Source = "source";
 }
 
+public sealed record PageFact(string Text, string? Citation);
+
+/// <summary>A relation the model read in a source; its target is looked up once every page is known.</summary>
+/// <param name="Target">Slug of the name the source gives to the other subject.</param>
+internal sealed record PageRelation(string Target, string Kind, string? Note, string? Evidence);
+
 /// <summary>A page to have at the end of the run, with everything it is written from.</summary>
 internal sealed class PagePlan
 {
@@ -23,17 +29,13 @@ internal sealed class PagePlan
     public List<string> Descriptions { get; } = [];
     public List<PageFact> Facts { get; } = [];
     public Dictionary<string, int?> Sources { get; } = new(StringComparer.Ordinal);
-    public HashSet<string> Related { get; } = new(StringComparer.Ordinal);
+    public List<PageRelation> Relations { get; } = [];
+    /// <summary>Modules whose files the subject was found in.</summary>
     public HashSet<PagePlan> Modules { get; } = [];
-    public List<string> DependsOn { get; } = [];
     /// <summary>Items extracted from a document, listed on its source page.</summary>
     public List<PagePlan> Items { get; } = [];
-    /// <summary>Set for pages composed without the model.</summary>
-    public string? FixedSummary { get; set; }
     public WikiPage? Page { get; set; }
     public bool Written { get; set; }
-    /// <summary>Set when the model could not write the page in this run: it keeps its stale flag.</summary>
-    public bool Failed { get; set; }
     public string Kind => Kinds.Count == 0 ? WikiPageKinds.Concept : Kinds.MaxBy(k => k.Value).Key;
 
     /// <summary>Takes over what was planned for the same subject under another name.</summary>
@@ -47,30 +49,23 @@ internal sealed class PagePlan
         Descriptions.AddRange(other.Descriptions);
         Facts.AddRange(other.Facts);
         foreach (var (key, document) in other.Sources) Sources[key] = document;
-        Related.UnionWith(other.Related);
+        Relations.AddRange(other.Relations);
         Modules.UnionWith(other.Modules);
         Page ??= other.Page;
     }
 
-    /// <summary>Every name a page can be referred to by. A page's own slug wins over another page's alias.</summary>
-    public static Dictionary<string, PagePlan> ByName(IReadOnlyList<PagePlan> plans)
-    {
-        var names = new Dictionary<string, PagePlan>(StringComparer.Ordinal);
-        foreach (var plan in plans) names[plan.Slug] = plan;
-        foreach (var plan in plans)
-        {
-            foreach (var key in plan.Keys.Append(WikiText.Slug(plan.Title)).Concat(plan.Aliases.Select(a => WikiText.Slug(a))))
-                names.TryAdd(key, plan);
-        }
-
-        return names;
-    }
+    /// <summary>Every name a page can be referred to by. The page whose slug it is comes first, before the pages it is an alias of.</summary>
+    public static ILookup<string, PagePlan> ByName(IReadOnlyList<PagePlan> plans) =>
+        plans.Select(p => (Name: p.Slug, Plan: p))
+            .Concat(plans.SelectMany(p => p.Keys.Append(WikiText.Slug(p.Title)).Concat(p.Aliases.Select(a => WikiText.Slug(a)))
+                .Where(name => name != p.Slug).Distinct().Select(name => (Name: name, Plan: p))))
+            .ToLookup(n => n.Name, n => n.Plan, StringComparer.Ordinal);
 
     /// <summary>Rank of a kind in lists of pages: what the product does and its modules first.</summary>
     public static int Rank(string kind) => Array.IndexOf(KindOrder, kind);
 
     private static readonly string[] KindOrder =
         [WikiPageKinds.Feature, WikiPageKinds.Module, WikiPageKinds.Rule, WikiPageKinds.Api, WikiPageKinds.Concept,
-            WikiPageKinds.Component, WikiPageKinds.DataEntity, WikiPageKinds.Source
+            WikiPageKinds.Component, WikiPageKinds.DataEntity, WikiPageKinds.External, WikiPageKinds.Source
         ];
 }

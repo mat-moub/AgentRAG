@@ -52,6 +52,10 @@ public static partial class WikiText
             return replace(Slug(m.Groups[1].Value), label) ?? label;
         });
 
+    /// <summary>Markdown any reader understands: wiki links and document citations keep their label, files are linked by path.</summary>
+    public static string ToPlainMarkdown(string content) => CitedLinkPattern().Replace(ReplaceLinks(content, (_, _) => null),
+        m => m.Groups[2].Success ? $"[{m.Groups[1].Value}]({m.Groups[2].Value})" : m.Groups[1].Value);
+
     public static IReadOnlyList<WikiCitation> Citations(string content) =>
         CitationPattern().Matches(content).Select(m => m.Groups[1].Success
             ? new WikiCitation(Number(m.Groups[1]), Number(m.Groups[2]), null, null, null)
@@ -79,6 +83,9 @@ public static partial class WikiText
 
     private static string Label(string text) => text.Replace("[", "(").Replace("]", ")").Replace("\n", " ");
     private static int? Number(Group group) => group.Success && int.TryParse(group.Value, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+    [GeneratedRegex(@"\[([^\[\]]*)\]\((?:doc:\d+(?:#p\d+)?|repo:\d+/([^)\s]+))\)")]
+    private static partial Regex CitedLinkPattern();
 
     // The target must contain something other than white space: "[[ ]]" is text, not a link to the page "page".
     [GeneratedRegex(@"\[\[\s*([^\[\]|\s][^\[\]|]*)(?:\|([^\[\]]+))?\]\]")]

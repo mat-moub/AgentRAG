@@ -3,8 +3,8 @@ import { messages } from '../../i18n'
 
 // Share of the whole run taken by each stage, so the percentage moves forward across stages instead of restarting.
 const stages: Record<string, [start: number, end: number]> = {
-  queued: [0, 0], listing: [0, 5], extracting: [5, 40], resolving: [40, 45],
-  writing: [45, 80], linking: [80, 95], indexing: [95, 99], completed: [100, 100],
+  queued: [0, 0], listing: [0, 5], extracting: [5, 60], resolving: [60, 65],
+  writing: [65, 70], linking: [70, 95], indexing: [95, 99], completed: [100, 100],
 }
 
 /** Overall progress of a run, from 0 to 100: the stage's share plus how far its items have got. */

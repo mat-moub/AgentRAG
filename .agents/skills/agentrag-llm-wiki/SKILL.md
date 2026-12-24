@@ -1,9 +1,12 @@
 ---
 name: agentrag-llm-wiki
-description: Structure of the AgentRAG LLM wiki — per-folder wikis compiled by a language model from documents and Git repositories into interlinked pages (overview, feature, concept, rule, module, component, data-entity, api, source) with typed links (related, part-of, depends-on, implements, mentions), built by a resumable background run (listing, extracting, resolving, writing, linking, indexing). Use this skill for any change to WikiBuilder, WikiModel prompts, WikiService queries, wiki runs or the worker, wiki entities, slugs/citations, the wiki MCP tools or the wiki UI (features/wiki), and when debugging stale pages, duplicate pages, missing implements links or a stuck run.
+description: Structure of the AgentRAG LLM wiki — per-folder graphs of cited cards built from documents and Git repositories (pages: overview, feature, concept, rule, module, component, data-entity, api, external, source; typed links: implements, part-of, depends-on, uses, stores, exposes, governs, related) with an AGENTS.md-like entry document, built by a resumable background run (listing, extracting, resolving, writing, linking, indexing). Use this skill for any change to WikiBuilder, WikiModel prompts, WikiService queries, wiki runs or the worker, wiki entities, slugs/citations, the wiki MCP tools or the wiki UI (features/wiki), and when debugging stale pages, duplicate pages, missing implements links or a stuck run.
 ---
 
 # LLM wiki
+
+A wiki is a **graph**: its pages are nodes (short cards of cited facts), its links are typed edges, and its overview
+(`index`) is the entry document that explains the architecture of the project. Code, API and MCP names keep "wiki".
 
 Backend in `src/AgentRag.Api/Services/Wiki/`, entities in `Data/WikiEntities.cs`, HTTP in
 `Controllers/WikiController.cs`, MCP tools `list_wikis`, `wiki_index`, `wiki_search`, `wiki_read_page`,
@@ -14,8 +17,9 @@ Backend in `src/AgentRag.Api/Services/Wiki/`, entities in `Data/WikiEntities.cs`
 | File | Responsibility |
 |------|----------------|
 | `WikiBuilder.cs` | Runs the stages of one run in order; every stage saves what it finished, so a run resumes after a restart |
-| `Build/` | One class per stage (`WikiListing`, `WikiExtraction`, `WikiResolution`, `WikiWriting`, `WikiStructure`, `WikiImplementation`, `WikiIndexing` with `WikiOverviewWriter`), and what they share: `WikiBuild` and `WikiScope`, `WikiStages` (names), `WikiRunTracker` (progress and access re-check), `ModelCalls` (parallel calls, which errors stop a run), `PagePlanner` (in-memory: extractions to `PagePlan`s), `WikiCodeTools` |
-| `WikiModel.cs` | All model calls (extract, write, merge duplicates, link implementation, overview) with structured outputs; `WikiOptions`; token counters |
+| `Build/` | One class per stage (`WikiListing`, `WikiExtraction`, `WikiResolution` with `WikiCodeAnalysis`, `WikiWriting`, `WikiStructure`, `WikiImplementation`, `WikiIndexing` with `WikiOverviewWriter`), and what they share: `WikiBuild` and `WikiScope`, `WikiStages` (names), `WikiRunTracker` (progress and access re-check), `ModelCalls` (parallel calls, which errors stop a run), `PagePlanner` (in-memory: extractions to `PagePlan`s), `ProjectFiles` (guides and manifests the entry document reads), `WikiCodeTools` |
+| `CodeReferences.cs` | Pure static analysis: declarations of the code and the lines that use them, without a model |
+| `WikiModel.cs` | All model calls (extract, merge duplicates, link implementation, entry document) with structured outputs; `WikiOptions`; token counters |
 | `WikiAccess.cs` | Which wikis, pages and sources a user may read; every query below goes through it |
 | `WikiService.cs`, `WikiRunService.cs` | The wikis (CRUD, freshness overview) and their runs (start, list, cancel) |
 | `WikiPageReader.cs`, `WikiSearch.cs`, `WikiGraphReader.cs`, `WikiCitations.cs` | Reading: pages; search (whole query, then most of its words, then semantic); graph and trace; citations resolved to documentId and passage |
@@ -29,8 +33,9 @@ Backend in `src/AgentRag.Api/Services/Wiki/`, entities in `Data/WikiEntities.cs`
 - `Wiki` — one per folder (`FolderId` unique), `Language` (`auto` follows sources), `Guidelines`.
 - `WikiPage` — stable `Slug`, `Title`, `Aliases`, `Kind`, `Summary`, Markdown `Content`, `Embedding`
   (title + summary), `Stale`, `InputHash` (unchanged hash ⇒ page not rewritten).
-- `WikiLink` — directed and typed; backlinks are the same rows read backwards. `implements` goes from a
-  code page to a functional page and carries a `Note` with a code citation.
+- `WikiLink` — directed and typed; backlinks are the same rows read backwards. `Note` says what the link means,
+  `Evidence` is the citation that shows it, `Origin` is `code` (a line of source shows it) or `model` (stated by the
+  model). `implements` goes from a code page to a functional page.
 - `WikiPageSource` — provenance; **a page is shown only to users who can read all its sources.**
 - `WikiSource` — manifest per source key (`doc:{id}` or `repo:{repoId}:{path}`), fingerprint (blob SHA or
   doc id), cached extraction JSON.
@@ -40,8 +45,8 @@ Backend in `src/AgentRag.Api/Services/Wiki/`, entities in `Data/WikiEntities.cs`
   (`WikiRunProgress`) estimates the time a stage has left from its own pace, and adds each stage's duration to
   `Stats.StageSeconds`. `WikiRunDto.Now` carries the server time, so elapsed times do not depend on the browser clock.
 
-Kinds: functional = feature, concept, rule; technical = module, component, data-entity, api; plus overview
-and source.
+Kinds: functional = feature, concept, rule; technical = module, component, data-entity, api, and external (a system the
+project talks to, which has no code of its own); plus overview and source.
 
 ## Pipeline stages (`WikiBuilder.RunAsync`)
 
@@ -56,15 +61,24 @@ and source.
    room; the prompt asks for constants, formulas and calculation steps as cited facts. A cited line past the
    end of its file is dropped at resolve, and a code identifier is never a feature or rule page.
 3. **resolving** — items become `PagePlan`s, existing pages are claimed so slugs survive, the model merges
-   duplicate titles; functional and code pages with the same name stay separate on purpose.
-4. **writing** — pages whose input hash changed are written with a `PageBrief` (facts with citations, link
-   candidates, existing content, language, guidelines); provenance is synced for every page.
-5. **linking** — structural links (related, part-of, depends-on), then `implements` links: the model searches
+   duplicate titles; functional and code pages with the same name stay separate on purpose. Then `WikiCodeAnalysis`
+   reads the code files one at a time, twice (declarations, then uses), to find which element uses which. A name declared
+   twice in a repository, a common word, or a member whose type the file never names gives no link: a missing link is
+   preferred to a wrong one.
+4. **writing** — `WikiWriting.Card` composes each page from its descriptions and cited facts, **without a model call**;
+   only pages whose input hash changed are saved again; provenance is synced for every page.
+5. **linking** — `WikiStructure.Edges` merges the relations the model extracted with those the code shows (a pair found
+   by both keeps the kind and note of the first and the line of the second; a kind that does not fit its two pages
+   becomes `related`), then `implements` links: the model searches
    the code with grep/read tools scoped to the folder and confirms before linking (`MaxLinkedPages`).
-6. **indexing** — links found in text, overview page (`index`), page embeddings, lint checks.
+6. **indexing** — the overview (`index`), written like an AGENTS.md from the finished graph (`ProjectBrief`) and the
+   project's own guides and manifests, and rewritten only when that brief changes; its links; page embeddings; lint
+   checks. `GET /api/wikis/{id}/AGENTS.md` exports it as plain Markdown.
 
-Memory: a run reads far more than it keeps, so extractions are read back one at a time (`WikiResolution`), page briefs are
-gathered when their turn comes (`WikiWriting`), the manifest is compared without its extractions (`WikiListing`: use
+Changing the language or guidelines forgets the extractions, since cards are made of the extracted text.
+
+Memory: a run reads far more than it keeps, so extractions are read back one at a time (`WikiResolution`), code files
+too (`WikiCodeAnalysis`), the manifest is compared without its extractions (`WikiListing`: use
 `ExtractAgain` to reset a row), and `WikiRunTracker.Forget` empties the change tracker once a stage has saved its work.
 
 Model calls happen outside transactions; write access of `RequestedById` is re-checked before each save, so a
