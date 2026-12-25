@@ -112,7 +112,7 @@ internal sealed class WikiBenchmarkLab : IDisposable
     }
 
     public WikiLibrary Library { get; }
-    public FakeTimeProvider Clock { get; } = new();
+    public FakeTimeProvider Clock { get; } = new WaitingClock();
     public BenchmarkChatClient Chat { get; }
     public UsageOptions Usage { get; } = new()
     {
@@ -179,14 +179,6 @@ internal sealed class WikiBenchmarkLab : IDisposable
     public Task<IReadOnlyList<WikiBenchmarkQuestionDto>> ProposeAsync(string user = WikiLibrary.Owner) =>
         UseAsync((WikiBenchmarkProposer p) => p.ProposeAsync(user, Library.WikiId, default));
 
-    /// <summary>Queues and executes a benchmark while time flies, for a model that makes it wait.</summary>
-    public async Task<WikiBenchmarkRunDetail> RunThroughWaitsAsync()
-    {
-        var running = RunAsync();
-        while (await Task.WhenAny(running, Task.Delay(5)) != running) Clock.Advance(TimeSpan.FromSeconds(1));
-        return await running;
-    }
-
     /// <summary>Executes the queued benchmark and returns it.</summary>
     public async Task<WikiBenchmarkRunDetail> RunQueuedAsync()
     {
@@ -209,5 +201,16 @@ internal sealed class WikiBenchmarkLab : IDisposable
     {
         provider.Dispose();
         Library.Dispose();
+    }
+}
+
+/// <summary>A clock that jumps to the end of every wait, so that a wait takes no real time and lasts exactly as long as asked.</summary>
+internal sealed class WaitingClock : FakeTimeProvider
+{
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var timer = base.CreateTimer(callback, state, dueTime, period);
+        if (dueTime > TimeSpan.Zero) _ = Task.Run(() => Advance(dueTime));
+        return timer;
     }
 }

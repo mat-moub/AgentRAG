@@ -48,12 +48,12 @@ public class ModelFailureTests
         var refusals = 0;
         lab.Chat.OnAsk = _ => { if (refusals++ is 1 or 2) throw ModelFailures.From("rate_limit_exceeded", "Try again in 30s."); };
 
-        var detail = await lab.RunThroughWaitsAsync();
+        var detail = await lab.RunAsync();
 
         Assert.Equal((WikiRunStatus.Completed, 2), (detail.Run.Status, detail.Questions.Count));
         Assert.Equal(6, refusals);
-        // An answer takes 10 seconds without the graph and 4 with it. The clock of the test runs meanwhile, but far less than the 67 seconds waited.
-        Assert.InRange(detail.Questions[0].WithGraph.DurationMs, 4_000, 30_000);
+        // The two waits, of more than a minute together, are in neither answer.
+        Assert.Equal((10_000, 4_000), (detail.Questions[0].WithoutGraph.DurationMs, detail.Questions[0].WithGraph.DurationMs));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public class ModelFailureTests
             throw ModelFailures.From("rate_limit_exceeded", null);
         };
 
-        var detail = await lab.RunThroughWaitsAsync();
+        var detail = await lab.RunAsync();
 
         Assert.Equal((WikiRunStatus.Failed, "The AI service is rate-limited. Please wait a minute and try again."), (detail.Run.Status, detail.Run.Error));
         Assert.Equal("Question 1?", Assert.Single(detail.Questions).Text);
