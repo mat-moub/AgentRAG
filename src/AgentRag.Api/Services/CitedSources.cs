@@ -36,6 +36,9 @@ public sealed class SourceLedger
 
     public bool IsEmpty => byTitle.IsEmpty;
 
+    /// <summary>Every document recorded, whatever its title.</summary>
+    public IReadOnlyList<int> DocumentIds => [.. byTitle.Values.SelectMany(ids => ids.Keys).Distinct().Order()];
+
     public void Record(int documentId, string title) => byTitle.GetOrAdd(title.Trim(), _ => new()).TryAdd(documentId, 0);
 
     public int? Resolve(string title) => byTitle.TryGetValue(title.Trim(), out var ids) && ids.Count == 1 ? ids.Keys.Single() : null;

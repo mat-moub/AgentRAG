@@ -1,3 +1,4 @@
+using AgentRag.Api.Data;
 namespace AgentRag.Api.Services;
 
 public static class WikiExtensions
@@ -16,6 +17,8 @@ public static class WikiExtensions
         services.AddScoped<WikiModel>();
         services.AddWikiBuilder();
         services.AddHostedService<WikiRunWorker>();
+        services.AddWikiBenchmarks();
+        services.AddHostedService<WikiBenchmarkWorker>();
         return services;
     }
 
@@ -31,6 +34,31 @@ public static class WikiExtensions
         services.AddScoped<WikiSearch>();
         services.AddScoped<WikiGraphReader>();
         return services;
+    }
+
+    /// <summary>What measures the searches with and without a wiki, except the worker that executes the benchmarks.</summary>
+    internal static IServiceCollection AddWikiBenchmarks(this IServiceCollection services)
+    {
+        services.AddSingleton<WikiBenchmarkQueue>();
+        services.AddScoped<WikiBenchmarkQuestions>();
+        services.AddScoped<WikiBenchmarkService>();
+        services.AddScoped<WikiBenchmarkEstimate>();
+        services.AddScoped(BenchmarkAgent);
+        services.AddScoped<WikiBenchmarkJudge>();
+        services.AddScoped<WikiBenchmarkRunner>();
+        return services;
+    }
+
+    /// <summary>
+    /// The benchmark's agent searches only the documents the wiki may be built from, on both sides. Otherwise the side
+    /// without the wiki could answer from documents the wiki never saw.
+    /// </summary>
+    private static WikiBenchmarkAgent BenchmarkAgent(IServiceProvider provider)
+    {
+        var db = provider.GetRequiredService<AppDbContext>();
+        var access = new LibraryAccess(db, sameAudience: true);
+        return new(ActivatorUtilities.CreateInstance<RagAgentFactory>(provider, new PassageGrep(db, access),
+            new PassageSearch(db, access, provider.GetRequiredService<EmbeddingService>()), new DocumentReader(db, access)), provider.GetService<TimeProvider>());
     }
 
     /// <summary>The stages of a build and what runs them in order.</summary>

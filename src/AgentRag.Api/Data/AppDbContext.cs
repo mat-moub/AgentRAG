@@ -35,6 +35,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<WikiPageSource> WikiPageSources => Set<WikiPageSource>();
     public DbSet<WikiSource> WikiSources => Set<WikiSource>();
     public DbSet<WikiRun> WikiRuns => Set<WikiRun>();
+    public DbSet<WikiBenchmarkQuestion> WikiBenchmarkQuestions => Set<WikiBenchmarkQuestion>();
+    public DbSet<WikiBenchmarkRun> WikiBenchmarkRuns => Set<WikiBenchmarkRun>();
+    public DbSet<WikiBenchmarkResult> WikiBenchmarkResults => Set<WikiBenchmarkResult>();
     public DbSet<EmailSignInToken> EmailSignInTokens => Set<EmailSignInToken>();
     public DbSet<AiUsageEntry> AiUsage => Set<AiUsageEntry>();
 
@@ -59,6 +62,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.HasIndex(u => new { u.UserId, u.CreatedUtc });
             e.HasIndex(u => u.CreatedUtc);
             e.HasIndex(u => u.WikiRunId);
+            e.HasIndex(u => u.BenchmarkRunId);
             // The journal outlives the account and the run: its costs were spent all the same.
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(u => u.UserId).OnDelete(DeleteBehavior.SetNull);
         });
@@ -204,6 +208,32 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.HasIndex(r => r.WikiId).IsUnique().HasFilter("\"Status\" IN ('queued', 'running')").HasDatabaseName("IX_WikiRuns_Active");
             e.HasIndex(r => new { r.WikiId, r.Id });
             e.HasOne(r => r.Wiki).WithMany().HasForeignKey(r => r.WikiId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<WikiBenchmarkQuestion>(e =>
+        {
+            e.Property(q => q.Text).HasMaxLength(500);
+            e.HasIndex(q => q.WikiId);
+            e.HasOne<KnowledgeDocument>().WithMany().HasForeignKey(q => q.SourceDocumentId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(q => q.Wiki).WithMany().HasForeignKey(q => q.WikiId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<WikiBenchmarkRun>(e =>
+        {
+            e.Property(r => r.Status).HasMaxLength(20);
+            e.Property(r => r.StopReason).HasMaxLength(20);
+            e.Property(r => r.Questions).HasColumnType("jsonb");
+            e.Property(r => r.CostUsd).HasPrecision(12, 6);
+            e.Property(r => r.Error).HasMaxLength(500);
+            // At most one queued or running benchmark per wiki, as for its builds.
+            e.HasIndex(r => r.WikiId).IsUnique().HasFilter("\"Status\" IN ('queued', 'running')").HasDatabaseName("IX_WikiBenchmarkRuns_Active");
+            e.HasIndex(r => new { r.WikiId, r.Id });
+            e.HasOne(r => r.Wiki).WithMany().HasForeignKey(r => r.WikiId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<WikiBenchmarkResult>(e =>
+        {
+            e.Property(r => r.CostUsd).HasPrecision(12, 6);
+            e.Property(r => r.Steps).HasColumnType("jsonb");
+            e.HasIndex(r => new { r.RunId, r.Position, r.WithGraph }).IsUnique();
+            e.HasOne(r => r.Run).WithMany().HasForeignKey(r => r.RunId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<EmailSignInToken>(e =>
         {

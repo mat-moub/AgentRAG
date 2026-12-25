@@ -54,7 +54,7 @@ Configure production settings independently on the host, including `ConnectionSt
 ## Usage quotas and AI costs
 
 Every call to the chat or embedding model is logged in the `AiUsage` table with its user, feature (`ask`, `wiki`,
-`indexing`, `search`), model, tokens and cost; prompts and answers are never stored. The `Usage` section of
+`ocr`, `benchmark`, `indexing`, `search`), model, tokens and cost; prompts and answers are never stored there. The `Usage` section of
 `appsettings.json` holds the plans and the model prices:
 
 - `Plans` — limits by plan name; every new account is on `free`: an AI budget of 5 USD over `BudgetWindowDays` (30
@@ -63,13 +63,17 @@ Every call to the chat or embedding model is logged in the `AiUsage` table with 
 - `Pricing` — US dollars per million input, cached input and output tokens, for every configured model
   (`OpenAI:ChatModel`, `OpenAI:EmbeddingModel`, `Wiki:ExtractModel`, `Wiki:WriteModel`); the API refuses to start when
   one has no price. A dated model version (`gpt-6-luna-2026-11-01`) takes the price of its configured prefix.
+- `Benchmarks` — what the benchmarks of a graph may spend inside that budget, `test` and `admin` accounts included:
+  `MaxRunUsd` for one benchmark (0.25), `MaxWindowUsd` for all of a user's benchmarks over the window (1), and
+  `EstimatedQuestionUsd`, the guess used until a benchmark of the graph has measured it. The limits are checked before
+  each question, so only the question in progress can pass them; the questions already measured are kept.
 - `AdminEmails` — addresses treated as admins: how the first admin is made (`Usage__AdminEmails__0=me@example.com`).
 
 Accounts are `standard`, `test` (no quota, costs still logged) or `admin` (no quota; the Administration page of the
 options menu changes an account's type, plan and AI credit, and lists the cost journal). `GET /api/usage` returns the
 caller's quotas; `/api/admin/users` and `/api/admin/usage` are for admins. A spent budget answers 402
 (`ai_budget_exhausted`), a full wiki quota 403 (`wiki_limit_reached`) and an early refresh 429 (`wiki_refresh_limit`,
-with `retryAfterUtc`); a wiki build that runs out of budget stops with a failed run.
+with `retryAfterUtc`), benchmarks at their limit 429 (`benchmark_limit_reached`); a wiki build that runs out of budget stops with a failed run.
 
 ## Document imports
 

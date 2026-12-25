@@ -33,6 +33,9 @@ namespace AgentRag.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int?>("BenchmarkRunId")
+                        .HasColumnType("integer");
+
                     b.Property<long>("CachedInputTokens")
                         .HasColumnType("bigint");
 
@@ -66,6 +69,8 @@ namespace AgentRag.Api.Data.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BenchmarkRunId");
 
                     b.HasIndex("CreatedUtc");
 
@@ -552,6 +557,167 @@ namespace AgentRag.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Wikis");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.WikiBenchmarkQuestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<string[]>("ExpectedFacts")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<int?>("SourceDocumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("WikiId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceDocumentId");
+
+                    b.HasIndex("WikiId");
+
+                    b.ToTable("WikiBenchmarkQuestions");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.WikiBenchmarkResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("CostUsd")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)");
+
+                    b.PrimitiveCollection<int[]>("DocumentIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("FoundFacts")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RunId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("SourceCited")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Steps")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("ToolCalls")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("WithGraph")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RunId", "Position", "WithGraph")
+                        .IsUnique();
+
+                    b.ToTable("WikiBenchmarkResults");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.WikiBenchmarkRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Completed")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("CostUsd")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("FinishedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Questions")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("RequestedById")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("StartedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("StopReason")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("WikiId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WikiId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WikiBenchmarkRuns_Active")
+                        .HasFilter("\"Status\" IN ('queued', 'running')");
+
+                    b.HasIndex("WikiId", "Id");
+
+                    b.ToTable("WikiBenchmarkRuns");
                 });
 
             modelBuilder.Entity("AgentRag.Api.Data.WikiLink", b =>
@@ -1312,6 +1478,44 @@ namespace AgentRag.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Folder");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.WikiBenchmarkQuestion", b =>
+                {
+                    b.HasOne("AgentRag.Api.Data.KnowledgeDocument", null)
+                        .WithMany()
+                        .HasForeignKey("SourceDocumentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AgentRag.Api.Data.Wiki", "Wiki")
+                        .WithMany()
+                        .HasForeignKey("WikiId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wiki");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.WikiBenchmarkResult", b =>
+                {
+                    b.HasOne("AgentRag.Api.Data.WikiBenchmarkRun", "Run")
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Run");
+                });
+
+            modelBuilder.Entity("AgentRag.Api.Data.WikiBenchmarkRun", b =>
+                {
+                    b.HasOne("AgentRag.Api.Data.Wiki", "Wiki")
+                        .WithMany()
+                        .HasForeignKey("WikiId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wiki");
                 });
 
             modelBuilder.Entity("AgentRag.Api.Data.WikiLink", b =>

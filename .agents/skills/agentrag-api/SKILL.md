@@ -40,6 +40,7 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 | `/api/chat`, `/api/chat/stream` | `ChatController` | JSON or NDJSON (`started`, `delta`, `completed`, `error`, heartbeat); 409 when `libraryRevision` is stale |
 | `/api/explore` | `ExploreController` | passages + 2D PCA projection (≤ 500 passages) |
 | `/api/wikis` | `WikiController` | CRUD, runs, run events (NDJSON), pages, search, graph, file lookup |
+| `/api/wikis/{id}/benchmark` | `WikiBenchmarkController` | `questions` (CRUD), `estimate`, `runs` (start, list, detail, cancel): the same questions asked with and without the wiki |
 | `/api/usage` | `UsageController` | the caller's plan, AI budget and spending over the rolling window, wikis used |
 | `/api/admin/*` | `AdminController` | admins only (`QuotaService.RequireAdminAsync`): `users` (list, `PATCH` type, plan, credit), `usage` (cost journal and totals) |
 | `/mcp` | `RagMcpTools` | stateless HTTP MCP; tools listed below |
@@ -103,7 +104,7 @@ fails when the model changed without a migration; CI applies them all to an empt
 
 `ConnectionStrings:DefaultConnection`, `OpenAI:{Endpoint,ApiKey,ChatModel,EmbeddingModel,NetworkTimeoutSeconds}`,
 `Ingestion:{BatchSize,MaxRetries,SaveCommandTimeoutSeconds}`, `Ocr:{Endpoint,ApiKey,Model,PagesPerRequest,RejectBelow,DoubtfulBelow}`, `Wiki:*`, `OAuth:*`, `Cors:Origins`,
-`Usage:{BudgetWindowDays,AdminEmails,Plans,Pricing}` (every configured model needs a price, validated at startup).
+`Usage:{BudgetWindowDays,AdminEmails,Plans,Pricing,Benchmarks}` (every configured model needs a price, validated at startup).
 Secrets come from user-secrets or environment variables (`OpenAI__ApiKey`), never from tracked files.
 
 Passwordless sign-in: `EmailSignInService` (`Auth/`) stores the SHA-256 of a single-use token
@@ -123,9 +124,11 @@ password comes from `dotnet user-secrets set "Smtp:Password" ...` or `Smtp__Pass
   scope for signed-in requests; `ChatController` and MCP `ask_rag` open `ask` (enforced), `WikiRunWorker` opens `wiki`
   for `RequestedById` (enforced), ingestion and repository sync open `indexing`, `DocumentOcrWorker` opens `ocr` (enforced, priced per page). Enforced scopes are refused with
   `LibraryException(402, …, "ai_budget_exhausted")` before each chat call once the budget is spent.
-- Rules live in `QuotaService`: budget over the rolling window (`ask`, `wiki` and `ocr` only), `MaxWikis` counted by
+- Rules live in `QuotaService`: budget over the rolling window (`ask`, `wiki`, `ocr` and `benchmark` only), `MaxWikis` counted by
   `Wiki.CreatedById`, `WikiRefreshesPerWeek` per wiki after its first completed build. `test` and `admin` accounts
   (and `Usage:AdminEmails`) are unlimited. Catch-all `catch` blocks of model work must let
   `LibraryException.IsAiBudgetExhausted(ex)` through.
+- Benchmarks open `benchmark` (enforced) with their `BenchmarkRunId`, and have limits of their own that hold for every
+  account (`Usage:Benchmarks`, `QuotaService.BenchmarkAllowanceAsync`). An `AiUsageTally` in the scope adds up its calls.
 - Client codes: `ai_budget_exhausted` (402), `wiki_limit_reached` (403), `wiki_refresh_limit` (429 with
-  `retryAfterUtc`). Tests: `UsageQuotaTests`, `UsageEndpointsTests`.
+  `retryAfterUtc`), `benchmark_limit_reached` (429). Tests: `UsageQuotaTests`, `UsageEndpointsTests`.

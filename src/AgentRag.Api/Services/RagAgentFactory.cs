@@ -111,6 +111,24 @@ public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSe
         ];
         return chatClient.AsAIAgent(instructions: instructions, name: "RagAgent", tools: tools);
     }
+
+    /// <summary>Rounds of tool calls a benchmark allows an answer, so that one runaway question cannot spend the budget.</summary>
+    internal const int BenchmarkToolRounds = 10;
+
+    /// <summary>
+    /// The agent of the chat, as a benchmark compares it: with the tools and instructions of one wiki, or without any.
+    /// Everything else is the same on both sides.
+    /// </summary>
+    /// <param name="wikiId">The only wiki the agent may use; null for the documents alone.</param>
+    internal AIAgent CreateForBenchmark(string userId, int folderId, int? wikiId, SourceLedger sources, CancellationToken ct)
+    {
+        var instructions = Instructions + "\n" + InlineSourcesInstructions + (wikiId is null ? "" : WikiInstructions);
+        List<AITool> tools = [.. new AgentSourceTools(grep, search, reader, userId, folderId, sources, ct).All];
+        if (wikiId is not null) tools.AddRange(new AgentWikiTools(wikis, wikiSearch, wikiPages, wikiGraphs, access, userId, folderId, sources, ct, wikiId).All);
+        // The agent adds its own function layer only when the client has none, so this one sets the limit.
+        var limited = new FunctionInvokingChatClient(chatClient) { MaximumIterationsPerRequest = BenchmarkToolRounds };
+        return limited.AsAIAgent(instructions: instructions, name: "RagAgent", tools: tools);
+    }
 }
 
 internal static class AgentTools

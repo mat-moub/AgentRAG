@@ -42,8 +42,10 @@ public class AiUsageRecorder(IServiceScopeFactory scopes, IOptions<UsageOptions>
             OutputTokens = outputTokens,
             CostUsd = price is null ? 0 : cost(price),
             WikiRunId = current?.WikiRunId,
+            BenchmarkRunId = current?.BenchmarkRunId,
             CreatedUtc = (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime,
         };
+        current?.Tally?.Add(inputTokens, outputTokens, entry.CostUsd);
         try
         {
             await using var scope = scopes.CreateAsyncScope();

@@ -6,8 +6,9 @@ namespace AgentRag.Api.Services;
 
 /// <summary>The agent's tools on wikis, limited to what one user can read in the folder of one conversation.</summary>
 /// <param name="sources">Records the documents a wiki page leads to, when given.</param>
+/// <param name="onlyWikiId">Leaves out every other wiki of the folder, when given.</param>
 internal sealed class AgentWikiTools(WikiService wikis, WikiSearch search, WikiPageReader pages, WikiGraphReader graphs, LibraryAccess access, string userId, int? folderId,
-    SourceLedger? sources, CancellationToken ct)
+    SourceLedger? sources, CancellationToken ct, int? onlyWikiId = null)
 {
     /// <summary>Most pages a graph answer holds.</summary>
     private const int MaxGraphPages = 40;
@@ -97,7 +98,7 @@ internal sealed class AgentWikiTools(WikiService wikis, WikiSearch search, WikiP
     /// <summary>Wikis of the folder itself or any descendant. Access is checked by the wiki services on each call.</summary>
     private async Task<List<WikiDto>> ScopedWikisAsync()
     {
-        var all = await wikis.ListAsync(userId, ct);
+        var all = (await wikis.ListAsync(userId, ct)).Where(w => onlyWikiId is null || w.Id == onlyWikiId);
         if (folderId is not { } scope) return [.. all];
         var inside = (await access.LoadAsync(userId, ct)).Descendants(scope);
         return [.. all.Where(w => inside.Contains(w.FolderId))];

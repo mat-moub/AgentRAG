@@ -13,6 +13,9 @@ public sealed record UsageEntitlements(string AccountType, string Plan, decimal 
     public bool IsAdmin => AccountType == AccountTypes.Admin;
 }
 
+/// <param name="RemainingUsd">What a benchmark may still spend; negative once a limit was passed.</param>
+/// <param name="Limit">The limit that leaves the least, one of <see cref="WikiBenchmarkStops"/>.</param>
+public sealed record BenchmarkAllowance(decimal RemainingUsd, string Limit);
 public sealed record UsageFeatureCost(string Feature, decimal CostUsd);
 public sealed record AiBudgetDto(decimal BudgetUsd, decimal SpentUsd, decimal RemainingUsd, int WindowDays, IReadOnlyList<UsageFeatureCost> ByFeature);
 public sealed record WikiQuotaDto(int Used, int Max);
@@ -99,6 +102,37 @@ public sealed class QuotaService(AppDbContext db, IOptions<UsageOptions> options
                 LibraryException.WikiRefreshLimit) { RetryAfterUtc = next };
         }
         await EnsureAiBudgetAsync(userId, ct);
+    }
+
+    /// <summary>
+    /// What a benchmark may still spend: the tightest of its own limit, of the limit of the user's benchmarks over the
+    /// window and of their AI budget. The first two hold for test and admin accounts too.
+    /// </summary>
+    /// <param name="runSpentUsd">What this benchmark has already spent.</param>
+    public async Task<BenchmarkAllowance> BenchmarkAllowanceAsync(string userId, decimal runSpentUsd, CancellationToken ct)
+    {
+        var entitlements = await GetEntitlementsAsync(userId, ct);
+        var limits = Options.Benchmarks;
+        var benchmarks = await BudgetedSpending(userId).Where(u => u.Feature == AiFeatures.Benchmark).SumAsync(u => u.CostUsd, ct);
+        List<BenchmarkAllowance> allowances =
+        [
+            new(limits.MaxRunUsd - runSpentUsd, WikiBenchmarkStops.RunLimit),
+            new(limits.MaxWindowUsd - benchmarks, WikiBenchmarkStops.WindowLimit)
+        ];
+        if (!entitlements.Unlimited) allowances.Add(new(entitlements.AiBudgetUsd - await SpentAsync(userId, ct), WikiBenchmarkStops.Budget));
+        return allowances.MinBy(a => a.RemainingUsd)!;
+    }
+
+    /// <summary>Refuses a benchmark that could not even measure one question.</summary>
+    public async Task EnsureCanRunBenchmarkAsync(string userId, decimal questionUsd, CancellationToken ct)
+    {
+        var allowance = await BenchmarkAllowanceAsync(userId, 0, ct);
+        if (allowance.RemainingUsd >= questionUsd) return;
+        throw allowance.Limit == WikiBenchmarkStops.Budget
+            ? new LibraryException(402, "Your AI budget is used up for now. It frees up as older spending leaves the rolling window; an administrator can also add credit.",
+                LibraryException.AiBudgetExhausted)
+            : new LibraryException(429, "Your benchmarks have spent what they may for now. It frees up as older spending leaves the rolling window.",
+                LibraryException.BenchmarkLimitReached);
     }
 
     /// <summary>When the user can next refresh the wiki, or null when a refresh is possible now.</summary>

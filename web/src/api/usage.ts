@@ -1,7 +1,7 @@
 import { query, request } from './client'
 import type { AccountType } from './session'
 
-export type AiFeature = 'ask' | 'wiki' | 'ocr' | 'indexing' | 'search'
+export type AiFeature = 'ask' | 'wiki' | 'ocr' | 'benchmark' | 'indexing' | 'search'
 /** The caller's quotas. `ai.spentUsd` counts questions and wiki builds over the last `ai.windowDays` days. */
 export interface Usage {
   accountType: AccountType; plan: string; unlimited: boolean
