@@ -1,4 +1,3 @@
-using System.ClientModel;
 using System.Diagnostics;
 using System.Text;
 using AgentRag.Api.Data;
@@ -101,8 +100,8 @@ public class ChatController(RagAgentFactory factory, CitedSourceReader citedSour
             catch (Exception ex)
             {
                 logger.LogError(ex, "RAG response stream failed after {ElapsedMs} ms", watch.ElapsedMilliseconds);
-                await send(new("error", Error: ServerMessages.Localize(ex is ClientResultException { Status: 429 }
-                    ? "The AI service is rate-limited. Please wait a minute and try again."
+                await send(new("error", Error: ServerMessages.Localize(ModelFailures.IsRateLimit(ex)
+                    ? ModelFailures.RateLimitMessage
                     : "The answer could not be completed. Please try again."), AccessChanged: ex is LibraryException));
             }
         }, new("heartbeat"), ct);

@@ -112,7 +112,7 @@ internal sealed class WikiBenchmarkLab : IDisposable
     }
 
     public WikiLibrary Library { get; }
-    public FakeTimeProvider Clock { get; } = new();
+    public FakeTimeProvider Clock { get; } = new WaitingClock();
     public BenchmarkChatClient Chat { get; }
     public UsageOptions Usage { get; } = new()
     {
@@ -201,5 +201,16 @@ internal sealed class WikiBenchmarkLab : IDisposable
     {
         provider.Dispose();
         Library.Dispose();
+    }
+}
+
+/// <summary>A clock that jumps to the end of every wait, so that a wait takes no real time and lasts exactly as long as asked.</summary>
+internal sealed class WaitingClock : FakeTimeProvider
+{
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var timer = base.CreateTimer(callback, state, dueTime, period);
+        if (dueTime > TimeSpan.Zero) _ = Task.Run(() => Advance(dueTime));
+        return timer;
     }
 }

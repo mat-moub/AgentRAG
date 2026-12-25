@@ -7,7 +7,7 @@ namespace AgentRag.Api.Services;
 public sealed record FactCheck(int[]? Found);
 
 /// <summary>Checks which expected facts an answer states. It is never told whether the answer was written with the graph.</summary>
-public class WikiBenchmarkJudge(IChatClient chat)
+public class WikiBenchmarkJudge(IChatClient chat, TimeProvider? timeProvider = null)
 {
     private const int MaxAnswerCharacters = 12_000;
     private const int MaxAttempts = 3;
@@ -25,9 +25,11 @@ public class WikiBenchmarkJudge(IChatClient chat)
                 """),
             new(ChatRole.User, $"Question: {question}\n\nExpected facts:\n{string.Join('\n', facts.Select((f, i) => $"{i + 1}. {f}"))}\n\nAnswer:\n{WikiText.Truncate(answer, MaxAnswerCharacters)}")
         ];
+        // Not disposed: it would dispose the shared client with it.
+        var model = new PatientChatClient(chat, timeProvider);
         for (var attempt = 1; ; attempt++)
         {
-            var response = await chat.GetResponseAsync<FactCheck>(messages, cancellationToken: ct);
+            var response = await model.GetResponseAsync<FactCheck>(messages, cancellationToken: ct);
             if (response.TryGetResult(out var check) && check is not null)
                 return [.. (check.Found ?? []).Where(n => n >= 1 && n <= facts.Count).Select(n => n - 1).Distinct().Order()];
             if (attempt == MaxAttempts) throw new JsonException("The model did not return the expected structure.");

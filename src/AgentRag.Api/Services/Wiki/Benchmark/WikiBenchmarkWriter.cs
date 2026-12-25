@@ -16,7 +16,7 @@ public sealed record ProposedQuestions(ProposedQuestion[]? Questions);
 public sealed record BenchmarkExcerpt(int DocumentId, IReadOnlyList<(string Title, string Text)> Files);
 
 /// <summary>Writes benchmark questions from excerpts of documents, in one model call.</summary>
-public class WikiBenchmarkWriter(IChatClient chat)
+public class WikiBenchmarkWriter(IChatClient chat, TimeProvider? timeProvider = null)
 {
     private const int MaxAttempts = 3;
 
@@ -40,9 +40,11 @@ public class WikiBenchmarkWriter(IChatClient chat)
             new(ChatRole.User, string.Join("\n\n", excerpts.Select((e, i) =>
                 $"=== Excerpt {i + 1} ===\n{string.Join("\n\n", e.Files.Select(f => $"File: {f.Title}\n{f.Text}"))}")))
         ];
+        // Not disposed: it would dispose the shared client with it.
+        var model = new PatientChatClient(chat, timeProvider);
         for (var attempt = 1; ; attempt++)
         {
-            var response = await chat.GetResponseAsync<ProposedQuestions>(messages, cancellationToken: ct);
+            var response = await model.GetResponseAsync<ProposedQuestions>(messages, cancellationToken: ct);
             if (response.TryGetResult(out var proposed) && proposed is not null)
                 return [.. (proposed.Questions ?? []).Where(q => q.Excerpt >= 1 && q.Excerpt <= excerpts.Count).Take(count)];
             if (attempt == MaxAttempts) throw new JsonException("The model did not return the expected structure.");

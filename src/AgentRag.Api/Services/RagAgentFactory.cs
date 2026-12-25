@@ -6,7 +6,7 @@ namespace AgentRag.Api.Services;
 
 /// <summary>Builds the agent that answers questions about one user's documents.</summary>
 public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSearch search, DocumentReader reader, LibraryAccess access,
-    WikiService wikis, WikiSearch wikiSearch, WikiPageReader wikiPages, WikiGraphReader wikiGraphs)
+    WikiService wikis, WikiSearch wikiSearch, WikiPageReader wikiPages, WikiGraphReader wikiGraphs, TimeProvider? timeProvider = null)
 {
     private const string Instructions = """
         You are Terrier, the document research assistant of Terrier Hub. Answer in the user's language.
@@ -126,7 +126,7 @@ public class RagAgentFactory(IChatClient chatClient, PassageGrep grep, PassageSe
         List<AITool> tools = [.. new AgentSourceTools(grep, search, reader, userId, folderId, sources, ct).All];
         if (wikiId is not null) tools.AddRange(new AgentWikiTools(wikis, wikiSearch, wikiPages, wikiGraphs, access, userId, folderId, sources, ct, wikiId).All);
         // The agent adds its own function layer only when the client has none, so this one sets the limit.
-        var limited = new FunctionInvokingChatClient(chatClient) { MaximumIterationsPerRequest = BenchmarkToolRounds };
+        var limited = new FunctionInvokingChatClient(new PatientChatClient(chatClient, timeProvider)) { MaximumIterationsPerRequest = BenchmarkToolRounds };
         return limited.AsAIAgent(instructions: instructions, name: "RagAgent", tools: tools);
     }
 }

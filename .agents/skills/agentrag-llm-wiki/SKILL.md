@@ -99,6 +99,8 @@ alternates, because the provider's cache favours the second. Keep both sides ide
 - Both sides search only the wiki's own documents (`LibraryAccess` with `sameAudience`), with the rights of `RequestedById`.
 - Expected facts come from documents, never from pages. `WikiBenchmarkJudge` checks them without knowing the side; whether
   the source is cited is read from the answer without a model. `WikiBenchmarkVerdict` is the pure rule for the result.
+- A saturated model makes a benchmark wait (`PatientChatClient`), and that wait is taken off the time measured. When it
+  stays saturated, the benchmark stops and keeps the questions already measured.
 - `WikiBenchmarkRun.Questions` is a copy of the questions, so editing them does not change past results. The two answers to
   a question are saved together, so an interrupted run resumes at its next question.
 - `WikiBenchmarkProposer` adds up to 8 questions written by `WikiBenchmarkWriter` from what `WikiBenchmarkExcerpts` draws at

@@ -120,6 +120,9 @@ password comes from `dotnet user-secrets set "Smtp:Password" ...` or `Smtp__Pass
 - The shared `IChatClient` and `IEmbeddingGenerator` are wrapped in `AddModelClients` by `MeteredChatClient` and
   `MeteredEmbeddingGenerator`: every call writes an `AiUsageEntry` (user, feature, model, tokens, cost from
   `Usage:Pricing`) through `AiUsageRecorder`. Never call a model through another client, or its cost escapes the journal.
+- The provider can refuse inside a stream it answered 200 to. `ModelFailureChatClient` turns that into a
+  `ModelResponseException`; test for saturation with `ModelFailures.IsRateLimit`. Background work that can wait wraps the
+  client in `PatientChatClient`.
 - Who pays is ambient: `AiUsageScope.Begin(new(userId, feature, wikiRunId, Enforce))`. A middleware opens a `search`
   scope for signed-in requests; `ChatController` and MCP `ask_rag` open `ask` (enforced), `WikiRunWorker` opens `wiki`
   for `RequestedById` (enforced), ingestion and repository sync open `indexing`, `DocumentOcrWorker` opens `ocr` (enforced, priced per page). Enforced scopes are refused with

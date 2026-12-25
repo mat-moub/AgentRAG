@@ -35,6 +35,7 @@ public sealed class WikiBenchmarkProposer(AppDbContext db, WikiAccess wikiAccess
         using (AiUsageScope.Begin(new(userId, AiFeatures.Benchmark, Enforce: true, BenchmarkRunId: runId)))
         {
             try { proposed = await writer.WriteAsync(drawn, count, wiki.Language, ct); }
+            catch (Exception ex) when (ModelFailures.IsRateLimit(ex)) { throw new LibraryException(503, ModelFailures.RateLimitMessage); }
             catch (JsonException ex)
             {
                 logger.LogWarning(ex, "No benchmark question could be proposed for wiki {WikiId}", wikiId);

@@ -52,6 +52,12 @@ public sealed class WikiBenchmarkRunner(AppDbContext db, WikiAccess wikiAccess, 
                 done = true;
             }
             catch (LibraryException ex) when (LibraryException.IsAiBudgetExhausted(ex)) { run.StopReason = WikiBenchmarkStops.Budget; }
+            catch (Exception ex) when (ModelFailures.IsRateLimit(ex) && !ct.IsCancellationRequested)
+            {
+                // Every wait was in vain: the next questions would fail the same way. Those already measured are kept.
+                logger.LogWarning(ex, "Wiki benchmark {RunId} stopped at question {Position}: the model stays saturated", runId, position + 1);
+                throw new LibraryException(503, ModelFailures.RateLimitMessage);
+            }
             catch (Exception ex) when (ex is not LibraryException && !ct.IsCancellationRequested)
             {
                 // One question the model could not answer does not lose the others.
