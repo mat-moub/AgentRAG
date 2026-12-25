@@ -24,6 +24,8 @@ public sealed class LibraryException(int status, string message, string? code = 
     public const string WikiLimitReached = "wiki_limit_reached";
     /// <summary>The wiki was refreshed as often as the plan allows this week (429, with <see cref="RetryAfterUtc"/>).</summary>
     public const string WikiRefreshLimit = "wiki_refresh_limit";
+    /// <summary>The user's benchmarks have spent what they may over the window (429).</summary>
+    public const string BenchmarkLimitReached = "benchmark_limit_reached";
 
     public int Status { get; } = status;
     public string? Code { get; } = code;
@@ -47,7 +49,9 @@ public sealed class LibraryExceptionFilter : IExceptionFilter
 }
 
 /// <summary>One authorization policy for HTTP, ingestion, retrieval and MCP. Snapshots are never cached across requests.</summary>
-public sealed class LibraryAccess(AppDbContext db)
+/// <param name="db">The database.</param>
+/// <param name="sameAudience">Leaves out the subfolders shared with other people than the folder searched, as the wiki of that folder does.</param>
+public sealed class LibraryAccess(AppDbContext db, bool sameAudience = false)
 {
     public async Task<LibrarySnapshot> LoadAsync(string userId, CancellationToken ct = default)
     {
@@ -63,7 +67,10 @@ public sealed class LibraryAccess(AppDbContext db)
     public async Task<IQueryable<KnowledgeDocument>> ReadableDocumentsAsync(string userId, int? folderId = null, CancellationToken ct = default)
     {
         var snapshot = await LoadAsync(userId, ct);
-        return snapshot.Documents(db, folderId);
+        var documents = snapshot.Documents(db, folderId);
+        if (!sameAudience || folderId is not { } id) return documents;
+        var scope = WikiAccess.ScopeDocuments(db, snapshot, id).Select(d => d.Id);
+        return documents.Where(d => scope.Contains(d.Id));
     }
 
     /// <param name="documentId">Keeps this document only; the query is empty when the user cannot read it.</param>

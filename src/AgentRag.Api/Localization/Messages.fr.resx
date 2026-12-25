@@ -73,6 +73,16 @@
   <data name="Choose the mode incremental, full or lint." xml:space="preserve"><value>Choisissez le mode incremental, full ou lint.</value></data>
   <data name="This wiki is already being refreshed." xml:space="preserve"><value>Ce graphe est déjà en cours d'actualisation.</value></data>
   <data name="This run is unavailable." xml:space="preserve"><value>Cette exécution n'est pas disponible.</value></data>
+  <data name="A benchmark holds at most 50 questions. Delete one to add another." xml:space="preserve"><value>Un benchmark contient au plus 50 questions. Supprimez-en une pour en ajouter une autre.</value></data>
+  <data name="At most 12 questions can be active. Turn one off first." xml:space="preserve"><value>12 questions au plus peuvent être actives. Désactivez-en une d'abord.</value></data>
+  <data name="This question is unavailable." xml:space="preserve"><value>Cette question n'est pas disponible.</value></data>
+  <data name="Enter a question of at most 500 characters." xml:space="preserve"><value>Saisissez une question de 500 caractères au plus.</value></data>
+  <data name="Give 1 to 8 facts the answer must state, of at most 300 characters each." xml:space="preserve"><value>Indiquez 1 à 8 faits que la réponse doit contenir, de 300 caractères au plus chacun.</value></data>
+  <data name="Build this wiki before measuring it." xml:space="preserve"><value>Construisez ce graphe avant de le mesurer.</value></data>
+  <data name="Add a question to the benchmark first." xml:space="preserve"><value>Ajoutez d'abord une question au benchmark.</value></data>
+  <data name="A benchmark of this wiki is already running." xml:space="preserve"><value>Un benchmark de ce graphe est déjà en cours.</value></data>
+  <data name="Your benchmarks have spent what they may for now. It frees up as older spending leaves the rolling window." xml:space="preserve"><value>Vos benchmarks ont atteint leur limite de dépense pour le moment. Elle se libère à mesure que les dépenses anciennes sortent de la fenêtre glissante.</value></data>
+  <data name="The benchmark failed. Try again later." xml:space="preserve"><value>Le benchmark a échoué. Réessayez plus tard.</value></data>
   <data name="This page is unavailable." xml:space="preserve"><value>Cette page n'est pas disponible.</value></data>
   <data name="Give a page slug, a document ID or a file path." xml:space="preserve"><value>Indiquez un identifiant de page, un ID de document ou un chemin de fichier.</value></data>
   <data name="This file is no longer in the synchronised repository." xml:space="preserve"><value>Ce fichier ne figure plus dans le dépôt synchronisé.</value></data>

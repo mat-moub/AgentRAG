@@ -73,6 +73,16 @@
   <data name="Choose the mode incremental, full or lint." xml:space="preserve"><value>Choose the mode incremental, full or lint.</value></data>
   <data name="This wiki is already being refreshed." xml:space="preserve"><value>This graph is already being refreshed.</value></data>
   <data name="This run is unavailable." xml:space="preserve"><value>This run is unavailable.</value></data>
+  <data name="A benchmark holds at most 50 questions. Delete one to add another." xml:space="preserve"><value>A benchmark holds at most 50 questions. Delete one to add another.</value></data>
+  <data name="At most 12 questions can be active. Turn one off first." xml:space="preserve"><value>At most 12 questions can be active. Turn one off first.</value></data>
+  <data name="This question is unavailable." xml:space="preserve"><value>This question is unavailable.</value></data>
+  <data name="Enter a question of at most 500 characters." xml:space="preserve"><value>Enter a question of at most 500 characters.</value></data>
+  <data name="Give 1 to 8 facts the answer must state, of at most 300 characters each." xml:space="preserve"><value>Give 1 to 8 facts the answer must state, of at most 300 characters each.</value></data>
+  <data name="Build this wiki before measuring it." xml:space="preserve"><value>Build this graph before measuring it.</value></data>
+  <data name="Add a question to the benchmark first." xml:space="preserve"><value>Add a question to the benchmark first.</value></data>
+  <data name="A benchmark of this wiki is already running." xml:space="preserve"><value>A benchmark of this graph is already running.</value></data>
+  <data name="Your benchmarks have spent what they may for now. It frees up as older spending leaves the rolling window." xml:space="preserve"><value>Your benchmarks have spent what they may for now. It frees up as older spending leaves the rolling window.</value></data>
+  <data name="The benchmark failed. Try again later." xml:space="preserve"><value>The benchmark failed. Try again later.</value></data>
   <data name="This page is unavailable." xml:space="preserve"><value>This page is unavailable.</value></data>
   <data name="Give a page slug, a document ID or a file path." xml:space="preserve"><value>Give a page slug, a document ID or a file path.</value></data>
   <data name="This file is no longer in the synchronised repository." xml:space="preserve"><value>This file is no longer in the synchronised repository.</value></data>

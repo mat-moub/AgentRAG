@@ -154,7 +154,7 @@ function Costs({ user, onAllUsers }: { user: api.AdminUser | null; onAllUsers: (
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-56 space-y-2"><label htmlFor={featureId} className="block text-sm font-medium">{t.admin.feature}</label>
         <Select id={featureId} label={t.admin.feature} value={feature} onValueChange={value => { setPage(1); setFeature(value as api.AiFeature | '') }}
-          options={[{ value: '', label: t.admin.allFeatures }, ...['ask', 'wiki', 'ocr', 'indexing', 'search'].map(key => ({ value: key, label: featureLabel(key) }))]} /></div>
+          options={[{ value: '', label: t.admin.allFeatures }, ...['ask', 'wiki', 'ocr', 'benchmark', 'indexing', 'search'].map(key => ({ value: key, label: featureLabel(key) }))]} /></div>
       {user && <p className="flex min-h-11 items-center gap-2 text-sm"><span>{user.email ?? user.id}</span>
         <Button variant="ghost" onClick={onAllUsers}>{t.admin.allUsers}</Button></p>}
     </div>

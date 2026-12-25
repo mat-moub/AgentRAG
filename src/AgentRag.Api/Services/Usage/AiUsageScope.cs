@@ -6,7 +6,9 @@ namespace AgentRag.Api.Services;
 /// caller passing a user through layers that have no other reason to know it.
 /// </summary>
 /// <param name="Enforce">True when the calls count against the user's AI budget and must stop once it is spent.</param>
-public sealed record AiUsageScope(string? UserId, string Feature, int? WikiRunId = null, bool Enforce = false)
+/// <param name="Tally">Adds up the calls of the scope, for a caller that needs their total at once.</param>
+public sealed record AiUsageScope(string? UserId, string Feature, int? WikiRunId = null, bool Enforce = false, int? BenchmarkRunId = null,
+    AiUsageTally? Tally = null)
 {
     private static readonly AsyncLocal<AiUsageScope?> Ambient = new();
 

@@ -43,6 +43,7 @@ public class AiUsageEntry
     public long OutputTokens { get; set; }
     public decimal CostUsd { get; set; }
     public int? WikiRunId { get; set; }
+    public int? BenchmarkRunId { get; set; }
     public DateTime CreatedUtc { get; set; }
 }
 
@@ -58,8 +59,10 @@ public static class AiFeatures
     public const string Search = "search";
     /// <summary>Reading of scanned pages. Counts against the budget.</summary>
     public const string Ocr = "ocr";
-    public static readonly string[] All = [Ask, Wiki, Ocr, Indexing, Search];
-    public static readonly string[] Budgeted = [Ask, Wiki, Ocr];
+    /// <summary>Questions of a wiki benchmark and the checks of their answers. Counts against the budget, and has limits of its own.</summary>
+    public const string Benchmark = "benchmark";
+    public static readonly string[] All = [Ask, Wiki, Ocr, Benchmark, Indexing, Search];
+    public static readonly string[] Budgeted = [Ask, Wiki, Ocr, Benchmark];
 }
 
 public class KnowledgeDocument

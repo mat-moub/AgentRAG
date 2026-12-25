@@ -24,6 +24,9 @@ public class WikiEndpointsTests
     [InlineData("/pages/order-checkout")]
     [InlineData("/search?q=order")]
     [InlineData("/graph")]
+    [InlineData("/benchmark/questions")]
+    [InlineData("/benchmark/runs")]
+    [InlineData("/benchmark/estimate")]
     public async Task Get_IsOpenToReaders_AndNotFoundForOthers(string path)
     {
         await using var host = await Host.StartAsync(built: true);
@@ -81,6 +84,36 @@ public class WikiEndpointsTests
 
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         Assert.Equal(("es", "Short pages."), (updated!.Language, updated.Guidelines));
+    }
+
+    [Fact]
+    public async Task Benchmark_WritersManageQuestionsAndRuns_ReadersOnlyRead()
+    {
+        await using var host = await Host.StartAsync(built: true);
+        var (writer, reader) = (host.Client(WikiLibrary.Writer), host.Client(WikiLibrary.Reader));
+        var questions = host.Wiki + "/benchmark/questions";
+        var runs = host.Wiki + "/benchmark/runs";
+        var request = new AddBenchmarkQuestionRequest("When is shipping free?", ["Above 100 euros"], host.Library.SpecId);
+
+        var added = await (await writer.PostAsJsonAsync(questions, request)).Content.ReadFromJsonAsync<WikiBenchmarkQuestionDto>(Json);
+        var changed = await (await writer.PatchAsJsonAsync($"{questions}/{added!.Id}", new UpdateBenchmarkQuestionRequest(Text: "Free from?", SourceDocumentId: 0)))
+            .Content.ReadFromJsonAsync<WikiBenchmarkQuestionDto>(Json);
+        var started = await (await writer.PostAsync(runs, null)).Content.ReadFromJsonAsync<WikiBenchmarkRunDto>(Json);
+
+        Assert.Equal(host.Library.SpecId, added.SourceDocumentId);
+        Assert.Equal(("Free from?", (int?)null, true), (changed!.Text, changed.SourceDocumentId, changed.Enabled));
+        Assert.Equal("Free from?", Assert.Single((await reader.GetFromJsonAsync<List<WikiBenchmarkQuestionDto>>(questions, Json))!).Text);
+        Assert.Equal((WikiRunStatus.Queued, 1), (started!.Status, started.Total));
+        Assert.Equal(HttpStatusCode.OK, (await reader.GetAsync($"{runs}/{started.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await host.Client(WikiLibrary.Stranger).GetAsync($"{runs}/{started.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.PostAsJsonAsync(questions, request)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.DeleteAsync($"{questions}/{added.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.PostAsync(runs, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.PostAsync($"{runs}/{started.Id}/cancel", null)).StatusCode);
+
+        var cancelled = await (await writer.PostAsync($"{runs}/{started.Id}/cancel", null)).Content.ReadFromJsonAsync<WikiBenchmarkRunDto>(Json);
+        Assert.Equal(WikiRunStatus.Cancelled, cancelled!.Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await writer.DeleteAsync($"{questions}/{added.Id}")).StatusCode);
     }
 
     [Fact]
@@ -258,6 +291,11 @@ public class WikiEndpointsTests
         {
             var library = new WikiLibrary();
             if (built) await library.BuildAsync();
+            await using (var db = library.Open())
+            {
+                foreach (var id in new[] { WikiLibrary.Reader, WikiLibrary.Writer, WikiLibrary.Owner }) db.Users.Add(new ApplicationUser { Id = id });
+                await db.SaveChangesAsync();
+            }
             var clock = new FakeTimeProvider();
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
@@ -265,7 +303,9 @@ public class WikiEndpointsTests
             builder.Services.AddAuthorization();
             builder.Services.AddSingleton<TimeProvider>(clock);
             builder.Services.AddScoped<AppDbContext>(_ => library.Open());
-            builder.Services.AddLibrary().AddWikiQueries();
+            builder.Services.AddLibrary().AddWikiQueries().AddWikiBenchmarks();
+            builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new UsageOptions { Plans = { ["free"] = new() { AiBudgetUsd = 5 } } }));
+            builder.Services.AddScoped<QuotaService>();
             builder.Services.AddSingleton(library.Queue);
             builder.Services.AddSingleton(library.Embeddings);
             builder.Services.AddControllers(o => o.Filters.Add<LibraryExceptionFilter>()).AddApplicationPart(typeof(WikiController).Assembly);

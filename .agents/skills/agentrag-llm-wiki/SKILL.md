@@ -24,6 +24,7 @@ Backend in `src/AgentRag.Api/Services/Wiki/`, entities in `Data/WikiEntities.cs`
 | `WikiService.cs`, `WikiRunService.cs` | The wikis (CRUD, freshness overview) and their runs (start, list, cancel) |
 | `WikiPageReader.cs`, `WikiSearch.cs`, `WikiGraphReader.cs`, `WikiCitations.cs` | Reading: pages; search (whole query, then most of its words, then semantic); graph and trace; citations resolved to documentId and passage |
 | `WikiRuns.cs` | `WikiRunQueue` (signal + cancellation, a `BackgroundWorkQueue`) and `WikiRunWorker` (`BackgroundService`, one run at a time, requeues interrupted runs) |
+| `Benchmark/` | Measures what the wiki brings to searches (see *Benchmark*) |
 | `WikiDelta.cs` | Pure diff between the folder's current sources and the `WikiSource` manifest (added / changed / removed) |
 | `CodeMap.cs` | Pure grouping of repository files into modules by directory under a character budget, plus outlines |
 | `WikiText.cs` | Slugs (accent-free), `[[slug|label]]` links, citations `doc:123#p12` and `repo:5/path#L107` |
@@ -88,6 +89,21 @@ Quotas (`QuotaService`, see `agentrag-api`): creating a wiki counts in its creat
 a non-lint run after the first completed build is a refresh, limited per wiki and week (`WikiDto.NextRefreshUtc` tells
 the UI); every model call of a run is charged to `RequestedById` through the `wiki` `AiUsageScope` opened by
 `WikiRunWorker`, and a spent budget fails the run. `ModelCalls.CanContinue` lets that error through.
+
+## Benchmark
+
+`WikiBenchmarkRunner` asks each active question twice in a row with the chat's agent: with the tools and instructions of
+this wiki, and without any (`RagAgentFactory.CreateForBenchmark`, 10 rounds of tool calls at most). Which side goes first
+alternates, because the provider's cache favours the second. Keep both sides identical apart from the wiki.
+
+- Both sides search only the wiki's own documents (`LibraryAccess` with `sameAudience`), with the rights of `RequestedById`.
+- Expected facts come from documents, never from pages. `WikiBenchmarkJudge` checks them without knowing the side; whether
+  the source is cited is read from the answer without a model. `WikiBenchmarkVerdict` is the pure rule for the result.
+- `WikiBenchmarkRun.Questions` is a copy of the questions, so editing them does not change past results. The two answers to
+  a question are saved together, so an interrupted run resumes at its next question.
+- `WikiBenchmarkWorker` runs one benchmark at a time and only while no wiki is queued or being built, which would distort times.
+- Limits are checked before each question (see `agentrag-api`); a limit ends the run as completed, with a `StopReason`.
+- An answer is shown only to readers of every document its tools returned and of the whole wiki; a question, of its source.
 
 ## Rules when editing
 

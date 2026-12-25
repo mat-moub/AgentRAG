@@ -73,6 +73,16 @@
   <data name="Choose the mode incremental, full or lint." xml:space="preserve"><value>Elija el modo incremental, full o lint.</value></data>
   <data name="This wiki is already being refreshed." xml:space="preserve"><value>Este grafo ya se está actualizando.</value></data>
   <data name="This run is unavailable." xml:space="preserve"><value>Esta ejecución no está disponible.</value></data>
+  <data name="A benchmark holds at most 50 questions. Delete one to add another." xml:space="preserve"><value>Un benchmark contiene como máximo 50 preguntas. Elimine una para añadir otra.</value></data>
+  <data name="At most 12 questions can be active. Turn one off first." xml:space="preserve"><value>Puede haber como máximo 12 preguntas activas. Desactive una primero.</value></data>
+  <data name="This question is unavailable." xml:space="preserve"><value>Esta pregunta no está disponible.</value></data>
+  <data name="Enter a question of at most 500 characters." xml:space="preserve"><value>Escriba una pregunta de 500 caracteres como máximo.</value></data>
+  <data name="Give 1 to 8 facts the answer must state, of at most 300 characters each." xml:space="preserve"><value>Indique de 1 a 8 datos que la respuesta debe contener, de 300 caracteres como máximo cada uno.</value></data>
+  <data name="Build this wiki before measuring it." xml:space="preserve"><value>Construya este grafo antes de medirlo.</value></data>
+  <data name="Add a question to the benchmark first." xml:space="preserve"><value>Añada primero una pregunta al benchmark.</value></data>
+  <data name="A benchmark of this wiki is already running." xml:space="preserve"><value>Ya hay un benchmark de este grafo en curso.</value></data>
+  <data name="Your benchmarks have spent what they may for now. It frees up as older spending leaves the rolling window." xml:space="preserve"><value>Sus benchmarks han alcanzado su límite de gasto por ahora. Se libera a medida que los gastos antiguos salen de la ventana móvil.</value></data>
+  <data name="The benchmark failed. Try again later." xml:space="preserve"><value>El benchmark ha fallado. Inténtelo más tarde.</value></data>
   <data name="This page is unavailable." xml:space="preserve"><value>Esta página no está disponible.</value></data>
   <data name="Give a page slug, a document ID or a file path." xml:space="preserve"><value>Indique un identificador de página, un ID de documento o una ruta de archivo.</value></data>
   <data name="This file is no longer in the synchronised repository." xml:space="preserve"><value>Este archivo ya no está en el repositorio sincronizado.</value></data>
