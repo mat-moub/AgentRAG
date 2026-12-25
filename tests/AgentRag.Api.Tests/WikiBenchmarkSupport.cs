@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using AgentRag.Api.Data;
 using AgentRag.Api.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -23,6 +24,15 @@ internal sealed class BenchmarkChatClient(FakeTimeProvider clock, int documentId
     public int[] Reads { get; set; } = [documentId];
     public List<string> ToolResults { get; } = [];
     public string Answer { get; set; } = "Shipping is free above 100 euros [Order spec · passage 2].";
+    /// <summary>What the model proposes as questions, and what it was given to write them.</summary>
+    public string Proposal { get; set; } = """
+        {"questions":[
+            {"excerpt":1,"question":"When is shipping free?","facts":["Above 100 euros"]},
+            {"excerpt":1,"question":"When does a customer pay?","facts":["With the order"]},
+            {"excerpt":1,"question":"Who pays for shipping?","facts":["The shop"]},
+            {"excerpt":1,"question":"What does the shop sell?","facts":["Goods"]}]}
+        """;
+    public List<string> Proposals { get; } = [];
     public string Verdict { get; set; } = """{"found":[1]}""";
     /// <summary>Output tokens of an answer; 20 000 cost $0.01.</summary>
     public int AnswerTokens { get; set; } = 20_000;
@@ -64,8 +74,11 @@ internal sealed class BenchmarkChatClient(FakeTimeProvider clock, int documentId
 
     public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
-        Checks.Add(string.Concat(messages.Select(m => m.Text)));
-        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Verdict)) { ModelId = "gpt-6-luna", Usage = new() { OutputTokenCount = 2_000 } });
+        cancellationToken.ThrowIfCancellationRequested();
+        var text = string.Concat(messages.Select(m => m.Text));
+        var proposing = text.StartsWith("You write questions", StringComparison.Ordinal);
+        (proposing ? Proposals : Checks).Add(text);
+        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, proposing ? Proposal : Verdict)) { ModelId = "gpt-6-luna", Usage = new() { OutputTokenCount = 2_000 } });
     }
 
     public object? GetService(Type serviceType, object? serviceKey = null) => null;
@@ -92,7 +105,9 @@ internal sealed class WikiBenchmarkLab : IDisposable
         services.AddScoped<QuotaService>();
         services.AddScoped<RagAgentFactory>();
         services.AddSingleton<IChatClient>(p => new MeteredChatClient(Chat, p.GetRequiredService<AiUsageRecorder>()));
-        services.AddLibrary().AddRetrieval().AddWikiQueries().AddWikiBenchmarks();
+        services.AddLibrary().AddRetrieval().AddWikiQueries().AddWikiBuilder().AddWikiBenchmarks();
+        services.AddSingleton<WikiModel>(library.Model);
+        services.AddSingleton<IOptions<WikiOptions>>(Options.Create(library.Options));
         provider = services.BuildServiceProvider();
     }
 
@@ -140,6 +155,34 @@ internal sealed class WikiBenchmarkLab : IDisposable
     public async Task<WikiBenchmarkRunDetail> RunAsync(string user = WikiLibrary.Owner)
     {
         var id = (await QueueAsync(user)).Id;
+        await Worker.RunAsync(id, default);
+        return await GetAsync(id);
+    }
+
+    /// <summary>Builds the wiki with the build's worker.</summary>
+    /// <returns>True when a benchmark is queued after it.</returns>
+    public async Task<bool> BuildAsync(string mode = WikiRunModes.Incremental)
+    {
+        await using var db = Library.Open();
+        var build = new WikiRun { WikiId = Library.WikiId, Mode = mode, RequestedById = WikiLibrary.Owner };
+        db.WikiRuns.Add(build);
+        await db.SaveChangesAsync();
+        await new WikiRunWorker(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<WikiRunQueue>(), NullLogger<WikiRunWorker>.Instance)
+            .RunAsync(build.Id, default);
+        Assert.Equal(WikiRunStatus.Completed, (await db.WikiRuns.AsNoTracking().SingleAsync(r => r.Id == build.Id)).Status);
+        return await db.WikiBenchmarkRuns.AnyAsync(r => r.WikiId == Library.WikiId && r.Status == WikiRunStatus.Queued);
+    }
+
+    public Task<IReadOnlyList<WikiBenchmarkQuestionDto>> QuestionsAsync(string user = WikiLibrary.Owner) =>
+        UseAsync((WikiBenchmarkQuestions q) => q.ListAsync(user, Library.WikiId, default));
+
+    public Task<IReadOnlyList<WikiBenchmarkQuestionDto>> ProposeAsync(string user = WikiLibrary.Owner) =>
+        UseAsync((WikiBenchmarkProposer p) => p.ProposeAsync(user, Library.WikiId, default));
+
+    /// <summary>Executes the queued benchmark and returns it.</summary>
+    public async Task<WikiBenchmarkRunDetail> RunQueuedAsync()
+    {
+        var id = (await Worker.NextAsync(default))!.Value;
         await Worker.RunAsync(id, default);
         return await GetAsync(id);
     }

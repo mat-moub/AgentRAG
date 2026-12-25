@@ -46,6 +46,8 @@ describe('benchmark of a graph', () => {
       if (method === 'DELETE') return Promise.resolve(json(null, 204))
       if (method === 'PATCH') return Promise.resolve(json(questions[0]))
       if (path === 'questions') return Promise.resolve(json(method === 'POST' ? question(9) : questions))
+      if (path === 'settings') return Promise.resolve(json(method === 'PUT' ? JSON.parse(init!.body as string) : { afterRefresh: false }))
+      if (path === 'questions/propose') { questions = [question(11), question(12)]; return Promise.resolve(json(questions)) }
       if (path === 'estimate') return Promise.resolve(json(estimate))
       if (path === 'runs' && method === 'POST') {
         const started = run({ id: 6, status: 'queued', completed: 0, summary: null, finishedUtc: null })
@@ -180,6 +182,59 @@ describe('benchmark of a graph', () => {
     expect(screen.getByRole('heading', { name: '0 / 12 active' })).toBeInTheDocument()
   })
 
+  it('compares with the benchmark before on the questions both asked', async () => {
+    const before = run({ id: 4, finishedUtc: '2026-11-20T09:05:00Z' })
+    runs = [run(), before]
+    // Two questions in common, at 16 s and 21 s before; the third has other facts, the last one another text.
+    details[4] = { run: before, questions: [measured(0, 20_000, 16_000), measured(1, 8000, 21_000), { ...measured(2, 10_000, 90_000), expectedFacts: ['Other'] }, measured(3, 30_000, 90_000, 'Another?')] }
+    await open()
+    expect(await screen.findByText('With the graph: 19 s → 9.5 s')).toBeInTheDocument()
+    expect(screen.getByText('2 shared questions')).toBeInTheDocument()
+  })
+
+  it('compares nothing when no question is shared', async () => {
+    const before = run({ id: 4, finishedUtc: '2026-11-20T09:05:00Z' })
+    runs = [run(), before]
+    details[4] = { run: before, questions: [measured(0, 20_000, 16_000, 'Another?')] }
+    await open()
+    await waitFor(() => expect(fetch.mock.calls.some(call => call[0] === '/api/wikis/7/benchmark/runs/4')).toBe(true))
+    expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument()
+    expect(screen.queryByText(/With the graph:/)).not.toBeInTheDocument()
+  })
+
+  it('proposes questions before the first benchmark, then shows them', async () => {
+    runs = []; questions = []
+    const user = await open()
+    await user.click(screen.getByRole('button', { name: 'Propose questions' }))
+    expect(await screen.findByRole('checkbox', { name: 'Question 11?' })).toBeChecked()
+    expect(sent('POST')).toEqual([{ url: 'questions/propose', body: undefined }])
+  })
+
+  it('stays where it is and says why when nothing can be proposed', async () => {
+    runs = []; questions = []; refuse = 'No question could be written from these documents. Write your own.'
+    const user = await open()
+    await user.click(screen.getByRole('button', { name: 'Propose questions' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Write your own')
+    expect(screen.getByRole('button', { name: 'Propose questions' })).toBeEnabled()
+  })
+
+  it('turns on the benchmark after each refresh', async () => {
+    const user = await open()
+    await user.click(screen.getByRole('button', { name: 'Questions (4)' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Run after each refresh' }))
+    await waitFor(() => expect(sent('PUT')).toEqual([{ url: 'settings', body: { afterRefresh: true } }]))
+  })
+
+  it('finds the benchmark that the end of a build started', async () => {
+    runs = []; questions = []
+    const view = render(<WikiBenchmark wiki={wiki} documents={documents} building />)
+    await screen.findByRole('heading', { name: 'Does the graph save time?' })
+    runs = [run({ id: 6, status: 'running', completed: 0, total: 0, summary: null, finishedUtc: null })]
+    details[6] = { run: runs[0], questions: [] }
+    view.rerender(<WikiBenchmark wiki={wiki} documents={documents} building={false} />)
+    expect(await screen.findByText('Writing the questions')).toBeInTheDocument()
+  })
+
   it('adds a question with its facts, one per line, and its source', async () => {
     const user = await open()
     await user.click(screen.getByRole('button', { name: 'Questions (4)' }))
@@ -236,7 +291,7 @@ describe('benchmark of a graph', () => {
     expect(await screen.findByText('Faster with the graph')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Run the benchmark' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Questions (4)' }))
-    expect(screen.queryByRole('button', { name: /Add|Edit|Delete/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add|Propose|Edit|Delete/ })).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Question 1?' })).toBeDisabled()
   })
 })

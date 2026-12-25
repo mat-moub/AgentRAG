@@ -66,7 +66,9 @@ Every call to the chat or embedding model is logged in the `AiUsage` table with 
 - `Benchmarks` — what the benchmarks of a graph may spend inside that budget, `test` and `admin` accounts included:
   `MaxRunUsd` for one benchmark (0.25), `MaxWindowUsd` for all of a user's benchmarks over the window (1), and
   `EstimatedQuestionUsd`, the guess used until a benchmark of the graph has measured it. The limits are checked before
-  each question, so only the question in progress can pass them; the questions already measured are kept.
+  each question, so only the question in progress can pass them; the questions already measured are kept. A benchmark
+  starts by itself after the first build of a graph, and after each refresh when its writers turn that on, but only if
+  the user has `AutomaticReserveUsd` (1) of AI budget left; it is charged to whoever asked for the build.
 - `AdminEmails` — addresses treated as admins: how the first admin is made (`Usage__AdminEmails__0=me@example.com`).
 
 Accounts are `standard`, `test` (no quota, costs still logged) or `admin` (no quota; the Administration page of the

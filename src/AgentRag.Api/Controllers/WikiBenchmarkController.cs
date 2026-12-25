@@ -1,5 +1,6 @@
 using AgentRag.Api.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AgentRag.Api.Controllers;
@@ -12,7 +13,7 @@ public record UpdateBenchmarkQuestionRequest(string? Text = null, IReadOnlyList<
 
 /// <summary>Measures what a wiki brings to searches: the same questions are asked with and without it.</summary>
 [ApiController, Authorize, Route("api/wikis/{id:int}/benchmark")]
-public class WikiBenchmarkController(WikiBenchmarkQuestions questions, WikiBenchmarkService benchmarks) : UserControllerBase
+public class WikiBenchmarkController(WikiBenchmarkQuestions questions, WikiBenchmarkProposer proposer, WikiBenchmarkService benchmarks) : UserControllerBase
 {
     [HttpGet("questions")]
     public Task<IReadOnlyList<WikiBenchmarkQuestionDto>> Questions(int id, CancellationToken ct) => questions.ListAsync(UserId, id, ct);
@@ -20,6 +21,10 @@ public class WikiBenchmarkController(WikiBenchmarkQuestions questions, WikiBench
     [HttpPost("questions")]
     public Task<WikiBenchmarkQuestionDto> AddQuestion(int id, AddBenchmarkQuestionRequest request, CancellationToken ct) =>
         questions.AddAsync(UserId, id, request.Text, request.ExpectedFacts, request.SourceDocumentId, ct);
+
+    /// <summary>Adds questions the model writes from the wiki's documents. Counts against the caller's AI budget.</summary>
+    [HttpPost("questions/propose"), DisableRequestTimeout]
+    public Task<IReadOnlyList<WikiBenchmarkQuestionDto>> ProposeQuestions(int id, CancellationToken ct) => proposer.ProposeAsync(UserId, id, ct);
 
     [HttpPatch("questions/{questionId:int}")]
     public Task<WikiBenchmarkQuestionDto> UpdateQuestion(int id, int questionId, UpdateBenchmarkQuestionRequest request, CancellationToken ct) =>
@@ -31,6 +36,12 @@ public class WikiBenchmarkController(WikiBenchmarkQuestions questions, WikiBench
         await questions.DeleteAsync(UserId, id, questionId, ct);
         return NoContent();
     }
+
+    [HttpGet("settings")]
+    public Task<WikiBenchmarkSettings> Settings(int id, CancellationToken ct) => benchmarks.SettingsAsync(UserId, id, ct);
+
+    [HttpPut("settings")]
+    public Task<WikiBenchmarkSettings> ChangeSettings(int id, WikiBenchmarkSettings settings, CancellationToken ct) => benchmarks.ChangeSettingsAsync(UserId, id, settings, ct);
 
     /// <summary>What a benchmark would cost now, and what the limits leave for it.</summary>
     [HttpGet("estimate")]

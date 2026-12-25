@@ -101,6 +101,12 @@ alternates, because the provider's cache favours the second. Keep both sides ide
   the source is cited is read from the answer without a model. `WikiBenchmarkVerdict` is the pure rule for the result.
 - `WikiBenchmarkRun.Questions` is a copy of the questions, so editing them does not change past results. The two answers to
   a question are saved together, so an interrupted run resumes at its next question.
+- `WikiBenchmarkProposer` adds up to 8 questions written by `WikiBenchmarkWriter` from what `WikiBenchmarkExcerpts` draws at
+  random: half single documents, half pairs of files joined by a link with `code` evidence. Give it document text only,
+  never page text, and pair only files of the same folder, since a question is shown to the readers of its source.
+- `WikiBenchmarkAutomation`, called by `WikiRunWorker` just before a build is saved as completed, queues a benchmark after the
+  first build, then after each refresh that changed pages when `Wiki.BenchmarkAfterRefresh` is on. That run has no questions
+  (`[]`, total 0) until it starts: the runner proposes some if the wiki has none, then copies the active ones.
 - `WikiBenchmarkWorker` runs one benchmark at a time and only while no wiki is queued or being built, which would distort times.
 - Limits are checked before each question (see `agentrag-api`); a limit ends the run as completed, with a `StopReason`.
 - An answer is shown only to readers of every document its tools returned and of the whole wiki; a question, of its source.
@@ -143,6 +149,7 @@ On screen the wiki is called **Graph** (*Graphe*, *Grafo*); code, API routes, MC
 those links come back. Evidence is heavy: ask for it (`includeEvidence`) around one page, never for a whole graph.
 - `benchmark/`: `WikiBenchmark` (results, questions, launch) over `useBenchmark`, which looks at the run in progress every few
   seconds since there is no event stream. `BenchmarkChart` draws what the graph saves around a zero line: right is better
-  whatever the measure. The thresholds in `benchmarkMeasures.ts` (4 questions, 12 active, 10 %) mirror the server's. Answers
+  whatever the measure. The thresholds in `benchmarkMeasures.ts` (4 questions, 12 active, 10 %) mirror the server's. Two benchmarks are
+  compared (`compareRuns`) only on questions with the same text and facts. Answers
   are model output: Markdown without HTML, images or links. Keep its copy to a few words beside an
   icon (`IconLine`), never sentences.

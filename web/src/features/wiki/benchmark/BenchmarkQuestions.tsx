@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CaretRightIcon, CoinsIcon, FileTextIcon, LockSimpleIcon, PencilSimpleIcon, PlusIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, CaretRightIcon, CoinsIcon, FileTextIcon, LockSimpleIcon, PencilSimpleIcon, PlusIcon, SparkleIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react'
 import type { BenchmarkQuestion, Doc } from '../../../api'
 import { Button, Dialog, DialogFooter, IconButton } from '../../../components/ui'
 import { useI18n } from '../../../i18n'
@@ -16,11 +16,13 @@ export function BenchmarkQuestions({ wikiId, questions, documents, state, canWri
   const b = t.benchmark
   const [editing, setEditing] = useState<BenchmarkQuestion | 'new' | null>(null)
   const [removing, setRemoving] = useState<BenchmarkQuestion | null>(null)
+  const [proposing, setProposing] = useState(false)
+  const propose = () => { setProposing(true); void state.propose().finally(() => setProposing(false)) }
   const active = questions.filter(question => question.enabled).length
   const full = active >= maxActiveQuestions
   return <section aria-label={b.questionList} className="space-y-2">
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-52">
         <h3 className="text-lg font-semibold tracking-tight">{b.activeQuestions(active, maxActiveQuestions)}</h3>
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm leading-6 text-muted">
           {state.estimate && active > 0 && <IconLine icon={CoinsIcon}>≈ {formatCost(state.estimate.costUsd)}</IconLine>}
@@ -28,10 +30,17 @@ export function BenchmarkQuestions({ wikiId, questions, documents, state, canWri
           {!canWrite && <IconLine icon={LockSimpleIcon}>{b.readOnly}</IconLine>}
         </p>
       </div>
-      {canWrite && <Button variant="secondary" onClick={() => setEditing('new')}><PlusIcon size={18} aria-hidden />{b.add}</Button>}
+      {canWrite && <div className="flex gap-2">
+        <Button variant="secondary" disabled={state.busy} onClick={propose}><SparkleIcon size={18} aria-hidden />{proposing ? b.proposing : b.propose}</Button>
+        <Button variant="secondary" onClick={() => setEditing('new')}><PlusIcon size={18} aria-hidden />{b.add}</Button>
+      </div>}
     </div>
+    {state.settings && <label className="flex min-h-11 w-fit items-center gap-3.5 text-sm">
+      <input type="checkbox" checked={state.settings.afterRefresh} disabled={!canWrite || state.busy} onChange={event => void state.measureAfterRefresh(event.target.checked)} className="size-5 shrink-0 accent-primary" />
+      <IconLine icon={ArrowsClockwiseIcon}>{b.afterRefresh}</IconLine>
+    </label>}
     {questions.length === 0 ? <p className="border-t border-line py-6 text-muted">{b.noQuestions}</p>
-      : <ul>{questions.map(question => <li key={question.id} className="flex items-start gap-x-3.5 border-b border-line pt-4 pb-1">
+      : <ul className="border-t border-line">{questions.map(question => <li key={question.id} className="flex items-start gap-x-3.5 border-b border-line pt-4 pb-1">
         <input id={`benchmark-question-${question.id}`} type="checkbox" checked={question.enabled} disabled={!canWrite || state.busy || (full && !question.enabled)}
           title={full && !question.enabled ? b.full(maxActiveQuestions) : undefined} onChange={event => void state.enable(question.id, event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
         <div className={`min-w-0 flex-1 basis-0 ${question.enabled ? '' : 'opacity-60'}`}>

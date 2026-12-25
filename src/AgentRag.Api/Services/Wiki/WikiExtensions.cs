@@ -46,6 +46,10 @@ public static class WikiExtensions
         services.AddScoped(BenchmarkAgent);
         services.AddScoped<WikiBenchmarkJudge>();
         services.AddScoped<WikiBenchmarkRunner>();
+        services.AddScoped<WikiBenchmarkExcerpts>();
+        services.AddScoped<WikiBenchmarkWriter>();
+        services.AddScoped<WikiBenchmarkProposer>();
+        services.AddScoped<WikiBenchmarkAutomation>();
         return services;
     }
 

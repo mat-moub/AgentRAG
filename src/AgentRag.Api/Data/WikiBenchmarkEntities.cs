@@ -37,7 +37,8 @@ public class WikiBenchmarkRun
     public string Status { get; set; } = WikiRunStatus.Queued;
     /// <summary>One of <see cref="WikiBenchmarkStops"/> when a limit ended the benchmark early.</summary>
     public string? StopReason { get; set; }
-    /// <summary>JSON copy of the questions when the benchmark was asked for: editing them later does not change its results.</summary>
+    /// <summary>JSON copy of the questions when the benchmark was asked for: editing them later does not change its results.
+    /// Empty for a benchmark queued after a build, until it starts.</summary>
     public string Questions { get; set; } = "[]";
     /// <summary>Questions tried, whether or not they could be measured.</summary>
     public int Completed { get; set; }

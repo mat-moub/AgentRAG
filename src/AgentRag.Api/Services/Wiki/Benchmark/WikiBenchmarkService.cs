@@ -25,6 +25,9 @@ public sealed record WikiBenchmarkMeasuredQuestion(int Position, string Text, IR
     WikiBenchmarkAnswerDto WithoutGraph, WikiBenchmarkAnswerDto WithGraph);
 public sealed record WikiBenchmarkRunDetail(WikiBenchmarkRunDto Run, IReadOnlyList<WikiBenchmarkMeasuredQuestion> Questions);
 
+/// <param name="AfterRefresh">Measures the wiki again after each refresh, on the budget of whoever refreshed it.</param>
+public sealed record WikiBenchmarkSettings(bool AfterRefresh);
+
 /// <summary>Queues, reads and cancels the benchmarks of a wiki; <see cref="WikiBenchmarkWorker"/> executes them.</summary>
 public sealed class WikiBenchmarkService(AppDbContext db, WikiAccess wikiAccess, QuotaService quotas, WikiBenchmarkEstimate estimate, WikiBenchmarkQueue queue)
 {
@@ -38,12 +41,22 @@ public sealed class WikiBenchmarkService(AppDbContext db, WikiAccess wikiAccess,
         return new(questions, questions * await estimate.PerQuestionAsync(wikiId, ct), Math.Max(0, allowance.RemainingUsd), allowance.Limit);
     }
 
+    public async Task<WikiBenchmarkSettings> SettingsAsync(string userId, int wikiId, CancellationToken ct) =>
+        new((await wikiAccess.RequireAsync(userId, wikiId, ct)).Wiki.BenchmarkAfterRefresh);
+
+    public async Task<WikiBenchmarkSettings> ChangeSettingsAsync(string userId, int wikiId, WikiBenchmarkSettings settings, CancellationToken ct)
+    {
+        var (wiki, _) = await wikiAccess.RequireAsync(userId, wikiId, ct, write: true);
+        wiki.BenchmarkAfterRefresh = settings.AfterRefresh;
+        await db.SaveChangesAsync(ct);
+        return settings;
+    }
+
     public async Task<WikiBenchmarkRunDto> StartAsync(string userId, int wikiId, CancellationToken ct)
     {
         var (_, snapshot) = await wikiAccess.RequireAsync(userId, wikiId, ct, write: true);
         if (!await db.WikiPages.AnyAsync(p => p.WikiId == wikiId, ct)) throw new LibraryException(409, "Build this wiki before measuring it.");
-        var questions = await WikiBenchmarkQuestions.Visible(db, snapshot, wikiId).Where(q => q.Enabled).OrderBy(q => q.Id)
-            .Select(q => new BenchmarkQuestion(q.Text, q.ExpectedFacts, q.SourceDocumentId)).ToArrayAsync(ct);
+        var questions = await WikiBenchmarkQuestions.ActiveAsync(db, snapshot, wikiId, ct);
         if (questions.Length == 0) throw new LibraryException(400, "Add a question to the benchmark first.");
         if (await db.WikiBenchmarkRuns.AnyAsync(r => r.WikiId == wikiId && (r.Status == WikiRunStatus.Queued || r.Status == WikiRunStatus.Running), ct))
             throw new LibraryException(409, "A benchmark of this wiki is already running.");

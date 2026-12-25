@@ -59,6 +59,20 @@ export function formatChange(without: number, withGraph: number) {
   return change === 0 ? '=' : `${change > 0 ? '+' : '\u2212'}${formatNumber(Math.abs(change), { style: 'percent' })}`
 }
 
+const median = (values: number[]) => {
+  const sorted = values.toSorted((a, b) => a - b)
+  return (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2
+}
+
+/** Median times with the graph in two benchmarks, over the questions both asked with the same facts; null when there are none. */
+export function compareRuns(previous: MeasuredQuestion[], current: MeasuredQuestion[]) {
+  const key = (question: MeasuredQuestion) => JSON.stringify([question.text, question.expectedFacts])
+  const before = new Map(previous.map(question => [key(question), question.withGraph.durationMs]))
+  const common = current.filter(question => before.has(key(question)))
+  if (common.length === 0) return null
+  return { questions: common.length, before: median(common.map(question => before.get(key(question))!)), after: median(common.map(question => question.withGraph.durationMs)) }
+}
+
 export const formatShare = (found: number, total: number) => `${formatNumber(found)}/${formatNumber(total)}`
 
 /** Facts found without then with the graph, once when they are the same. */

@@ -531,6 +531,9 @@ namespace AgentRag.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("BenchmarkAfterRefresh")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("CreatedById")
                         .HasColumnType("text");
 

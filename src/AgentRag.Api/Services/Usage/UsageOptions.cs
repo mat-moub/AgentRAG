@@ -40,7 +40,7 @@ public sealed class UsageOptions
             return $"Usage:Plans:{plan} must not hold negative limits.";
         if (Pricing.FirstOrDefault(p => p.Value.InputPerMillion < 0 || p.Value.CachedInputPerMillion < 0 || p.Value.OutputPerMillion < 0 || p.Value.PerThousandPages < 0) is { Key: { } priced })
             return $"Usage:Pricing:{priced} must not hold negative prices.";
-        if (Benchmarks.MaxRunUsd < 0 || Benchmarks.MaxWindowUsd < 0 || Benchmarks.EstimatedQuestionUsd <= 0)
+        if (Benchmarks.MaxRunUsd < 0 || Benchmarks.MaxWindowUsd < 0 || Benchmarks.AutomaticReserveUsd < 0 || Benchmarks.EstimatedQuestionUsd <= 0)
             return "Usage:Benchmarks must not hold negative limits, and needs a positive EstimatedQuestionUsd.";
         var unpriced = models.Where(m => !string.IsNullOrWhiteSpace(m)).Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(m => AiPricing.Find(Pricing, m!) is null).ToList();
@@ -66,6 +66,8 @@ public sealed class BenchmarkLimits
     public decimal MaxWindowUsd { get; set; } = 1;
     /// <summary>Cost of a question asked with and without the wiki, until a benchmark has measured it.</summary>
     public decimal EstimatedQuestionUsd { get; set; } = 0.011m;
+    /// <summary>AI budget a user must have left for a benchmark to start by itself after a build.</summary>
+    public decimal AutomaticReserveUsd { get; set; } = 1;
 }
 
 public sealed class ModelPrice

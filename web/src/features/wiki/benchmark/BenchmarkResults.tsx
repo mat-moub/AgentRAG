@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowsClockwiseIcon, CalendarBlankIcon, CheckCircleIcon, ClockCounterClockwiseIcon, EqualsIcon, EyeSlashIcon, HandPalmIcon, HourglassMediumIcon, LightningIcon, TrendDownIcon, TrendUpIcon, WarningIcon } from '@phosphor-icons/react'
+import { ArrowsClockwiseIcon, CalendarBlankIcon, CheckCircleIcon, ClockCounterClockwiseIcon, EqualsIcon, EyeSlashIcon, HandPalmIcon, HourglassMediumIcon, LightningIcon, ListChecksIcon, TrendDownIcon, TrendUpIcon, WarningIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import type { BenchmarkRun, BenchmarkRunDetail, BenchmarkSummary, MeasuredQuestion, Wiki } from '../../../api'
 import { wikiRunActive } from '../../../api'
@@ -7,21 +7,23 @@ import { formatDate, formatDateTimeShort, useI18n } from '../../../i18n'
 import type { Messages } from '../../../i18n'
 import { BenchmarkAnswers } from './BenchmarkAnswers'
 import { BenchmarkChart } from './BenchmarkChart'
-import { formatChange, formatCost, formatFacts, formatMeasure, formatShare, minQuestions } from './benchmarkMeasures'
+import { compareRuns, formatChange, formatCost, formatFacts, formatMeasure, formatShare, minQuestions } from './benchmarkMeasures'
 import { IconLine } from './IconLine'
 import { measureIcons } from './measureIcons'
 
 const verdictIcons: Record<BenchmarkSummary['verdict'], Icon> = { faster: LightningIcon, slower: HourglassMediumIcon, less_accurate: WarningIcon, unclear: EqualsIcon }
 
 /** The benchmark on screen, then the list of the last ones. */
-export function BenchmarkResults({ wiki, runs, detail, onShow }: { wiki: Wiki; runs: BenchmarkRun[]; detail: BenchmarkRunDetail | null; onShow: (runId: number) => void }) {
+export function BenchmarkResults({ wiki, runs, detail, previous, onShow }: {
+  wiki: Wiki; runs: BenchmarkRun[]; detail: BenchmarkRunDetail | null; previous: BenchmarkRunDetail | null; onShow: (runId: number) => void
+}) {
   const { t } = useI18n()
   const [opened, setOpened] = useState<MeasuredQuestion | null>(null)
   const last = runs.find(run => !wikiRunActive(run))
   const measured = runs.filter(run => run.summary && !wikiRunActive(run))
   return <>
     {last && !last.summary && <p role="status" ><IconLine icon={WarningIcon}>{unmeasured(t, last)}</IconLine></p>}
-    {detail?.run.summary && <Measured wiki={wiki} run={detail.run} summary={detail.run.summary} questions={detail.questions} onOpen={setOpened} />}
+    {detail?.run.summary && <Measured wiki={wiki} run={detail.run} summary={detail.run.summary} questions={detail.questions} previous={previous} onOpen={setOpened} />}
     {!detail && measured.length > 0 && <p role="status" className="text-sm text-muted">{t.benchmark.loading}</p>}
     {measured.length > 1 && <History runs={measured} shown={detail?.run.id} onShow={onShow} />}
     {opened && <BenchmarkAnswers question={opened} onClose={() => setOpened(null)} />}
@@ -39,7 +41,9 @@ function stopped(t: Messages, { status, stopReason, completed, total }: Benchmar
   return `${t.benchmark.cancelled(completed, total)}${stopReason ? ` (${t.benchmark.stopped[stopReason]})` : ''}`
 }
 
-function Measured({ wiki, run, summary, questions, onOpen }: { wiki: Wiki; run: BenchmarkRun; summary: BenchmarkSummary; questions: MeasuredQuestion[]; onOpen: (question: MeasuredQuestion) => void }) {
+function Measured({ wiki, run, summary, questions, previous, onOpen }: {
+  wiki: Wiki; run: BenchmarkRun; summary: BenchmarkSummary; questions: MeasuredQuestion[]; previous: BenchmarkRunDetail | null; onOpen: (question: MeasuredQuestion) => void
+}) {
   const { t } = useI18n()
   const b = t.benchmark
   const { without, with: graph } = summary
@@ -65,8 +69,21 @@ function Measured({ wiki, run, summary, questions, onOpen }: { wiki: Wiki; run: 
       <Figure icon={CheckCircleIcon} label={b.factsFound} value={formatShare(graph.foundFacts, summary.expectedFacts)} detail={[formatShare(without.foundFacts, summary.expectedFacts), formatShare(graph.foundFacts, summary.expectedFacts)]} />
       <Figure icon={measureIcons.cost} label={b.measures.cost} value={formatChange(without.meanCostUsd, graph.meanCostUsd)} detail={[formatCost(without.meanCostUsd), formatCost(graph.meanCostUsd)]} />
     </dl>
+    {previous && <Since previous={previous} questions={questions} />}
     <BenchmarkChart questions={questions} onOpen={onOpen} />
   </section>
+}
+
+/** How the time with the graph moved since the benchmark before, on the questions both asked. */
+function Since({ previous, questions }: { previous: BenchmarkRunDetail; questions: MeasuredQuestion[] }) {
+  const { t } = useI18n()
+  const compared = compareRuns(previous.questions, questions)
+  if (!compared) return null
+  return <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm leading-6 text-muted">
+    <IconLine icon={ClockCounterClockwiseIcon}>{t.benchmark.since(formatDate(previous.run.finishedUtc ?? previous.run.createdUtc))}</IconLine>
+    <IconLine icon={measureIcons.time} className="text-ink">{t.benchmark.withGraphTime(`${formatMeasure('time', compared.before)} → ${formatMeasure('time', compared.after)}`)}</IconLine>
+    <IconLine icon={ListChecksIcon}>{t.benchmark.common(compared.questions)}</IconLine>
+  </p>
 }
 
 /** One measure: its change, then its value without and with the graph. */

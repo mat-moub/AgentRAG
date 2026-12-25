@@ -17,7 +17,7 @@ import { useBenchmark } from './useBenchmark'
  */
 export function WikiBenchmark({ wiki, documents, building }: { wiki: Wiki; documents: Doc[]; building: boolean }) {
   const { t } = useI18n()
-  const state = useBenchmark(wiki.id)
+  const state = useBenchmark(wiki.id, building)
   const { questions, runs, active, error, busy } = state
   const [tab, setTab] = useState<'results' | 'questions'>('results')
   const [launching, setLaunching] = useState(false)
@@ -38,8 +38,9 @@ export function WikiBenchmark({ wiki, documents, building }: { wiki: Wiki; docum
     {tab === 'questions' ? <BenchmarkQuestions wikiId={wiki.id} questions={questions} documents={documents} state={state} canWrite={canWrite} />
       : <>
         {active && <BenchmarkProgress run={active} detail={state.progress} building={building} />}
-        {runs.length === 0 ? <BenchmarkIntro questions={questions} canWrite={canWrite} launch={launch} onQuestions={() => setTab('questions')} />
-          : <BenchmarkResults wiki={wiki} runs={runs} detail={state.detail} onShow={state.show} />}
+        {runs.length === 0 ? <BenchmarkIntro questions={questions} canWrite={canWrite} launch={launch} busy={busy} onQuestions={() => setTab('questions')}
+          onPropose={() => void state.propose().then(proposed => { if (proposed) setTab('questions') })} />
+          : <BenchmarkResults wiki={wiki} runs={runs} detail={state.detail} previous={state.previous} onShow={state.show} />}
       </>}
     {launching && <BenchmarkLaunch estimate={state.estimate} building={building} busy={busy} onClose={() => setLaunching(false)}
       onConfirm={() => void state.start().then(started => { setLaunching(false); if (started) setTab('results') })} />}

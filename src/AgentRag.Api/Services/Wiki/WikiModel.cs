@@ -215,7 +215,7 @@ public class WikiModel(IChatClient chat, IOptions<WikiOptions> options, ILogger<
                  "Candidate code pages (slug | title | kind | summary):\n" +
                  string.Join('\n', candidates.Select(p => $"- {p.Slug} | {p.Title} | {p.Kind} | {p.Summary}")), options.Value.WriteModel, tools, ct);
 
-    private static string Language(string language) => language is "auto" or ""
+    internal static string Language(string language) => language is "auto" or ""
         ? "Write in the main language of the source material."
         : $"Write in this language: {language}.";
 
