@@ -8,11 +8,12 @@ import { IconLine } from './IconLine'
 export function BenchmarkProgress({ run: listed, detail, building }: { run: BenchmarkRun; detail: BenchmarkRunDetail | null; building: boolean }) {
   const { t } = useI18n()
   const run = detail?.run ?? listed
-  const waiting = run.status === 'queued'
+  let title = t.benchmark.question(Math.min(run.completed + 1, run.total), run.total)
+  if (run.status === 'queued') title = building ? t.benchmark.waitingForBuild : t.benchmark.waiting
+  else if (run.total === 0) title = t.benchmark.writing
   return <section aria-label={t.benchmark.inProgress} className="space-y-3 border-b border-line pb-6">
-    <h3 role="status" className="text-lg font-semibold tracking-tight">{waiting ? building ? t.benchmark.waitingForBuild : t.benchmark.waiting
-      : t.benchmark.question(Math.min(run.completed + 1, run.total), run.total)}</h3>
-    <div role="progressbar" aria-label={t.benchmark.inProgress} aria-valuemin={0} aria-valuemax={run.total} aria-valuenow={run.completed} className="h-2 max-w-2xl overflow-hidden rounded-full bg-subtle">
+    <h3 role="status" className="text-lg font-semibold tracking-tight">{title}</h3>
+    <div role="progressbar" aria-label={t.benchmark.inProgress} aria-valuemin={0} aria-valuemax={Math.max(1, run.total)} aria-valuenow={run.completed} className="h-2 max-w-2xl overflow-hidden rounded-full bg-subtle">
       <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${100 * run.completed / Math.max(1, run.total)}%` }} />
     </div>
     <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm leading-6 text-muted">

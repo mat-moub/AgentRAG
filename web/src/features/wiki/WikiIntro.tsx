@@ -2,8 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   ArrowDownIcon, ArrowRightIcon, ArrowsClockwiseIcon, BookOpenTextIcon, BrainIcon, CheckCircleIcon, ClockIcon, CodeIcon,
-  FileTextIcon, GitBranchIcon, GraphIcon, MagnifyingGlassIcon, PlugsConnectedIcon, XCircleIcon,
-} from '@phosphor-icons/react'
+  FileTextIcon, GitBranchIcon, GraphIcon, MagnifyingGlassIcon, PlugsConnectedIcon, XCircleIcon, TimerIcon } from '@phosphor-icons/react'
 import { Button, Field, Notice } from '../../components/ui'
 import { Mascot } from '../../components/Mascot'
 import type * as api from '../../api'
@@ -147,6 +146,7 @@ export function WikiIntro({ folder, wiki, busy, error, onCreate, onBuild }: {
             {wiki && canAct && <p className="text-sm leading-6 text-muted">{t.wikiIntro.readyText}</p>}
             {error && <Notice>{error}</Notice>}
             {action}
+            {canAct && <p className="flex gap-2 text-sm leading-6 text-muted"><TimerIcon size={18} aria-hidden className="mt-0.5 shrink-0" />{t.wikiIntro.benchmarkAfter}</p>}
           </div>
         </div>
       </header>

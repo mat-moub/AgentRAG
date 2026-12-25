@@ -13,7 +13,7 @@ public sealed record BenchmarkQuestion(string Text, string[] ExpectedFacts, int?
 /// benchmark that is interrupted resumes at its next question.
 /// </summary>
 public sealed class WikiBenchmarkRunner(AppDbContext db, WikiAccess wikiAccess, QuotaService quotas, WikiBenchmarkEstimate estimate,
-    WikiBenchmarkAgent agent, WikiBenchmarkJudge judge, ILogger<WikiBenchmarkRunner> logger)
+    WikiBenchmarkProposer proposer, WikiBenchmarkAgent agent, WikiBenchmarkJudge judge, ILogger<WikiBenchmarkRunner> logger)
 {
     /// <returns>False when a build is waiting: the benchmark goes back to the queue, since a build would distort its times.</returns>
     public async Task<bool> RunAsync(int runId, CancellationToken ct)
@@ -22,6 +22,12 @@ public sealed class WikiBenchmarkRunner(AppDbContext db, WikiAccess wikiAccess, 
         (run.Status, run.StartedUtc) = (WikiRunStatus.Running, run.StartedUtc ?? DateTime.UtcNow);
         await db.SaveChangesAsync(ct);
         var questions = JsonSerializer.Deserialize<BenchmarkQuestion[]>(run.Questions)!;
+        if (questions.Length == 0)
+        {
+            if (await WikiBuildsAsync(db, ct)) return false;
+            try { questions = await PrepareAsync(run, ct); }
+            catch (LibraryException ex) when (LibraryException.IsAiBudgetExhausted(ex)) { run.StopReason = WikiBenchmarkStops.Budget; }
+        }
         var measured = (await db.WikiBenchmarkResults.Where(r => r.RunId == runId).Select(r => r.Position).ToListAsync(ct)).ToHashSet();
         run.Completed = measured.Count;
         var expected = await estimate.PerQuestionAsync(run.WikiId, ct);
@@ -61,6 +67,18 @@ public sealed class WikiBenchmarkRunner(AppDbContext db, WikiAccess wikiAccess, 
         if (measured.Count == 0 && run.StopReason is null) throw new InvalidOperationException("No question of the benchmark could be measured.");
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    /// <summary>The questions of a benchmark queued after a build, written now when the wiki has none.</summary>
+    private async Task<BenchmarkQuestion[]> PrepareAsync(WikiBenchmarkRun run, CancellationToken ct)
+    {
+        var (_, snapshot) = await wikiAccess.RequireAsync(run.RequestedById, run.WikiId, ct, write: true);
+        if (!await db.WikiBenchmarkQuestions.AnyAsync(q => q.WikiId == run.WikiId, ct)) await proposer.AddAsync(run.RequestedById, run.WikiId, run.Id, ct);
+        var questions = await WikiBenchmarkQuestions.ActiveAsync(db, snapshot, run.WikiId, ct);
+        if (questions.Length == 0) throw new LibraryException(409, WikiBenchmarkProposer.NothingProposed);
+        (run.Questions, run.Total) = (JsonSerializer.Serialize(questions), questions.Length);
+        await db.SaveChangesAsync(ct);
+        return questions;
     }
 
     /// <summary>True while a wiki is being built, or waits to be: benchmarks give way to builds.</summary>

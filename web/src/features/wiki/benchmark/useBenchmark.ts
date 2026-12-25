@@ -6,13 +6,16 @@ const POLL_MS = 4000
 
 /**
  * The benchmark of a wiki: its questions, its runs and what one would cost now. `detail` is the run on screen: the one
- * chosen with `show`, else the last one that measured something. `progress` follows the run in progress.
+ * chosen with `show`, else the last one that measured something; `previous` is the one measured before it. `progress` follows the run in progress.
+ * The end of a build (`building`) may have queued a benchmark, so everything is read again then.
  */
-export function useBenchmark(wikiId: number) {
+export function useBenchmark(wikiId: number, building: boolean) {
   const [questions, setQuestions] = useState<api.BenchmarkQuestion[] | null>(null)
   const [runs, setRuns] = useState<api.BenchmarkRun[]>([])
   const [estimate, setEstimate] = useState<api.BenchmarkEstimate | null>(null)
+  const [settings, setSettings] = useState<api.BenchmarkSettings | null>(null)
   const [detail, setDetail] = useState<api.BenchmarkRunDetail | null>(null)
+  const [previous, setPrevious] = useState<api.BenchmarkRunDetail | null>(null)
   const [progress, setProgress] = useState<api.BenchmarkRunDetail | null>(null)
   const [chosen, setChosen] = useState<number | null>(null)
   const [error, setError] = useState('')
@@ -20,17 +23,18 @@ export function useBenchmark(wikiId: number) {
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     try {
-      const [nextQuestions, nextRuns, nextEstimate] = await Promise.all([
-        api.listBenchmarkQuestions(wikiId, signal), api.listBenchmarkRuns(wikiId, signal), api.getBenchmarkEstimate(wikiId, signal)])
+      const [nextQuestions, nextRuns, nextEstimate, nextSettings] = await Promise.all([
+        api.listBenchmarkQuestions(wikiId, signal), api.listBenchmarkRuns(wikiId, signal), api.getBenchmarkEstimate(wikiId, signal),
+        api.getBenchmarkSettings(wikiId, signal)])
       if (signal?.aborted) return
-      setQuestions(nextQuestions); setRuns(nextRuns); setEstimate(nextEstimate); setError('')
+      setQuestions(nextQuestions); setRuns(nextRuns); setEstimate(nextEstimate); setSettings(nextSettings); setError('')
     } catch (e) { if (!signal?.aborted) setError(api.errorMessage(e)) }
   }, [wikiId])
   useEffect(() => {
     const controller = new AbortController()
     const timer = window.setTimeout(() => { void reload(controller.signal) }, 0)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [reload])
+  }, [reload, building])
 
   const active = runs.find(run => api.wikiRunActive(run)) ?? null
   const activeId = active?.id
@@ -54,7 +58,8 @@ export function useBenchmark(wikiId: number) {
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [wikiId, activeId, reload])
 
-  const shownId = chosen ?? runs.find(run => run.summary && !api.wikiRunActive(run))?.id
+  const measured = runs.filter(run => run.summary && !api.wikiRunActive(run))
+  const shownId = chosen ?? measured[0]?.id
   useEffect(() => {
     if (shownId === undefined) return
     const controller = new AbortController()
@@ -63,6 +68,17 @@ export function useBenchmark(wikiId: number) {
       .catch(e => { if (!controller.signal.aborted) setError(api.errorMessage(e)) })
     return () => controller.abort()
   }, [wikiId, shownId])
+
+  // The benchmark measured before the one on screen, to compare them. Only an extra: its absence says nothing.
+  const previousId = measured[measured.findIndex(run => run.id === shownId) + 1]?.id
+  useEffect(() => {
+    if (shownId === undefined || previousId === undefined) return
+    const controller = new AbortController()
+    api.getBenchmarkRun(wikiId, previousId, controller.signal)
+      .then(next => { if (!controller.signal.aborted) setPrevious(next) })
+      .catch(() => { /* the results stay readable without the comparison */ })
+    return () => controller.abort()
+  }, [wikiId, shownId, previousId])
 
   /** Runs a change, then reads everything again; true once it is done. */
   async function change(action: () => Promise<unknown>) {
@@ -77,11 +93,14 @@ export function useBenchmark(wikiId: number) {
     finally { setBusy(false) }
   }
   return {
-    questions, runs, estimate, active, error, busy, show: setChosen, reload,
+    questions, runs, estimate, settings, active, error, busy, show: setChosen, reload,
     detail: detail?.run.id === shownId ? detail : null,
+    previous: previous && previous.run.id === previousId ? previous : null,
     progress: progress?.run.id === activeId ? progress : null,
     start: () => change(() => api.startBenchmark(wikiId)),
     cancel: () => change(() => activeId === undefined ? Promise.resolve() : api.cancelBenchmark(wikiId, activeId)),
+    propose: () => change(() => api.proposeBenchmarkQuestions(wikiId)),
+    measureAfterRefresh: (afterRefresh: boolean) => change(() => api.saveBenchmarkSettings(wikiId, { afterRefresh })),
     enable: (id: number, enabled: boolean) => change(() => api.updateBenchmarkQuestion(wikiId, id, { enabled })),
     remove: (id: number) => change(() => api.deleteBenchmarkQuestion(wikiId, id)),
   }

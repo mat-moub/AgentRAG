@@ -19,6 +19,8 @@ public class Wiki
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     /// <summary>The user who created the wiki: it counts in that user's wiki quota.</summary>
     public string? CreatedById { get; set; }
+    /// <summary>Measures the wiki again after each refresh, on the budget of whoever refreshed it. The first build is always measured.</summary>
+    public bool BenchmarkAfterRefresh { get; set; }
 }
 
 public static class WikiPageKinds

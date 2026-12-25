@@ -82,6 +82,7 @@
   <data name="Add a question to the benchmark first." xml:space="preserve"><value>Ajoutez d'abord une question au benchmark.</value></data>
   <data name="A benchmark of this wiki is already running." xml:space="preserve"><value>Un benchmark de ce graphe est déjà en cours.</value></data>
   <data name="Your benchmarks have spent what they may for now. It frees up as older spending leaves the rolling window." xml:space="preserve"><value>Vos benchmarks ont atteint leur limite de dépense pour le moment. Elle se libère à mesure que les dépenses anciennes sortent de la fenêtre glissante.</value></data>
+  <data name="No question could be written from these documents. Write your own." xml:space="preserve"><value>Aucune question n’a pu être tirée de ces documents. Écrivez les vôtres.</value></data>
   <data name="The benchmark failed. Try again later." xml:space="preserve"><value>Le benchmark a échoué. Réessayez plus tard.</value></data>
   <data name="This page is unavailable." xml:space="preserve"><value>Cette page n'est pas disponible.</value></data>
   <data name="Give a page slug, a document ID or a file path." xml:space="preserve"><value>Indiquez un identifiant de page, un ID de document ou un chemin de fichier.</value></data>

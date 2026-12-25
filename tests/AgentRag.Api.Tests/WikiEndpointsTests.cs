@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -27,6 +28,7 @@ public class WikiEndpointsTests
     [InlineData("/benchmark/questions")]
     [InlineData("/benchmark/runs")]
     [InlineData("/benchmark/estimate")]
+    [InlineData("/benchmark/settings")]
     public async Task Get_IsOpenToReaders_AndNotFoundForOthers(string path)
     {
         await using var host = await Host.StartAsync(built: true);
@@ -114,6 +116,20 @@ public class WikiEndpointsTests
         var cancelled = await (await writer.PostAsync($"{runs}/{started.Id}/cancel", null)).Content.ReadFromJsonAsync<WikiBenchmarkRunDto>(Json);
         Assert.Equal(WikiRunStatus.Cancelled, cancelled!.Status);
         Assert.Equal(HttpStatusCode.NoContent, (await writer.DeleteAsync($"{questions}/{added.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task BenchmarkSettings_AreChangedByWritersOnly()
+    {
+        await using var host = await Host.StartAsync();
+        var (writer, reader) = (host.Client(WikiLibrary.Writer), host.Client(WikiLibrary.Reader));
+        var settings = host.Wiki + "/benchmark/settings";
+
+        Assert.False((await reader.GetFromJsonAsync<WikiBenchmarkSettings>(settings, Json))!.AfterRefresh);
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.PutAsJsonAsync(settings, new WikiBenchmarkSettings(true))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await writer.PutAsJsonAsync(settings, new WikiBenchmarkSettings(true))).StatusCode);
+        Assert.True((await reader.GetFromJsonAsync<WikiBenchmarkSettings>(settings, Json))!.AfterRefresh);
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.PostAsync(host.Wiki + "/benchmark/questions/propose", null)).StatusCode);
     }
 
     [Fact]
@@ -306,6 +322,7 @@ public class WikiEndpointsTests
             builder.Services.AddLibrary().AddWikiQueries().AddWikiBenchmarks();
             builder.Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new UsageOptions { Plans = { ["free"] = new() { AiBudgetUsd = 5 } } }));
             builder.Services.AddScoped<QuotaService>();
+            builder.Services.AddSingleton<IChatClient>(new BenchmarkChatClient(clock, library.SpecId));
             builder.Services.AddSingleton(library.Queue);
             builder.Services.AddSingleton(library.Embeddings);
             builder.Services.AddControllers(o => o.Filters.Add<LibraryExceptionFilter>()).AddApplicationPart(typeof(WikiController).Assembly);

@@ -5,6 +5,8 @@ import type { WikiRunStatus } from './wiki'
 export interface BenchmarkQuestion { id: number; text: string; expectedFacts: string[]; sourceDocumentId: number | null; enabled: boolean }
 /** Null or left out does not change; a `sourceDocumentId` of 0 removes the source. */
 export interface BenchmarkQuestionChanges { text?: string; expectedFacts?: string[]; sourceDocumentId?: number | null; enabled?: boolean }
+/** `afterRefresh` starts a benchmark after each refresh of the graph; the first build always starts one. */
+export interface BenchmarkSettings { afterRefresh: boolean }
 /** The limit that applies: of one benchmark, of all the user's benchmarks over the budget window, or the AI budget. */
 export type BenchmarkLimit = 'run_limit' | 'window_limit' | 'budget'
 /** `costUsd` is for all the active questions, `availableUsd` what a benchmark started now may spend. */
@@ -17,6 +19,7 @@ export interface BenchmarkSummary {
   without: BenchmarkSide; with: BenchmarkSide
 }
 export interface BenchmarkRun {
+  /** `total` is 0 until a benchmark that started by itself has its questions. */
   id: number; status: WikiRunStatus; stopReason: BenchmarkLimit | null; completed: number; total: number; costUsd: number
   createdUtc: string; startedUtc: string | null; finishedUtc: string | null; error: string | null
   /** Null until a question the user may see was measured; `hiddenQuestions` rest on documents they cannot read. */
@@ -34,9 +37,14 @@ const path = (wikiId: number, rest: string) => `/api/wikis/${wikiId}/benchmark/$
 export const listBenchmarkQuestions = (wikiId: number, signal?: AbortSignal) => request<BenchmarkQuestion[]>(path(wikiId, 'questions'), { signal })
 export const addBenchmarkQuestion = (wikiId: number, question: BenchmarkQuestionChanges) =>
   request<BenchmarkQuestion>(path(wikiId, 'questions'), { method: 'POST', body: JSON.stringify(question) })
+/** Adds questions the model writes from the documents; answers with those it added. */
+export const proposeBenchmarkQuestions = (wikiId: number) => request<BenchmarkQuestion[]>(path(wikiId, 'questions/propose'), { method: 'POST' })
 export const updateBenchmarkQuestion = (wikiId: number, id: number, changes: BenchmarkQuestionChanges) =>
   request<BenchmarkQuestion>(path(wikiId, `questions/${id}`), { method: 'PATCH', body: JSON.stringify(changes) })
 export const deleteBenchmarkQuestion = (wikiId: number, id: number) => request<void>(path(wikiId, `questions/${id}`), { method: 'DELETE' })
+export const getBenchmarkSettings = (wikiId: number, signal?: AbortSignal) => request<BenchmarkSettings>(path(wikiId, 'settings'), { signal })
+export const saveBenchmarkSettings = (wikiId: number, settings: BenchmarkSettings) =>
+  request<BenchmarkSettings>(path(wikiId, 'settings'), { method: 'PUT', body: JSON.stringify(settings) })
 export const getBenchmarkEstimate = (wikiId: number, signal?: AbortSignal) => request<BenchmarkEstimate>(path(wikiId, 'estimate'), { signal })
 export const startBenchmark = (wikiId: number) => request<BenchmarkRun>(path(wikiId, 'runs'), { method: 'POST' })
 export const listBenchmarkRuns = (wikiId: number, signal?: AbortSignal) => request<BenchmarkRun[]>(path(wikiId, 'runs'), { signal })

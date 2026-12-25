@@ -17,6 +17,7 @@ public sealed class WikiBenchmarkQuestions(AppDbContext db, WikiAccess wikiAcces
     public const int MaxTextLength = 500;
     public const int MaxFacts = 8;
     public const int MaxFactLength = 300;
+    internal const string TooMany = "A benchmark holds at most 50 questions. Delete one to add another.";
 
     /// <summary>A question tells what its source says: it is hidden from those who cannot read it.</summary>
     internal static IQueryable<WikiBenchmarkQuestion> Visible(AppDbContext db, LibrarySnapshot snapshot, int wikiId)
@@ -24,6 +25,11 @@ public sealed class WikiBenchmarkQuestions(AppDbContext db, WikiAccess wikiAcces
         var readable = snapshot.Documents(db).Select(d => d.Id);
         return db.WikiBenchmarkQuestions.Where(q => q.WikiId == wikiId && (q.SourceDocumentId == null || readable.Contains(q.SourceDocumentId.Value)));
     }
+
+    /// <summary>The questions a benchmark started now would ask.</summary>
+    internal static Task<BenchmarkQuestion[]> ActiveAsync(AppDbContext db, LibrarySnapshot snapshot, int wikiId, CancellationToken ct) =>
+        Visible(db, snapshot, wikiId).Where(q => q.Enabled).OrderBy(q => q.Id)
+            .Select(q => new BenchmarkQuestion(q.Text, q.ExpectedFacts, q.SourceDocumentId)).ToArrayAsync(ct);
 
     public async Task<IReadOnlyList<WikiBenchmarkQuestionDto>> ListAsync(string userId, int wikiId, CancellationToken ct)
     {
@@ -39,7 +45,7 @@ public sealed class WikiBenchmarkQuestions(AppDbContext db, WikiAccess wikiAcces
         var question = new WikiBenchmarkQuestion { WikiId = wikiId, Text = CleanText(text), ExpectedFacts = CleanFacts(facts) };
         question.SourceDocumentId = await SourceAsync(wiki, snapshot, sourceDocumentId, ct);
         if (await db.WikiBenchmarkQuestions.CountAsync(q => q.WikiId == wikiId, ct) >= MaxQuestions)
-            throw new LibraryException(400, "A benchmark holds at most 50 questions. Delete one to add another.");
+            throw new LibraryException(400, TooMany);
         // Past the limit of active questions, a new one is kept aside rather than refused.
         question.Enabled = await EnabledAsync(wikiId, ct) < MaxEnabled;
         db.WikiBenchmarkQuestions.Add(question);
@@ -90,15 +96,19 @@ public sealed class WikiBenchmarkQuestions(AppDbContext db, WikiAccess wikiAcces
             : throw new LibraryException(404, "This item is unavailable or you no longer have access.");
     }
 
-    private static string CleanText(string? text) => text?.Trim() is { Length: > 0 and <= MaxTextLength } clean
-        ? clean
-        : throw new LibraryException(400, "Enter a question of at most 500 characters.");
+    /// <summary>The trimmed question; null when it breaks the rules.</summary>
+    internal static string? Text(string? text) => text?.Trim() is { Length: > 0 and <= MaxTextLength } clean ? clean : null;
 
-    private static string[] CleanFacts(IReadOnlyList<string>? facts)
+    /// <summary>The trimmed facts without repetition; null when they break the rules.</summary>
+    internal static string[]? Facts(IReadOnlyList<string>? facts)
     {
         var clean = (facts ?? []).Where(f => !string.IsNullOrWhiteSpace(f)).Select(f => f.Trim()).Distinct(StringComparer.Ordinal).ToArray();
-        return clean.Length is > 0 and <= MaxFacts && clean.All(f => f.Length <= MaxFactLength)
-            ? clean
-            : throw new LibraryException(400, "Give 1 to 8 facts the answer must state, of at most 300 characters each.");
+        return clean.Length is > 0 and <= MaxFacts && clean.All(f => f.Length <= MaxFactLength) ? clean : null;
     }
+
+    private static string CleanText(string? text) => Text(text)
+        ?? throw new LibraryException(400, "Enter a question of at most 500 characters.");
+
+    private static string[] CleanFacts(IReadOnlyList<string>? facts) => Facts(facts)
+        ?? throw new LibraryException(400, "Give 1 to 8 facts the answer must state, of at most 300 characters each.");
 }

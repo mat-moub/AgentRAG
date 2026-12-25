@@ -42,6 +42,21 @@ public sealed class WikiRunWorker(IServiceScopeFactory scopes, WikiRunQueue queu
         }
     }
 
+    /// <summary>Queues the benchmark that follows a build, in a scope of its own: a failure there must not touch the build.</summary>
+    private async Task<bool> MeasureAsync(WikiRun run)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            return scope.ServiceProvider.GetService<WikiBenchmarkAutomation>() is { } automation && await automation.QueueAfterAsync(run, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "The benchmark that follows wiki run {RunId} could not be queued", run.Id);
+            return false;
+        }
+    }
+
     private async Task<bool> RecoverAsync(CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -93,8 +108,11 @@ public sealed class WikiRunWorker(IServiceScopeFactory scopes, WikiRunQueue queu
         await using var closing = scopes.CreateAsyncScope();
         var db = closing.ServiceProvider.GetRequiredService<AppDbContext>();
         if (await db.WikiRuns.SingleOrDefaultAsync(r => r.Id == runId, CancellationToken.None) is not { } run) return;
+        // Queued before the build is shown as completed, so that whoever watches it finds the benchmark at once.
+        var measure = status == WikiRunStatus.Completed && await MeasureAsync(run);
         (run.Status, run.Error, run.FinishedUtc) = (status, error, DateTime.UtcNow);
         if (status != WikiRunStatus.Completed) run.Stage = status;
         await db.SaveChangesAsync(CancellationToken.None);
+        if (measure) closing.ServiceProvider.GetService<WikiBenchmarkQueue>()?.Signal();
     }
 }

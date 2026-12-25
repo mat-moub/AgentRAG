@@ -40,7 +40,7 @@ see "Linting and analyzers" in `.agents/AGENTS.md` before suppressing anything.
 | `/api/chat`, `/api/chat/stream` | `ChatController` | JSON or NDJSON (`started`, `delta`, `completed`, `error`, heartbeat); 409 when `libraryRevision` is stale |
 | `/api/explore` | `ExploreController` | passages + 2D PCA projection (≤ 500 passages) |
 | `/api/wikis` | `WikiController` | CRUD, runs, run events (NDJSON), pages, search, graph, file lookup |
-| `/api/wikis/{id}/benchmark` | `WikiBenchmarkController` | `questions` (CRUD), `estimate`, `runs` (start, list, detail, cancel): the same questions asked with and without the wiki |
+| `/api/wikis/{id}/benchmark` | `WikiBenchmarkController` | `questions` (CRUD, `propose`), `settings`, `estimate`, `runs` (start, list, detail, cancel): the same questions asked with and without the wiki |
 | `/api/usage` | `UsageController` | the caller's plan, AI budget and spending over the rolling window, wikis used |
 | `/api/admin/*` | `AdminController` | admins only (`QuotaService.RequireAdminAsync`): `users` (list, `PATCH` type, plan, credit), `usage` (cost journal and totals) |
 | `/mcp` | `RagMcpTools` | stateless HTTP MCP; tools listed below |
