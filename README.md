@@ -57,7 +57,7 @@ Every call to the chat or embedding model is logged in the `AiUsage` table with 
 `ocr`, `benchmark`, `indexing`, `search`), model, tokens and cost; prompts and answers are never stored there. The `Usage` section of
 `appsettings.json` holds the plans and the model prices:
 
-- `Plans` — limits by plan name; every new account is on `free`: an AI budget of 5 USD over `BudgetWindowDays` (30
+- `Plans` — limits by plan name; every new account is on `free`: an AI budget of 5.35 USD (€5) over `BudgetWindowDays` (30
   rolling days) for questions (web and MCP `ask_rag`) and wiki builds, at most 5 wikis, and one refresh per wiki and
   week (the first build is free; failed or cancelled runs and link checks do not count). Future packages are new entries.
 - Amounts are configured, counted and stored in US dollars, as the models are billed. The web app shows them in euros at the
