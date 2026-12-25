@@ -123,7 +123,7 @@ alternates, because the provider's cache favours the second. Keep both sides ide
 On screen the wiki is called **Graph** (*Graphe*, *Grafo*); code, API routes, MCP tools and i18n **keys** keep `wiki`.
 
 - `WikiIntro`: shown while a folder has no wiki or one never built (what it is, diagrams, good and poor fits, create-and-build).
-- `WikiHome`: two views, the graph and the list of all pages (`WikiBrowser`: index and search). The graph view holds
+- `WikiHome`: three views, the graph, the list of all pages (`WikiBrowser`: index and search) and the benchmark. The graph view holds
   `WikiGraph` beside the card of the selected page (`WikiPage`), side by side from `xl`, one above the other below it.
   It opens on the entry document (`entrySlug`), which offers the `AGENTS.md` download. Clicking a node only **selects** it
   (ink ring, card); "neighbourhood" in the card sets the `center`, which fetches a neighbourhood.
@@ -141,3 +141,8 @@ On screen the wiki is called **Graph** (*Graphe*, *Grafo*); code, API routes, MC
 `WikiGraphReader.GraphAsync` serves the web app, the MCP `wiki_graph` tool and the chat agent's `wiki_graph`
 (`AgentWikiTools`: around one page, two steps at most). `linkKinds` narrows the walk itself, so only pages reached through
 those links come back. Evidence is heavy: ask for it (`includeEvidence`) around one page, never for a whole graph.
+- `benchmark/`: `WikiBenchmark` (results, questions, launch) over `useBenchmark`, which looks at the run in progress every few
+  seconds since there is no event stream. `BenchmarkChart` draws what the graph saves around a zero line: right is better
+  whatever the measure. The thresholds in `benchmarkMeasures.ts` (4 questions, 12 active, 10 %) mirror the server's. Answers
+  are model output: Markdown without HTML, images or links. Keep its copy to a few words beside an
+  icon (`IconLine`), never sentences.

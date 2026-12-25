@@ -1,10 +1,11 @@
 import { Suspense, lazy, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
-import type { Folder, Wiki } from '../../api'
+import type { Doc, Folder, Wiki } from '../../api'
 import { wikiRunActive } from '../../api'
 import { useI18n } from '../../i18n'
 import { useWiki } from './useWiki'
 import type { WikiState } from './useWiki'
+import { WikiBenchmark } from './benchmark/WikiBenchmark'
 import { WikiBrowser } from './WikiBrowser'
 import { RebuildDialog, WikiHeader } from './WikiHeader'
 import { WikiIntro } from './WikiIntro'
@@ -22,8 +23,11 @@ function WikiGraph(props: ComponentProps<typeof LazyWikiGraph>) {
 /** True for a wiki that has no page yet and no run that would write some. */
 const neverBuilt = (wiki: Wiki, { status, run }: WikiState) => !wiki.refreshedUtc && (status?.pages ?? wiki.pages) === 0 && !wikiRunActive(run)
 
-/** The wiki of one folder: its status, the background run that refreshes it, then its graph beside the card of one page, or the list of all pages. */
-export function WikiHome({ folder, onOpenDocument }: { folder: Folder; onOpenDocument: (documentId: number) => boolean }) {
+const noDocuments: Doc[] = []
+
+/** The wiki of one folder: its status, the background run that refreshes it, then its graph beside the card of one page, the list of all pages, or
+ * what the graph brings to searches. `documents` are those of the folder. */
+export function WikiHome({ folder, documents = noDocuments, onOpenDocument }: { folder: Folder; documents?: Doc[]; onOpenDocument: (documentId: number) => boolean }) {
   const { t } = useI18n()
   const state = useWiki(folder.id)
   const { wiki } = state
@@ -32,7 +36,7 @@ export function WikiHome({ folder, onOpenDocument }: { folder: Folder; onOpenDoc
   if (wiki === null || neverBuilt(wiki, state))
     return <WikiIntro folder={folder} wiki={wiki} busy={state.busy} error={state.error}
       onCreate={next => void state.create(next)} onBuild={() => void state.start('incremental')} />
-  return <WikiSections wiki={wiki} state={state} onOpenDocument={onOpenDocument} />
+  return <WikiSections wiki={wiki} state={state} documents={documents} onOpenDocument={onOpenDocument} />
 }
 
 /** Brings the top of a part of the page back into view: the card and the graph are above one another on narrow screens. */
@@ -41,9 +45,9 @@ function reveal(part: HTMLElement | null) {
   if (top < 0 || top > window.innerHeight / 2) part?.scrollIntoView({ block: 'start', behavior: 'smooth' })
 }
 
-function WikiSections({ wiki, state, onOpenDocument }: { wiki: Wiki; state: WikiState; onOpenDocument: (documentId: number) => boolean }) {
+function WikiSections({ wiki, state, documents, onOpenDocument }: { wiki: Wiki; state: WikiState; documents: Doc[]; onOpenDocument: (documentId: number) => boolean }) {
   const { t } = useI18n()
-  const [view, setView] = useState<'graph' | 'list'>('graph')
+  const [view, setView] = useState<View>('graph')
   // Arriving on a graph opens its entry document, beside the whole graph.
   const [slug, setSlug] = useState(entrySlug)
   const [center, setCenter] = useState<string | null>(null)
@@ -67,18 +71,22 @@ function WikiSections({ wiki, state, onOpenDocument }: { wiki: Wiki; state: Wiki
         </section>
       </div>}
       {view === 'list' && <WikiBrowser wikiId={wiki.id} version={version} onOpen={open} />}
+      {view === 'benchmark' && <WikiBenchmark wiki={wiki} documents={documents} building={!!wikiRunActive(state.run)} />}
     </div>
     {rebuilding && <RebuildDialog busy={state.busy} onConfirm={rebuild} onClose={() => setRebuilding(false)} />}
   </div>
 }
 
-/** The choice between the graph and the list, quieter than the tabs of the workspace above. */
-function ViewSwitch({ view, onChange }: { view: 'graph' | 'list'; onChange: (view: 'graph' | 'list') => void }) {
+type View = 'graph' | 'list' | 'benchmark'
+
+/** The choice between the graph, the list and the benchmark, quieter than the tabs of the workspace above. */
+function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
   const { t } = useI18n()
-  const option = (name: typeof view, label: string) => <button type="button" aria-pressed={view === name} onClick={() => onChange(name)}
-    className={`relative min-h-9 rounded-control px-3.5 text-sm font-medium transition-colors after:absolute after:-inset-y-1 after:inset-x-0 ${view === name ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>{label}</button>
+  const option = (name: View, label: string) => <button type="button" aria-pressed={view === name} onClick={() => onChange(name)}
+    className={`relative min-h-9 rounded-control px-2.5 text-sm sm:px-3.5 font-medium transition-colors after:absolute after:-inset-y-1 after:inset-x-0 ${view === name ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>{label}</button>
   return <nav aria-label={t.wiki.sections} className="flex shrink-0 gap-1 rounded-lg bg-subtle p-1">
     {option('graph', t.wiki.map)}
     {option('list', t.wiki.list)}
+    {option('benchmark', t.wiki.benchmark)}
   </nav>
 }

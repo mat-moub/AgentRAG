@@ -43,7 +43,7 @@ export interface WikiGraphEdge { source: string; target: string; kind: string }
 export interface WikiGraph { nodes: WikiGraphNode[]; edges: WikiGraphEdge[]; truncated: boolean }
 export interface WikiStatus { pages: number; stalePages: number; sources: number; pendingSources: number; excludedSources: number }
 export type WikiRunEvent = { type: 'progress' | 'completed'; run: WikiRun } | { type: 'heartbeat'; run?: WikiRun | null }
-export const wikiRunActive = (run?: WikiRun | null) => run?.status === 'queued' || run?.status === 'running'
+export const wikiRunActive = (run?: { status: WikiRunStatus } | null) => run?.status === 'queued' || run?.status === 'running'
 
 const wikiPath = (id: number, rest = '') => `/api/wikis/${id}${rest}`
 export const listWikis = (signal?: AbortSignal) => request<Wiki[]>('/api/wikis', { signal })

@@ -60,6 +60,8 @@ feature folder. Document new primitives in `components/README.md`.
 
 - Semantic map: documents colored with the categorical chart palette, always with a legend/label.
 - Wiki graph (`features/wiki/wikiGraphStyle.ts`): color = family, shape = kind.
+- Benchmark (`features/wiki/benchmark/BenchmarkChart.tsx`): bars around zero, `chart-teal` to the right = better with the graph,
+  `chart-terracotta` to the left = worse, gray = no real gap; the value is written beside each bar.
   Documentation in warm terracotta/ochre (feature = filled circle, rule = ring, concept = small ochre circle);
   code in teal/deep teal (module = large rounded square, component = square, data-entity = hollow square, external = hollow hexagon,
   api = hexagon); overview = ink circle with outer ring; sources = small hollow muted diamonds.

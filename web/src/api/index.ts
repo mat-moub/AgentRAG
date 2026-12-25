@@ -3,6 +3,7 @@
  * from its modules, and never call `fetch` elsewhere.
  */
 export { isLoggedIn } from './client'
+export * from './benchmark'
 export * from './chat'
 export * from './documents'
 export * from './errors'
