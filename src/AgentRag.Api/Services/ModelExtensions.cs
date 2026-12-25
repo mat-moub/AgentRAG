@@ -35,13 +35,13 @@ public static class ModelExtensions
         var credential = new ApiKeyCredential(settings.ApiKey is { Length: > 0 } key ? key : "not-configured");
         // The SDK owns each network-operation timeout; HttpClient must not add a shorter deadline.
         services.AddHttpClient(HttpClientName, client => client.Timeout = Timeout.InfiniteTimeSpan);
-        services.AddSingleton<IChatClient>(provider => new MeteredChatClient(
+        services.AddSingleton<IChatClient>(provider => new MeteredChatClient(new ModelFailureChatClient(
             new ResponsesClient(credential, new ResponsesClientOptions
             {
                 Endpoint = settings.Endpoint,
                 NetworkTimeout = settings.NetworkTimeout,
                 Transport = Transport(provider)
-            }).AsIChatClient(settings.ChatModel), provider.GetRequiredService<AiUsageRecorder>()));
+            }).AsIChatClient(settings.ChatModel), provider.GetRequiredService<ILogger<ModelFailureChatClient>>()), provider.GetRequiredService<AiUsageRecorder>()));
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(provider => new MeteredEmbeddingGenerator(
             new OpenAIClient(credential, new OpenAIClientOptions
             {

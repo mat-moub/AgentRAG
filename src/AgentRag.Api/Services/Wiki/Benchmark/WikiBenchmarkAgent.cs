@@ -36,7 +36,7 @@ public sealed class WikiBenchmarkAgent(RagAgentFactory factory, TimeProvider? ti
             }
             if (update.Role is null || update.Role == ChatRole.Assistant) answer.Append(update.Text);
         }
-        var duration = time.GetElapsedTime(asked);
+        var duration = time.GetElapsedTime(asked) - tally.Waited;
         return answer.Length == 0
             ? throw new InvalidOperationException("The agent returned no answer text.")
             : new(answer.ToString(), steps, duration, tally, ledger);

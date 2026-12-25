@@ -179,6 +179,14 @@ internal sealed class WikiBenchmarkLab : IDisposable
     public Task<IReadOnlyList<WikiBenchmarkQuestionDto>> ProposeAsync(string user = WikiLibrary.Owner) =>
         UseAsync((WikiBenchmarkProposer p) => p.ProposeAsync(user, Library.WikiId, default));
 
+    /// <summary>Queues and executes a benchmark while time flies, for a model that makes it wait.</summary>
+    public async Task<WikiBenchmarkRunDetail> RunThroughWaitsAsync()
+    {
+        var running = RunAsync();
+        while (await Task.WhenAny(running, Task.Delay(5)) != running) Clock.Advance(TimeSpan.FromSeconds(1));
+        return await running;
+    }
+
     /// <summary>Executes the queued benchmark and returns it.</summary>
     public async Task<WikiBenchmarkRunDetail> RunQueuedAsync()
     {
