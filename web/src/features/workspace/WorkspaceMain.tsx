@@ -58,7 +58,7 @@ function SearchViews({ library, view, opened, scope, onAdd, onOpenDocument }: {
   return <>
     <Pane shown={view === 'chat'}><Chat key={researchKey} documentCount={searchable.length} documentsReady={ready} onAdd={() => onAdd(scope?.canWrite ? scope.id : null)} folderId={scope?.id} libraryRevision={library.revision} scopeLabel={scopeLabel} /></Pane>
     {opened.explore && ready && <Pane shown={view === 'explore'}><Explore key={researchKey} documents={searchable} folderId={scope?.id} scopeLabel={scopeLabel} /></Pane>}
-    {opened.wiki && ready && <Pane shown={view === 'wiki'}>{scope ? <WikiHome key={scope.id} folder={scope} onOpenDocument={onOpenDocument} /> : <ChooseWikiFolder />}</Pane>}
+    {opened.wiki && ready && <Pane shown={view === 'wiki'}>{scope ? <WikiHome key={scope.id} folder={scope} documents={documents} onOpenDocument={onOpenDocument} /> : <ChooseWikiFolder />}</Pane>}
   </>
 }
 

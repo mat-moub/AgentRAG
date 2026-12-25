@@ -9,7 +9,8 @@ const icons: Record<string, Icon> = {
   wiki_search: MagnifyingGlassIcon, wiki_read_page: BookOpenTextIcon, wiki_graph: GraphIcon,
 }
 
-function StepRow({ step }: { step: ChatStep }) {
+/** One tool call; `time` is how long it took, when it was measured. */
+export function StepRow({ step, time }: { step: ChatStep; time?: string }) {
   const { t } = useI18n()
   const s = t.chat.steps
   const Icon = icons[step.tool] ?? WrenchIcon
@@ -33,6 +34,7 @@ function StepRow({ step }: { step: ChatStep }) {
       {detail && <span className="text-muted"> {detail}</span>}
       {found && <span className="text-muted"> · {found}</span>}
     </span>
+    {time && <span className="shrink-0 text-muted tabular-nums">{time}</span>}
     {step.status === 'running' ? <CircleNotchIcon size={14} className="mt-1 shrink-0 text-muted motion-safe:animate-spin" aria-hidden />
       : step.status === 'done' ? <CheckIcon size={14} className="mt-1 shrink-0 text-accent" aria-hidden />
         : <WarningIcon size={14} className="mt-1 shrink-0 text-danger" aria-hidden />}
