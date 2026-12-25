@@ -3,7 +3,7 @@ import { CoinsIcon, HandPalmIcon, ListChecksIcon, WalletIcon, WarningIcon } from
 import type { Icon } from '@phosphor-icons/react'
 import * as api from '../../../api'
 import { Button, Dialog, DialogFooter } from '../../../components/ui'
-import { formatNumber, formatUsd, useI18n } from '../../../i18n'
+import { formatNumber, formatEuros, useI18n } from '../../../i18n'
 import { formatCost, minQuestions } from './benchmarkMeasures'
 import { IconLine } from './IconLine'
 
@@ -25,7 +25,7 @@ export function BenchmarkLaunch({ estimate, building, busy, onConfirm, onClose }
   const refused = questions > 0 && availableUsd < costUsd / questions
   const lines: [Icon, string, string][] = [
     [ListChecksIcon, b.questionCount, formatNumber(questions)], [CoinsIcon, b.estimatedCost, `≈ ${formatCost(costUsd)}`], [HandPalmIcon, b.stopsAt, formatCost(availableUsd)]]
-  if (usage && !usage.unlimited) lines.push([WalletIcon, b.budgetLine(usage.ai.windowDays), `${formatUsd(usage.ai.spentUsd)} / ${formatUsd(usage.ai.budgetUsd)}`])
+  if (usage && !usage.unlimited) lines.push([WalletIcon, b.budgetLine(usage.ai.windowDays), `${formatEuros(usage.ai.spentUsd)} / ${formatEuros(usage.ai.budgetUsd)}`])
   const warnings = [refused && b.refused[limit], !refused && availableUsd < costUsd && b.notAll, questions < minQuestions && b.fewQuestions(minQuestions), building && b.afterBuild]
     .filter(warning => !!warning)
   return <Dialog title={b.launch} onClose={onClose} dismissible={!busy}>

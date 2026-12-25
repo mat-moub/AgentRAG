@@ -1,5 +1,5 @@
 import type { BenchmarkAnswer, MeasuredQuestion } from '../../../api'
-import { formatNumber } from '../../../i18n'
+import { formatEuros, formatNumber } from '../../../i18n'
 
 export type Measure = 'time' | 'searches' | 'tokens' | 'cost'
 export const measures: Measure[] = ['time', 'searches', 'tokens', 'cost']
@@ -15,9 +15,8 @@ const read: Record<Measure, (answer: BenchmarkAnswer) => number> = {
   time: answer => answer.durationMs, searches: answer => answer.toolCalls, tokens: answer => answer.inputTokens, cost: answer => answer.costUsd,
 }
 
-/** US dollars with the digits a small cost needs: an answer often costs less than a cent. */
-export const formatCost = (value: number) =>
-  formatNumber(value, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: value > 0 && value < 0.1 ? 4 : 2 })
+/** Euros with the digits a small cost needs: an answer often costs less than a cent. */
+export const formatCost = (usd: number) => formatEuros(usd, 0.1)
 
 /** A value of one measure, with its unit. */
 export function formatMeasure(measure: Measure, value: number) {

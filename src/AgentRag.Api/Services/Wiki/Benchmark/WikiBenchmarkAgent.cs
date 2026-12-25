@@ -15,11 +15,11 @@ internal sealed record BenchmarkAnswer(string Text, IReadOnlyList<BenchmarkStep>
 public sealed class WikiBenchmarkAgent(RagAgentFactory factory, TimeProvider? timeProvider = null)
 {
     /// <param name="withGraph">False hides the wiki tools and their instructions: the agent only has the documents.</param>
-    internal async Task<BenchmarkAnswer> AskAsync(WikiBenchmarkRun run, int folderId, string question, bool withGraph, CancellationToken ct)
+    internal async Task<BenchmarkAnswer> AskAsync(WikiBenchmarkRun run, int folderId, string question, bool withGraph, WikiBenchmarkLive live, CancellationToken ct)
     {
         var time = timeProvider ?? TimeProvider.System;
         var tally = new AiUsageTally();
-        using var usage = AiUsageScope.Begin(new(run.RequestedById, AiFeatures.Benchmark, Enforce: true, BenchmarkRunId: run.Id, Tally: tally));
+        using var usage = AiUsageScope.Begin(new(run.RequestedById, AiFeatures.Benchmark, Enforce: true, BenchmarkRunId: run.Id, Tally: tally, Waiting: live.Wait));
         var ledger = new SourceLedger();
         var agent = factory.CreateForBenchmark(run.RequestedById, folderId, withGraph ? run.WikiId : null, ledger, ct);
         var answer = new StringBuilder();
@@ -30,9 +30,14 @@ public sealed class WikiBenchmarkAgent(RagAgentFactory factory, TimeProvider? ti
         {
             foreach (var content in update.Contents)
             {
-                if (content is FunctionCallContent call) calls.TryAdd(call.CallId, (ChatSteps.FromCall(call), time.GetTimestamp()));
+                if (content is FunctionCallContent call)
+                {
+                    if (calls.TryAdd(call.CallId, (ChatSteps.FromCall(call), time.GetTimestamp()))) live.Searched();
+                }
                 else if (content is FunctionResultContent result && calls.Remove(result.CallId, out var started))
+                {
                     steps.Add(new(ChatSteps.FromResult(started.Step, result), (int)time.GetElapsedTime(started.Started).TotalMilliseconds));
+                }
             }
             if (update.Role is null || update.Role == ChatRole.Assistant) answer.Append(update.Text);
         }

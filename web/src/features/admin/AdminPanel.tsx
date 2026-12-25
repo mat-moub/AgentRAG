@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { PencilSimpleIcon, ReceiptIcon } from '@phosphor-icons/react'
 import * as api from '../../api'
 import { Button, Dialog, DialogFooter, Field, IconButton, Notice, Select } from '../../components/ui'
-import { formatDateTime, formatNumber, formatUsd, useI18n } from '../../i18n'
+import { eurosToUsd, formatDateTime, formatEuros, formatNumber, usdToEuros, useI18n } from '../../i18n'
 
 const pages = (total: number) => Math.max(1, Math.ceil(total / api.adminPageSize))
 
@@ -26,13 +26,13 @@ function EditAccount({ user, plans, accountTypes, onSaved, onClose }: {
   const planId = useId()
   const [accountType, setAccountType] = useState(user.accountType)
   const [plan, setPlan] = useState(user.plan)
-  const [credit, setCredit] = useState(user.aiBudgetUsdOverride === null ? '' : String(user.aiBudgetUsdOverride))
+  const [credit, setCredit] = useState(user.aiBudgetUsdOverride === null ? '' : String(Math.round(usdToEuros(user.aiBudgetUsdOverride) * 100) / 100))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    const amount = credit.trim() === '' ? null : Number(credit.replace(',', '.'))
+    const amount = credit.trim() === '' ? null : eurosToUsd(Number(credit.replace(',', '.')))
     if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 100_000)) { setError(t.admin.creditInvalid); return }
     setBusy(true); setError('')
     try {
@@ -107,8 +107,8 @@ function Accounts({ onShowCosts }: { onShowCosts: (user: api.AdminUser) => void 
             <td className="max-w-64 truncate py-2 pr-3">{who}{user.displayName && <span className="block truncate text-xs text-muted">{user.displayName}</span>}</td>
             <td className="py-2 pr-3">{t.usage.accountTypes[user.accountType] ?? user.accountType}</td>
             <td className="py-2 pr-3">{user.plan}</td>
-            <td className="py-2 pr-3 text-right tabular-nums">{formatUsd(user.aiSpentUsd)}</td>
-            <td className="py-2 pr-3 text-right tabular-nums">{formatUsd(user.aiBudgetUsd)}{user.aiBudgetUsdOverride !== null && <span className="block text-xs text-muted">{t.admin.custom}</span>}</td>
+            <td className="py-2 pr-3 text-right tabular-nums">{formatEuros(user.aiSpentUsd)}</td>
+            <td className="py-2 pr-3 text-right tabular-nums">{formatEuros(user.aiBudgetUsd)}{user.aiBudgetUsdOverride !== null && <span className="block text-xs text-muted">{t.admin.custom}</span>}</td>
             <td className="py-2 pr-3 text-right tabular-nums">{user.wikis}</td>
             <td className="py-2 text-right whitespace-nowrap">
               <IconButton label={t.admin.showCosts(who)} onClick={() => onShowCosts(user)}><ReceiptIcon size={19} /></IconButton>
@@ -128,7 +128,7 @@ function Totals({ title, totals, label }: { title: string; totals: api.AiUsageTo
   return <div className="min-w-0 flex-1 rounded-panel border border-line p-4">
     <h3 className="mb-2 text-xs font-medium text-muted">{title}</h3>
     <ul className="space-y-1 text-sm">{totals.map(total => <li key={total.key} className="flex justify-between gap-3">
-      <span className="truncate">{label(total.key)}</span><span className="tabular-nums">{t.admin.total(formatUsd(total.costUsd), total.calls)}</span>
+      <span className="truncate">{label(total.key)}</span><span className="tabular-nums">{t.admin.total(formatEuros(total.costUsd), total.calls)}</span>
     </li>)}</ul>
   </div>
 }
@@ -160,7 +160,7 @@ function Costs({ user, onAllUsers }: { user: api.AdminUser | null; onAllUsers: (
     </div>
     {error && <Notice>{error}</Notice>}
     {result && <>
-      <p className="font-display text-2xl">{t.admin.total(formatUsd(result.totalCostUsd), result.total)}</p>
+      <p className="font-display text-2xl">{t.admin.total(formatEuros(result.totalCostUsd), result.total)}</p>
       {result.total > 0 && <div className="flex flex-col gap-3 sm:flex-row">
         <Totals title={t.admin.byFeature} totals={result.byFeature} label={featureLabel} />
         <Totals title={t.admin.byModel} totals={result.byModel} label={key => key} />
@@ -181,7 +181,7 @@ function Costs({ user, onAllUsers }: { user: api.AdminUser | null; onAllUsers: (
             <td className="py-2 pr-3">{featureLabel(entry.feature)}</td>
             <td className="py-2 pr-3">{entry.model}</td>
             <td className="py-2 pr-3 text-right tabular-nums">{formatNumber(entry.inputTokens)} / {formatNumber(entry.outputTokens)}</td>
-            <td className="py-2 text-right tabular-nums">{formatUsd(entry.costUsd)}</td>
+            <td className="py-2 text-right tabular-nums">{formatEuros(entry.costUsd)}</td>
           </tr>)}</tbody>
         </table>
       </div>}

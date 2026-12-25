@@ -23,7 +23,8 @@ public sealed record WikiBenchmarkAnswerDto(int DurationMs, int ToolCalls, long 
     IReadOnlyList<int> FoundFacts, bool? SourceCited, string Answer, IReadOnlyList<BenchmarkStep> Steps);
 public sealed record WikiBenchmarkMeasuredQuestion(int Position, string Text, IReadOnlyList<string> ExpectedFacts,
     WikiBenchmarkAnswerDto WithoutGraph, WikiBenchmarkAnswerDto WithGraph);
-public sealed record WikiBenchmarkRunDetail(WikiBenchmarkRunDto Run, IReadOnlyList<WikiBenchmarkMeasuredQuestion> Questions);
+/// <param name="Live">Where the question in progress has got; null when there is none.</param>
+public sealed record WikiBenchmarkRunDetail(WikiBenchmarkRunDto Run, IReadOnlyList<WikiBenchmarkMeasuredQuestion> Questions, WikiBenchmarkLiveDto? Live);
 
 /// <param name="AfterRefresh">Measures the wiki again after each refresh, on the budget of whoever refreshed it.</param>
 public sealed record WikiBenchmarkSettings(bool AfterRefresh);
@@ -99,7 +100,8 @@ public sealed class WikiBenchmarkService(AppDbContext db, WikiAccess wikiAccess,
         var questions = Questions(run);
         return new(Dto(run, pairs, visibility), pairs.Where(visibility.Shows)
             .Select(p => new WikiBenchmarkMeasuredQuestion(p.Without.Position, questions[p.Without.Position].Text, questions[p.Without.Position].ExpectedFacts,
-                Answer(p.Without), Answer(p.With))).ToList());
+                Answer(p.Without), Answer(p.With))).ToList(),
+            run.Status == WikiRunStatus.Running ? queue.Live(runId)?.Read(withQuestion: run.RequestedById == userId) : null);
     }
 
     public async Task<WikiBenchmarkRunDto> CancelAsync(string userId, int wikiId, int runId, CancellationToken ct)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as api from '../../api'
-import { formatUsd, useI18n } from '../../i18n'
+import { formatEuros, useI18n } from '../../i18n'
 
 /** The caller's plan and what is left of it: the AI budget over its rolling window and the number of wikis. */
 export function UsageSummary() {
@@ -22,7 +22,7 @@ export function UsageSummary() {
     <h3 className="text-xs font-medium text-muted">{t.usage.title} · {t.usage.plan(usage.plan)}</h3>
     {usage.unlimited ? <p className="text-xs leading-5 text-muted">{t.usage.unlimited}</p> : <>
       <div className="space-y-1.5">
-        <div className="flex items-baseline justify-between gap-2 text-sm"><span>{t.usage.aiBudget}</span><span className="tabular-nums">{t.usage.spent(formatUsd(spentUsd), formatUsd(budgetUsd))}</span></div>
+        <div className="flex items-baseline justify-between gap-2 text-sm"><span>{t.usage.aiBudget}</span><span className="tabular-nums">{t.usage.spent(formatEuros(spentUsd), formatEuros(budgetUsd))}</span></div>
         <div role="progressbar" aria-label={t.usage.aiBudget} aria-valuemin={0} aria-valuemax={100} aria-valuenow={share} className="h-2 overflow-hidden rounded-full bg-subtle">
           <div className={`h-full rounded-full ${share >= 100 ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${share}%` }} />
         </div>

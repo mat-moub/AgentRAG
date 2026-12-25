@@ -7,8 +7,9 @@ namespace AgentRag.Api.Services;
 /// </summary>
 /// <param name="Enforce">True when the calls count against the user's AI budget and must stop once it is spent.</param>
 /// <param name="Tally">Adds up the calls of the scope, for a caller that needs their total at once.</param>
+/// <param name="Waiting">Told until when a call waits for a saturated model, then null once it asks again.</param>
 public sealed record AiUsageScope(string? UserId, string Feature, int? WikiRunId = null, bool Enforce = false, int? BenchmarkRunId = null,
-    AiUsageTally? Tally = null)
+    AiUsageTally? Tally = null, Action<DateTimeOffset?>? Waiting = null)
 {
     private static readonly AsyncLocal<AiUsageScope?> Ambient = new();
 

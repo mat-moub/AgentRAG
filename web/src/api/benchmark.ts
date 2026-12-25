@@ -31,7 +31,10 @@ export interface BenchmarkAnswer {
   foundFacts: number[]; sourceCited: boolean | null; answer: string; steps: { step: ChatStep; ms: number }[]
 }
 export interface MeasuredQuestion { position: number; text: string; expectedFacts: string[]; withoutGraph: BenchmarkAnswer; withGraph: BenchmarkAnswer }
-export interface BenchmarkRunDetail { run: BenchmarkRun; questions: MeasuredQuestion[] }
+export type BenchmarkStage = 'without_graph' | 'with_graph' | 'checking'
+/** The question in progress: its stages in order and `current`, the one it is at. `waitSeconds` is set while the model is saturated. */
+export interface BenchmarkLive { question: string | null; stages: BenchmarkStage[]; current: number; searches: number; elapsedSeconds: number; waitSeconds: number | null }
+export interface BenchmarkRunDetail { run: BenchmarkRun; questions: MeasuredQuestion[]; live?: BenchmarkLive | null }
 
 const path = (wikiId: number, rest: string) => `/api/wikis/${wikiId}/benchmark/${rest}`
 export const listBenchmarkQuestions = (wikiId: number, signal?: AbortSignal) => request<BenchmarkQuestion[]>(path(wikiId, 'questions'), { signal })

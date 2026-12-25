@@ -76,6 +76,62 @@ public class ModelFailureTests
         Assert.Equal(Enumerable.Repeat("Question 2?", PatientChatClient.MaxWaits + 1), refused);
     }
 
+    [Fact]
+    public async Task Benchmark_ShowsWhereItsQuestionHasGot()
+    {
+        using var lab = await WikiBenchmarkLab.StartAsync(questions: 1);
+        var id = (await lab.QueueAsync()).Id;
+        var seen = new List<WikiBenchmarkLiveDto>();
+        WikiBenchmarkLiveDto Look(string user) =>
+            lab.UseAsync((WikiBenchmarkService s) => s.GetAsync(user, lab.Library.WikiId, id, default)).GetAwaiter().GetResult().Live!;
+        lab.Chat.OnAsk = _ => seen.Add(Look(seen.Count == 0 ? WikiLibrary.Reader : WikiLibrary.Owner));
+
+        await lab.Worker.RunAsync(id, default);
+
+        Assert.Equal([WikiBenchmarkStages.WithoutGraph, WikiBenchmarkStages.WithGraph, WikiBenchmarkStages.Checking], seen[0].Stages);
+        Assert.Equal([0, 1], seen.Select(s => s.Current));
+        // Only the user who asked for the benchmark reads the question.
+        Assert.Equal([null, "Question 1?"], seen.Select(s => s.Question));
+        Assert.Null((await lab.GetAsync(id)).Live);
+    }
+
+    [Fact]
+    public void Live_CountsSearchesAndWaits_ForEachStage()
+    {
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var live = new WikiBenchmarkLive("Question?", graphFirst: true, clock);
+        live.Searched();
+        live.Wait(clock.GetUtcNow().AddSeconds(30));
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        var waiting = live.Read(withQuestion: true);
+        live.Next();
+        var next = live.Read(withQuestion: true);
+
+        Assert.Equal((WikiBenchmarkStages.WithGraph, 1, 10, 20), (waiting.Stages[waiting.Current], waiting.Searches, waiting.ElapsedSeconds, waiting.WaitSeconds));
+        Assert.Equal((WikiBenchmarkStages.WithoutGraph, 0, 0, null), (next.Stages[next.Current], next.Searches, next.ElapsedSeconds, next.WaitSeconds));
+    }
+
+    [Fact]
+    public async Task PatientClient_TellsUntilWhenItWaits()
+    {
+        using var lab = await WikiBenchmarkLab.StartAsync();
+        var refused = false;
+        lab.Chat.OnAsk = _ =>
+        {
+            if (refused) return;
+            refused = true;
+            throw ModelFailures.From("rate_limit_exceeded", "Try again in 30s.");
+        };
+        var told = new List<DateTimeOffset?>();
+        var start = lab.Clock.GetUtcNow();
+        using var client = new PatientChatClient(lab.Chat, lab.Clock);
+        using (AiUsageScope.Begin(new("user", AiFeatures.Benchmark, Waiting: told.Add)))
+            await foreach (var _ in client.GetStreamingResponseAsync("Question")) { }
+
+        Assert.Equal([start.AddSeconds(31), null], told);
+    }
+
     private static async Task ReadAsync(params (string Type, string Data)[] events)
     {
         var body = string.Concat(events.Select(e => $"event: {e.Type}\ndata: {e.Data.ReplaceLineEndings("")}\n\n"));

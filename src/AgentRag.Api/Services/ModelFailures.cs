@@ -119,7 +119,10 @@ public sealed class PatientChatClient(IChatClient inner, TimeProvider? timeProvi
             try { return await ask(); }
             catch (Exception ex) when (waits < MaxWaits && ModelFailures.IsRateLimit(ex))
             {
-                await Task.Delay(Delay(ex, waits), time, ct);
+                var delay = Delay(ex, waits);
+                AiUsageScope.Current?.Waiting?.Invoke(time.GetUtcNow() + delay);
+                try { await Task.Delay(delay, time, ct); }
+                finally { AiUsageScope.Current?.Waiting?.Invoke(null); }
                 AiUsageScope.Current?.Tally?.AddWait(time.GetElapsedTime(started));
             }
         }

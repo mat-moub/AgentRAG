@@ -77,5 +77,13 @@ export const formatDateTime = (value: string | number | Date) => new Date(value)
 export const formatDateTimeShort = (value: string | number | Date) => new Date(value).toLocaleString(current, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
 export const formatDate = (value: string | number | Date) => new Date(value).toLocaleDateString(current)
 export const formatNumber = (value: number, options?: Intl.NumberFormatOptions) => value.toLocaleString(current, options)
-/** An amount in US dollars with cents; amounts under a cent keep four decimals, so a single model call is not shown as zero. */
-export const formatUsd = (value: number) => formatNumber(value, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: value > 0 && value < 0.01 ? 4 : 2 })
+/** The server counts in US dollars, as the models are billed; people read euros, at this approximate rate. */
+const USD_PER_EURO = 1.07
+export const usdToEuros = (usd: number) => usd / USD_PER_EURO
+/** In dollars and cents, what the server stores for an amount typed in euros. */
+export const eurosToUsd = (euros: number) => Math.round(euros * USD_PER_EURO * 100) / 100
+/** An amount in dollars shown in euros; those under `small` keep four decimals, so a single model call is not shown as zero. */
+export const formatEuros = (usd: number, small = 0.01) => {
+  const euros = usdToEuros(usd)
+  return formatNumber(euros, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: euros > 0 && euros < small ? 4 : 2 })
+}
