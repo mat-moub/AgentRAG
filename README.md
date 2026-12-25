@@ -60,6 +60,8 @@ Every call to the chat or embedding model is logged in the `AiUsage` table with 
 - `Plans` — limits by plan name; every new account is on `free`: an AI budget of 5 USD over `BudgetWindowDays` (30
   rolling days) for questions (web and MCP `ask_rag`) and wiki builds, at most 5 wikis, and one refresh per wiki and
   week (the first build is free; failed or cancelled runs and link checks do not count). Future packages are new entries.
+- Amounts are configured, counted and stored in US dollars, as the models are billed. The web app shows them in euros at the
+  approximate rate `USD_PER_EURO` of `web/src/i18n/index.ts`.
 - `Pricing` — US dollars per million input, cached input and output tokens, for every configured model
   (`OpenAI:ChatModel`, `OpenAI:EmbeddingModel`, `Wiki:ExtractModel`, `Wiki:WriteModel`); the API refuses to start when
   one has no price. A dated model version (`gpt-6-luna-2026-11-01`) takes the price of its configured prefix.

@@ -101,6 +101,8 @@ alternates, because the provider's cache favours the second. Keep both sides ide
   the source is cited is read from the answer without a model. `WikiBenchmarkVerdict` is the pure rule for the result.
 - A saturated model makes a benchmark wait (`PatientChatClient`), and that wait is taken off the time measured. When it
   stays saturated, the benchmark stops and keeps the questions already measured.
+- `WikiBenchmarkLive` tells where the question in progress has got (stage, searches, wait). It is in memory, in
+  `WikiBenchmarkQueue`, and read with the run; only the user who asked for the benchmark gets the question's text.
 - `WikiBenchmarkRun.Questions` is a copy of the questions, so editing them does not change past results. The two answers to
   a question are saved together, so an interrupted run resumes at its next question.
 - `WikiBenchmarkProposer` adds up to 8 questions written by `WikiBenchmarkWriter` from what `WikiBenchmarkExcerpts` draws at

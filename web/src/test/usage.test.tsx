@@ -30,7 +30,7 @@ function stubApi() {
   const fetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
     if (url === '/api/library') return Promise.resolve(json({ folders: [], documents: [], revision: 'r1' }))
     if (url === '/api/usage') return Promise.resolve(json(usage))
-    if (url.startsWith('/api/admin/users/') && init?.method === 'PATCH') return Promise.resolve(json({ ...alice, plan: 'pro', aiBudgetUsdOverride: 20, aiBudgetUsd: 20 }))
+    if (url.startsWith('/api/admin/users/') && init?.method === 'PATCH') return Promise.resolve(json({ ...alice, plan: 'pro', aiBudgetUsdOverride: 20, aiBudgetUsd: 21.4 }))
     if (url.startsWith('/api/admin/users')) return Promise.resolve(json(users))
     if (url.startsWith('/api/admin/usage')) return Promise.resolve(json(costs))
     return Promise.resolve(new Response(null, { status: 204 }))
@@ -48,7 +48,7 @@ describe('usage and administration', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Options' }))
 
     const summary = await screen.findByRole('region', { name: 'Usage' })
-    expect(within(summary).getByText('$1.25 of $5.00 used')).toBeInTheDocument()
+    expect(within(summary).getByText('€1.17 of €4.67 used')).toBeInTheDocument()
     expect(within(summary).getByRole('progressbar', { name: 'AI budget' })).toHaveAttribute('aria-valuenow', '25')
     expect(within(summary).getByText('2 of 5')).toBeInTheDocument()
     expect(within(summary).getByText('One refresh per graph and week')).toBeInTheDocument()
@@ -68,18 +68,18 @@ describe('usage and administration', () => {
     const dialog = screen.getByRole('dialog', { name: 'Edit account' })
     await user.click(within(dialog).getByRole('combobox', { name: 'Plan' }))
     await user.click(screen.getByRole('option', { name: 'pro' }))
-    await user.type(within(dialog).getByLabelText('AI credit in US dollars'), '20')
+    await user.type(within(dialog).getByLabelText('AI credit in euros'), '20')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const patch = fetch.mock.calls.find(([, init]) => init?.method === 'PATCH')
     expect(patch?.[0]).toBe('/api/admin/users/alice')
-    expect(JSON.parse(patch?.[1].body)).toEqual({ plan: 'pro', setAiBudget: true, aiBudgetUsd: 20 })
+    expect(JSON.parse(patch?.[1].body)).toEqual({ plan: 'pro', setAiBudget: true, aiBudgetUsd: 21.4 })
     expect(screen.getByRole('cell', { name: 'pro' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Show the AI costs of alice@example.test' }))
     // The total, then the same figure by feature and by model.
-    expect(await screen.findAllByText('$0.0016 over 1 call')).toHaveLength(3)
+    expect(await screen.findAllByText('€0.0015 over 1 call')).toHaveLength(3)
     expect(fetch.mock.calls.some(([url]) => url === '/api/admin/usage?userId=alice&page=1')).toBe(true)
     expect(screen.getByRole('cell', { name: 'gpt-6-luna' })).toBeInTheDocument()
   })
@@ -91,10 +91,10 @@ describe('usage and administration', () => {
     await user.click(screen.getByRole('button', { name: 'Options' }))
     await user.click(screen.getByRole('button', { name: 'Administration' }))
     await user.click(await screen.findByRole('button', { name: 'Edit alice@example.test' }))
-    await user.type(screen.getByLabelText('AI credit in US dollars'), '-3')
+    await user.type(screen.getByLabelText('AI credit in euros'), '-3')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Enter an amount between 0 and 100,000.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter an amount between 0 and 90,000.')
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false)
   })
 })

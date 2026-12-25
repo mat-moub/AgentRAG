@@ -13,7 +13,8 @@ public sealed record BenchmarkQuestion(string Text, string[] ExpectedFacts, int?
 /// benchmark that is interrupted resumes at its next question.
 /// </summary>
 public sealed class WikiBenchmarkRunner(AppDbContext db, WikiAccess wikiAccess, QuotaService quotas, WikiBenchmarkEstimate estimate,
-    WikiBenchmarkProposer proposer, WikiBenchmarkAgent agent, WikiBenchmarkJudge judge, ILogger<WikiBenchmarkRunner> logger)
+    WikiBenchmarkProposer proposer, WikiBenchmarkAgent agent, WikiBenchmarkJudge judge, WikiBenchmarkQueue queue, ILogger<WikiBenchmarkRunner> logger,
+    TimeProvider? timeProvider = null)
 {
     /// <returns>False when a build is waiting: the benchmark goes back to the queue, since a build would distort its times.</returns>
     public async Task<bool> RunAsync(int runId, CancellationToken ct)
@@ -95,10 +96,18 @@ public sealed class WikiBenchmarkRunner(AppDbContext db, WikiAccess wikiAccess, 
     {
         // The second answer may profit from what the provider cached for the first: each side goes first every other time.
         var graphFirst = position % 2 == 1;
-        var first = await agent.AskAsync(run, folderId, question.Text, graphFirst, ct);
-        var second = await agent.AskAsync(run, folderId, question.Text, !graphFirst, ct);
-        using var usage = AiUsageScope.Begin(new(run.RequestedById, AiFeatures.Benchmark, Enforce: true, BenchmarkRunId: run.Id));
-        return [await ResultAsync(first, graphFirst), await ResultAsync(second, !graphFirst)];
+        var live = new WikiBenchmarkLive(question.Text, graphFirst, timeProvider ?? TimeProvider.System);
+        queue.Follow(run.Id, live);
+        try
+        {
+            var first = await agent.AskAsync(run, folderId, question.Text, graphFirst, live, ct);
+            live.Next();
+            var second = await agent.AskAsync(run, folderId, question.Text, !graphFirst, live, ct);
+            live.Next();
+            using var usage = AiUsageScope.Begin(new(run.RequestedById, AiFeatures.Benchmark, Enforce: true, BenchmarkRunId: run.Id, Waiting: live.Wait));
+            return [await ResultAsync(first, graphFirst), await ResultAsync(second, !graphFirst)];
+        }
+        finally { queue.Unfollow(run.Id); }
 
         async Task<WikiBenchmarkResult> ResultAsync(BenchmarkAnswer answer, bool withGraph) => new()
         {

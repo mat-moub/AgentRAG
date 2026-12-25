@@ -19,7 +19,8 @@ export function BenchmarkResults({ wiki, runs, detail, previous, onShow }: {
 }) {
   const { t } = useI18n()
   const [opened, setOpened] = useState<MeasuredQuestion | null>(null)
-  const last = runs.find(run => !wikiRunActive(run))
+  // How the last one ended is no news while another is in progress.
+  const last = wikiRunActive(runs[0]) ? undefined : runs[0]
   const measured = runs.filter(run => run.summary && !wikiRunActive(run))
   return <>
     {last && !last.summary && <p role="status" ><IconLine icon={WarningIcon}>{unmeasured(t, last)}</IconLine></p>}

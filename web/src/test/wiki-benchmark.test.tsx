@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BenchmarkAnswer, BenchmarkEstimate, BenchmarkQuestion, BenchmarkRun, BenchmarkSummary, Doc, MeasuredQuestion, Wiki } from '../api'
+import type { BenchmarkAnswer, BenchmarkEstimate, BenchmarkLive, BenchmarkQuestion, BenchmarkRun, BenchmarkSummary, Doc, MeasuredQuestion, Wiki } from '../api'
 import { formatChange, formatFacts, formatGap, formatMeasure, gainScale, gains } from '../features/wiki/benchmark/benchmarkMeasures'
 import { WikiBenchmark } from '../features/wiki/benchmark/WikiBenchmark'
 
@@ -28,7 +28,7 @@ const json = (value: unknown, status = 200) => new Response(status === 204 ? nul
 describe('benchmark of a graph', () => {
   let questions: BenchmarkQuestion[]
   let runs: BenchmarkRun[]
-  let details: Record<number, { run: BenchmarkRun; questions: MeasuredQuestion[] }>
+  let details: Record<number, { run: BenchmarkRun; questions: MeasuredQuestion[]; live?: BenchmarkLive }>
   let estimate: BenchmarkEstimate
   let refuse: string | null
   let fetch: ReturnType<typeof vi.fn>
@@ -137,9 +137,9 @@ describe('benchmark of a graph', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     await user.click(screen.getByRole('button', { name: 'Run the benchmark' }))
     const dialog = screen.getByRole('dialog', { name: 'Run the benchmark' })
-    expect(dialog).toHaveTextContent('Estimated cost≈ $0.044')
-    expect(dialog).toHaveTextContent('Stops at$0.25')
-    expect(await within(dialog).findByText('$1.84 / $5.00')).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('Estimated cost≈ €0.0411')
+    expect(dialog).toHaveTextContent('Stops at€0.23')
+    expect(await within(dialog).findByText('€1.72 / €4.67')).toBeInTheDocument()
     expect(sent('POST')).toHaveLength(0)
 
     await user.click(within(dialog).getByRole('button', { name: 'Run' }))
@@ -154,6 +154,21 @@ describe('benchmark of a graph', () => {
     await act(() => vi.advanceTimersByTimeAsync(4500))
     expect(await screen.findByText('Slower with the graph')).toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('shows the stage of the question in progress, not how the last benchmark failed', async () => {
+    const failed = run({ status: 'failed', error: 'The benchmark failed.', summary: null })
+    const current = run({ id: 6, status: 'running', completed: 1, summary: null, finishedUtc: null })
+    runs = [current, failed]
+    details[6] = { run: current, questions: [results[0]], live: { question: 'Who pays?', stages: ['with_graph', 'without_graph', 'checking'], current: 1, searches: 3, elapsedSeconds: 12, waitSeconds: 40 } }
+    await open()
+
+    expect(await screen.findByText('Who pays?')).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Without graph3 searches · 12s')
+    expect(screen.getByText('With graph')).toHaveTextContent('With graph (done)')
+    expect(screen.getByText('AI busy, retrying in 40s')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33')
+    expect(screen.queryByText('The benchmark failed.')).not.toBeInTheDocument()
   })
 
   it('refuses a launch the limits do not cover, and says when one will stop early', async () => {
@@ -305,7 +320,7 @@ describe('benchmark measures', () => {
   })
 
   it('writes small costs with the digits they need', () => {
-    expect([formatMeasure('cost', 0.0042), formatMeasure('cost', 0.25), formatMeasure('tokens', 40_000), formatMeasure('searches', 3.5)]).toEqual(['$0.0042', '$0.25', '40K', '3.5'])
+    expect([formatMeasure('cost', 0.0042), formatMeasure('cost', 0.25), formatMeasure('tokens', 40_000), formatMeasure('searches', 3.5)]).toEqual(['€0.0039', '€0.23', '40K', '3.5'])
     expect([formatChange(20, 12), formatChange(20, 25), formatChange(0, 5)]).toEqual(['−40%', '+25%', '='])
     expect([formatGap('searches', -2), formatGap('searches', 0)]).toEqual(['−2', '='])
     expect([formatFacts(1, 4, 4), formatFacts(4, 4, 4)]).toEqual(['1/4 → 4/4', '4/4'])

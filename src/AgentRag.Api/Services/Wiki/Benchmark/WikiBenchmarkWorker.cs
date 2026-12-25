@@ -3,9 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AgentRag.Api.Services;
 
-/// <summary>Wakes the worker when a benchmark is queued and lets a request cancel the one in progress.</summary>
-public sealed class WikiBenchmarkQueue : BackgroundWorkQueue;
-
 /// <summary>
 /// Executes wiki benchmarks outside HTTP requests, one at a time so that they do not slow each other down, and only while
 /// no wiki is being built. A benchmark survives a restart: each question is saved once measured.

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '../../../api'
 
-/** Time between two looks at a benchmark in progress: a question takes tens of seconds. */
-const POLL_MS = 4000
+/** Time between two looks at a benchmark in progress: a stage of a question takes about ten seconds. */
+const POLL_MS = 2500
 
 /**
  * The benchmark of a wiki: its questions, its runs and what one would cost now. `detail` is the run on screen: the one
